@@ -1,0 +1,9 @@
+node_modules/
+*.log
+.vercel/
+# other sessions' rooms live in their own repos
+rooms/coding-agent-cli/
+database/add-coding-agent-cli.sql
+shared/questions-extra.js
+shared/howto-cards.js
+shared/extras.css
