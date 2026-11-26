@@ -108,7 +108,7 @@ window.ROOM = {
       clue: 'An XLR cable. The microphone by the door is unplugged.',
       q: [
         { t: 'swipe', p: 'Why do we run Claude Code on our own laptop? Fling each card to TRUE or FALSE.',
-          S: [['A recording library opens the microphone of the computer that runs the code.', true], ['A web IDE server can record from the microphone on our laptop.', false], ['So we run `python my_claude_code.py` on our own laptop.', true]],
+          S: [['A recording library opens the microphone of the computer that runs the code.', true], ['A web IDE server can record from the microphone on our laptop.', false], ['We run `python my_claude_code.py` on the laptop that has our microphone.', true]],
           why: 'Our code and our microphone must be on the same computer.', hint: 'Where does the code run, and where is the microphone?' },
         { t: 'match', p: 'Wire each package to its job.',
           L: ['sounddevice', 'numpy', 'soundfile', 'assemblyai'],

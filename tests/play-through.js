@@ -80,7 +80,7 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'rooms', ROOM, 'index.html
         const first = q.items[0];
         const c = p.locator('.pool .chip', { hasText: first[0] }).first(), bx = await c.boundingBox(), bk = await p.locator('.bucket').nth(first[1]).boundingBox();
         await p.mouse.move(bx.x + 10, bx.y + 10); await p.mouse.down(); await p.mouse.move(bk.x + 40, bk.y + 50, { steps: 8 }); await p.mouse.up();
-        for (const [txt, bi] of q.items.slice(1)) { await p.locator('.pool .chip', { hasText: txt }).first().click(); await p.locator('.bucket').nth(bi).click(); }
+        for (const [txt, bi] of q.items.slice(1)) { await p.locator('.pool .chip', { hasText: txt }).first().click(); const b = p.locator('.bucket').nth(bi), h = (await b.boundingBox()).height; await b.click({ position: { x: 16, y: h - 10 } }); }
         await p.click('#pAct .btn:not(.ghost)');
       } else {
         await p.evaluate(q => {
