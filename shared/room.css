@@ -501,15 +501,24 @@ pre.code.bug .ln.got{background:rgba(155,229,100,.35)}
 }
 /* the panel fits its question: height follows the content (centred, scrolls only when taller than the room),
    width follows the question type */
-#panel{top:0;bottom:0;margin:auto 0;height:fit-content;max-height:calc(100% - 24px);width:min(var(--pw,640px),58vw);transition:transform .45s cubic-bezier(.2,.9,.2,1),width .35s ease}
+/* the question sits in the centre of the room: it pops up in place (no slide-in from the side) */
+#panel{top:0;bottom:0;left:0;right:0;margin:auto;height:fit-content;max-height:calc(100% - 24px);width:min(var(--pw,700px),calc(100% - 24px));
+  opacity:0;visibility:hidden;transform:translateY(26px) scale(.94);
+  transition:transform .45s cubic-bezier(.2,.9,.2,1),opacity .3s ease,visibility 0s linear .45s,width .35s ease}
+#panel.on{opacity:1;visibility:visible;transform:none;transition:transform .45s cubic-bezier(.2,.9,.2,1),opacity .3s ease,visibility 0s,width .35s ease}
 #panel .area{flex:0 1 auto}
-#panel[data-qt="dial"]{--pw:540px}
-#panel[data-qt="dragto"],#panel[data-qt="terminal"],#panel[data-qt="cloze"]{--pw:620px}
-#panel[data-qt="sort"],#panel[data-qt="swipe"],#panel[data-qt="spot"],#panel[data-qt="bug"]{--pw:680px}
-#panel[data-qt="match"],#panel[data-qt="flow"],#panel[data-qt="fill"]{--pw:720px}
-#panel[data-qt="order"]{--pw:780px}
+#panel[data-qt="dial"]{--pw:620px}
+#panel[data-qt="dragto"],#panel[data-qt="terminal"],#panel[data-qt="cloze"]{--pw:700px}
+#panel[data-qt="sort"],#panel[data-qt="swipe"],#panel[data-qt="spot"],#panel[data-qt="bug"]{--pw:760px}
+#panel[data-qt="match"],#panel[data-qt="flow"],#panel[data-qt="fill"]{--pw:800px}
+#panel[data-qt="order"]{--pw:840px}
+/* bigger question text, so students can read it at a glance */
+.pq{padding:16px 22px 6px;font-size:23px;line-height:1.35}
+.pq .how1{font-size:16px;margin-top:6px}
+.pq .qn{font-size:12.5px}
+.ph h3{font-size:20px}
 @media (max-width:820px){
-  #panel{width:auto;left:10px}
+  #panel{width:auto;left:10px;right:10px}
   .opts,.orderw,.buckets{grid-template-columns:1fr}
   .how{grid-template-columns:1fr 1fr}
   .res{grid-template-columns:1fr}
@@ -807,8 +816,8 @@ pre.code.spot .spotpart.hint{outline:2px solid var(--lime)}
 @media (max-height:720px){
   .ph{padding:9px 14px 7px}
   .ph .lockico{width:32px;height:32px}
-  .pq{padding:9px 16px 2px;font-size:16px}
-  .pq .how1{font-size:12.5px;margin-top:2px}
+  .pq{padding:10px 18px 3px;font-size:20px}
+  .pq .how1{font-size:14.5px;margin-top:3px}
   .area{padding:7px 16px;gap:9px}
   .area>div{gap:9px}
   .pfoot{padding:8px 16px 10px;gap:8px}
