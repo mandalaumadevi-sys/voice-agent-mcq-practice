@@ -60,6 +60,9 @@ language plpgsql security definer set search_path = public as $$
 declare v_user text := my_user_id(); v_used int; v_max int; v_id uuid;
 begin
   if v_user is null then raise exception 'No student account for this login'; end if;
+  if is_test_account(v_user) then                                    -- test logins play without saving anything
+    return json_build_object('test', true, 'attempt_no', 1, 'max_attempts', attempts_limit(v_user, p_room), 'attempts_left', attempts_limit(v_user, p_room));
+  end if;
   perform pg_advisory_xact_lock(hashtext(v_user || '|' || p_room));   -- two tabs can't both take the last attempt
   select count(*) into v_used from runs where user_id = v_user and room = p_room;
   v_max := attempts_limit(v_user, p_room);
@@ -151,4 +154,6 @@ grant execute on function public.admin_set_password(text, text)                 
 grant execute on function public.my_user_id()                                    to supabase_auth_admin;
 grant execute on function public.on_student_signup()                             to supabase_auth_admin;
 
--- the built-in test account TEST-01 has no password yet: create an account with NIAT number TEST-01 to claim it.
+-- Test logins: any student in test_accounts (e.g. TEST-01) plays with no runs or answers saved,
+-- so testing never shows up in tracking or the dashboard. TEST-01 gets its login when the account is created
+-- (tools/create-test-login.sql, run once with a password of your choice).

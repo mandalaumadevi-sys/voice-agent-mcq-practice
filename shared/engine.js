@@ -339,13 +339,13 @@
     }).join('')}</div></div>`;
   }
   function intro() {
-    const a = S.att, runs = a ? a.runs : localRuns();
+    const a = S.att, runs = a && !a.is_test ? a.runs : localRuns();   // test logins keep their runs on this device only
     $('#whoLine').innerHTML = `<b>${QR.esc(S.student.name)}</b> · ${QR.esc(S.student.roll_no)}` + (TRACK.on
       ? ` <button class="linkbtn" id="pwBtn">Change password</button> <button class="linkbtn" id="switchBtn">Log out</button>`
       : ` <button class="linkbtn" id="switchBtn">Not you?</button>`);
     $('#switchBtn').onclick = switchStudent;
     if ($('#pwBtn')) $('#pwBtn').onclick = changePassword;
-    $('#attLine').innerHTML = !a ? '' : a.is_test ? '<span class="testtag">TEST ACCOUNT</span> no attempt limit' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts}`;
+    $('#attLine').innerHTML = !a ? '' : a.is_test ? '<span class="testtag">TEST ACCOUNT</span> nothing is saved · no attempt limit' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts}`;
     $('#runsLine').innerHTML = runsStrip(runs, null, true);
     openHow();
   }
@@ -455,7 +455,7 @@
         const j = await TRACK.start(R.id, TOTAL, R.objects.length);
         if (j.blocked) { starting = false; return showBlocked(Object.assign({}, S.att, j, { attempts_left: 0 })); }
         S.att = Object.assign({}, S.att, j);
-        $('.brand span').textContent = S.att.is_test ? `${S.student.name} · TEST ACCOUNT · run ${j.attempt_no}` : `${S.student.name} · Attempt ${j.attempt_no} of ${j.max_attempts}`;
+        $('.brand span').textContent = S.att.is_test ? `${S.student.name} · TEST ACCOUNT · not saved` : `${S.student.name} · Attempt ${j.attempt_no} of ${j.max_attempts}`;
       } catch (e) {
         starting = false;
         $('#howOv').classList.add('on');
@@ -800,7 +800,7 @@
   }
   function results(fin) {
     let runs = fin && fin.runs;
-    if (!TRACK.on) {      // practice mode keeps its own history on this device
+    if (!TRACK.on || (S.att && S.att.is_test)) {      // practice mode and test logins keep their history on this device only
       const h = localRuns(); h.push({ attempt_no: h.length + 1, status: 'escaped', score: S.score, total: TOTAL, elapsed_sec: S.elapsed, locks_opened: R.objects.length, locks_total: R.objects.length });
       try { localStorage.setItem(HIST, JSON.stringify(h.slice(-50))); } catch (e) { }
       runs = h;
@@ -821,7 +821,7 @@
         <div class="rank"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb547" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg><div><b>${title}</b></div></div>
       </div>
       ${runs ? `<div class="resruns">${runsStrip(runs, cur, true)}${delta != null ? `<div class="delta ${delta > 0 ? 'up' : delta < 0 ? 'down' : ''}">${delta > 0 ? '▲ +' + delta + ' vs last escape' : delta < 0 ? '▼ ' + delta + ' vs last escape' : 'Same as last escape'}</div>` : ''}</div>` : ''}
-      ${fin ? `<div class="attleft">${S.att && S.att.is_test ? '<span class="testtag">TEST ACCOUNT</span> unlimited attempts' : `<b>${fin.attempts_left}</b> attempts left`}</div>` : (TRACK.on ? '<div class="attleft">Saving… if this stays, check your internet.</div>' : '')}
+      ${fin ? `<div class="attleft"><b>${fin.attempts_left}</b> attempts left</div>` : S.att && S.att.is_test ? '<div class="attleft"><span class="testtag">TEST ACCOUNT</span> nothing was saved</div>' : (TRACK.on ? '<div class="attleft">Saving… if this stays, check your internet.</div>' : '')}
       <div class="resacts"><button class="btn" id="again" ${fin && fin.attempts_left <= 0 ? 'disabled' : ''}>${fin && fin.attempts_left <= 0 ? 'No attempts left' : 'Play again'}</button><button class="btn ghost" id="look">Look around</button></div>
     </div>`;
     $('#result').classList.add('on');

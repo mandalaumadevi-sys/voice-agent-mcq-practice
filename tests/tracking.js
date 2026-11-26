@@ -25,8 +25,8 @@ const who = req => { const t = (req.headers()['authorization'] || '').replace(/^
 const me = u => u && Object.keys(db.students).find(k => db.students[k].auth === u.id);
 const best = (u, room) => { const e = db.runs.filter(r => r.user_id === u && r.room === room && r.status === 'escaped'); return { best_score: e.length ? Math.max(...e.map(r => r.score)) : null, best_time: e.length ? Math.min(...e.map(r => r.elapsed_sec)) : null, escapes: e.length }; };
 const fns = {
-  my_status: (a, u) => { const id = me(u); if (!id) throw 'No student account for this login'; const used = db.runs.filter(r => r.user_id === id && r.room === a.p_room).length; return Object.assign({ user_id: id, name: db.students[id].name, email: db.students[id].email, attempts_used: used, max_attempts: MAX, attempts_left: Math.max(MAX - used, 0), runs: db.runs.filter(r => r.user_id === id && r.room === a.p_room) }, best(id, a.p_room)); },
-  start_my_run: (a, u) => { const id = me(u); const used = db.runs.filter(r => r.user_id === id && r.room === a.p_room).length; if (used >= MAX) return { blocked: true, attempts_used: used, max_attempts: MAX }; const r = { id: 'run' + nid++, user_id: id, room: a.p_room, attempt_no: used + 1, status: 'playing', score: 0, locks_opened: 0, total: a.p_total, locks_total: a.p_locks_total, elapsed_sec: 0 }; db.runs.push(r); return { run_id: r.id, attempt_no: r.attempt_no, max_attempts: MAX, attempts_left: MAX - r.attempt_no }; },
+  my_status: (a, u) => { const id = me(u); if (!id) throw 'No student account for this login'; if (id === 'TEST-01') return { user_id: id, name: 'Test Account', is_test: true, attempts_used: 0, max_attempts: 100000, attempts_left: 100000, runs: [] }; const used = db.runs.filter(r => r.user_id === id && r.room === a.p_room).length; return Object.assign({ user_id: id, name: db.students[id].name, email: db.students[id].email, attempts_used: used, max_attempts: MAX, attempts_left: Math.max(MAX - used, 0), runs: db.runs.filter(r => r.user_id === id && r.room === a.p_room) }, best(id, a.p_room)); },
+  start_my_run: (a, u) => { const id = me(u); if (id === 'TEST-01') return { test: true, attempt_no: 1, max_attempts: 100000, attempts_left: 100000 }; const used = db.runs.filter(r => r.user_id === id && r.room === a.p_room).length; if (used >= MAX) return { blocked: true, attempts_used: used, max_attempts: MAX }; const r = { id: 'run' + nid++, user_id: id, room: a.p_room, attempt_no: used + 1, status: 'playing', score: 0, locks_opened: 0, total: a.p_total, locks_total: a.p_locks_total, elapsed_sec: 0 }; db.runs.push(r); return { run_id: r.id, attempt_no: r.attempt_no, max_attempts: MAX, attempts_left: MAX - r.attempt_no }; },
   log_answer: (a, u) => { const r = db.runs.find(x => x.id === a.p_run_id && x.user_id === me(u)); if (!r || r.status !== 'playing') return null; db.answers.push(Object.assign({ user_id: r.user_id }, a)); r.score = db.answers.filter(x => x.p_run_id === r.id && x.p_first_try && x.p_correct).length; r.current_lock = a.p_object_id; return null; },
   update_run: (a, u) => { const r = db.runs.find(x => x.id === a.p_run_id && x.user_id === me(u)); if (r && r.status === 'playing') { r.locks_opened = Math.max(r.locks_opened, a.p_locks_opened); r.elapsed_sec = Math.max(r.elapsed_sec, a.p_elapsed_sec); r.current_lock = a.p_current_lock || r.current_lock; } return null; },
   finish_run: (a, u) => { const r = db.runs.find(x => x.id === a.p_run_id && x.user_id === me(u)); if (!r || r.status !== 'playing') return null; r.status = 'escaped'; r.locks_opened = r.locks_total; r.elapsed_sec = Math.max(r.elapsed_sec, a.p_elapsed_sec); return Object.assign({ score: r.score, attempt_no: r.attempt_no, attempts_left: MAX - r.attempt_no }, best(r.user_id, r.room)); }
@@ -155,7 +155,23 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   ok(rpcNoUser === 0 && rpcCalls > 5, `every game call carried the student login (${rpcCalls} calls)`);
   await p.close();
 
-  /* 6. server down after login: clear message + Try again */
+  /* 6. test login: plays, nothing reaches the database */
+  db.users['test-01' + MAIL] = { id: 'uid-test', email: 'test-01' + MAIL, password: 'test-pass-1', meta: { niat: 'TEST-01' } };
+  db.students['TEST-01'] = { name: 'Test Account', auth: 'uid-test' };
+  ({ p, errs } = await open());
+  await p.click('#blkOut'); await p.waitForSelector('.gstart .gbig'); await p.click('.gstart [data-t="login"]');
+  await p.fill('input[name="niat"]', 'TEST-01'); await p.fill('input[name="pw"]', 'test-pass-1'); await p.click('#signGo'); await p.waitForSelector('#howOv.on', { timeout: 8000 });
+  ok(/TEST ACCOUNT.*nothing is saved/.test(await p.textContent('#attLine')), 'test login: intro says ' + (await p.textContent('#attLine')).trim());
+  const nRuns = db.runs.length, nAns = db.answers.length;
+  await p.click('#reelSkip'); await p.click('#enter'); await p.waitForTimeout(800);
+  await p.click('[data-obj="switch"]', { force: true }); await p.waitForTimeout(1200);
+  await p.click('[data-obj="drawer"]', { force: true }); await p.waitForSelector('#panel.on');
+  await tapToks(q[0].ans); await p.click('#pAct .btn:not(.ghost)'); await p.waitForTimeout(1500);
+  ok(db.runs.length === nRuns && db.answers.length === nAns && (await p.textContent('.brand span')).includes('not saved'), 'test login: played, no run or answer saved');
+  ok(errs.length === 0, 'test login: no page errors ' + errs.join(' | '));
+  await p.close();
+
+  /* 7. server down after login: clear message + Try again */
   await ctx.unroute(MOCK + '/rest/v1/rpc/*');
   await ctx.route(MOCK + '/rest/v1/rpc/*', r => r.abort());
   ({ p } = await open());
