@@ -1,7 +1,7 @@
 -- Student accounts: NIAT number + password (Supabase Auth), like the course app.
 -- Run this file once AFTER schema.sql: Supabase → SQL Editor → New query → paste → Run.
--- Needs: Authentication → Sign In / Providers → Email → "Confirm email" OFF
---        (students sign up with NIAT-number logins such as niat24a1234@students.escape-rooms.app, which get no mail).
+-- Students create accounts through create_student_account() below (the login is created already confirmed),
+-- so the "Confirm email" setting in Supabase does not matter. Logins look like niat24a1234@students.escape-rooms.app.
 --
 -- After this file:
 --   the game calls my_status / start_my_run / log_answer / update_run / finish_run as the logged-in student only;
@@ -33,6 +33,34 @@ begin
 end $$;
 drop trigger if exists on_student_signup on auth.users;
 create trigger on_student_signup after insert on auth.users for each row execute function public.on_student_signup();
+
+-- create a student account (called by the game before the first login; no confirmation email is sent)
+create or replace function public.create_student_account(p_niat text, p_name text, p_email text, p_password text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_niat text := upper(trim(coalesce(p_niat, '')));
+  v_name text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
+  v_mail text := lower(trim(coalesce(p_email, '')));
+  v_login text := lower(trim(coalesce(p_niat, ''))) || '@students.escape-rooms.app';
+  v_id uuid := gen_random_uuid();
+begin
+  if v_niat !~ '^[A-Z0-9_-]{3,30}$' then raise exception 'Enter your NIAT number (letters and digits only).'; end if;
+  if length(v_name) < 2 then raise exception 'Enter your full name.'; end if;
+  if v_mail !~ '^[^@\s]+@[^@\s]+\.[^@\s]+$' then raise exception 'Enter your email. We use it only to help you reset your password.'; end if;
+  if length(coalesce(p_password, '')) < 8 then raise exception 'Passwords are at least 8 characters.'; end if;
+  if exists (select 1 from auth.users where email = v_login) or exists (select 1 from students where user_id = v_niat and auth_id is not null) then
+    raise exception 'An account with this NIAT number already exists. Log in instead.';
+  end if;
+  if exists (select 1 from students where lower(email) = v_mail) then raise exception 'Another account already uses this email.'; end if;
+  insert into auth.users (instance_id, id, aud, role, email, encrypted_password, email_confirmed_at,
+                          raw_app_meta_data, raw_user_meta_data, created_at, updated_at,
+                          confirmation_token, email_change, email_change_token_new, recovery_token)
+  values ('00000000-0000-0000-0000-000000000000', v_id, 'authenticated', 'authenticated', v_login,
+          crypt(p_password, gen_salt('bf')), now(),
+          '{"provider":"email","providers":["email"]}', json_build_object('niat', v_niat, 'name', v_name, 'email', v_mail), now(), now(), '', '', '', '');
+  insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
+  values (v_id::text, v_id, json_build_object('sub', v_id::text, 'email', v_login, 'email_verified', true), 'email', now(), now(), now());
+end $$;
 
 -- the logged-in student's user_id (null for dashboard admins and anonymous callers)
 create or replace function public.my_user_id() returns text
@@ -145,6 +173,8 @@ revoke execute on function public.log_answer(uuid, text, int, text, boolean, boo
 revoke execute on function public.update_run(uuid, int, text, int)               from public, anon;
 revoke execute on function public.finish_run(uuid, int)                          from public, anon;
 revoke execute on function public.admin_set_password(text, text)                from public, anon;
+revoke execute on function public.create_student_account(text, text, text, text) from public;
+grant execute on function public.create_student_account(text, text, text, text) to anon, authenticated;
 grant execute on function public.my_status(text)                                 to authenticated;
 grant execute on function public.start_my_run(text, int, int)                    to authenticated;
 grant execute on function public.log_answer(uuid, text, int, text, boolean, boolean, int) to authenticated;

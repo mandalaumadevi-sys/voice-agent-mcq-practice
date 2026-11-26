@@ -65,6 +65,14 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   });
   const rpcRoute = async route => {
     const req = route.request(), fn = req.url().split('/').pop(), args = JSON.parse(req.postData() || '{}');
+    if (fn === 'create_student_account') {    // anonymous: the database creates an already-confirmed login
+      const email = args.p_niat.toLowerCase() + MAIL, niat = args.p_niat.toUpperCase();
+      if (db.users[email]) return json(route, 400, { message: 'An account with this NIAT number already exists. Log in instead.' });
+      if (Object.values(db.students).some(x => x.email === args.p_email)) return json(route, 400, { message: 'Another account already uses this email.' });
+      const usr = db.users[email] = { id: 'uid-' + nid++, email, password: args.p_password, meta: { niat } };
+      db.students[niat] = { name: args.p_name.trim().replace(/\s+/g, ' '), email: args.p_email, auth: usr.id };
+      return json(route, 200, null);
+    }
     rpcCalls++;
     const usr = who(req); if (!usr) { rpcNoUser++; return json(route, 401, { message: 'permission denied for function ' + fn }); }
     try { json(route, 200, fns[fn](args, usr)); } catch (e) { json(route, 400, { message: String(e) }); }

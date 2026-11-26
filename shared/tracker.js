@@ -35,7 +35,7 @@ window.TRACK = (function () {
   function authError(m) {
     m = m || '';
     if (/registered|already exists/i.test(m)) return 'An account with this NIAT number already exists. Log in instead.';
-    if (/database error/i.test(m)) return 'Another account already uses this email.';
+    if (/database error|students_email_unique/i.test(m)) return 'Another account already uses this email.';
     if (/invalid login/i.test(m)) return 'NIAT number or password is wrong.';
     if (/not confirmed/i.test(m)) return 'Accounts are not switched on yet. Ask your instructor.';
     if (/rate|too many/i.test(m)) return 'Too many tries. Wait a minute and try again.';
@@ -47,11 +47,11 @@ window.TRACK = (function () {
     on,
     ready: !!sb,                                   // false: config is set but supabase-js did not load
     async session() { if (!sb) return null; const { data } = await sb.auth.getSession(); return data.session; },
+    /* the database creates the login (already confirmed, no email sent), then we log in with it */
     async signUp(niat, name, email, password) {
-      const r = await sb.auth.signUp({ email: niat.toLowerCase() + MAIL, password, options: { data: { niat: niat.toUpperCase(), name, email } } });
-      if (r.error) throw new Error(authError(r.error.message));
-      if (!r.data.session) throw new Error('Account created. Log in to continue.');
-      return r.data.session;
+      const { error } = await sb.rpc('create_student_account', { p_niat: niat, p_name: name, p_email: email, p_password: password });
+      if (error) throw new Error(authError(error.message));
+      return this.signIn(niat, password);
     },
     async signIn(niat, password) {
       const r = await sb.auth.signInWithPassword({ email: niat.toLowerCase() + MAIL, password });
