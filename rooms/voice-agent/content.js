@@ -41,8 +41,8 @@ window.ROOM = {
       { t: 25.5, icon: '✋', title: 'Pick it up', cap: 'The lock opens. *Tap the item.*' },
       { t: 29.6, icon: '📜', title: 'Read the clue', cap: 'The *clue* tells you where to go.' },
       { t: 34.3, icon: '🧩', title: 'Use it', cap: 'Tap the item, then *where it fits.*' },
-      { t: 40, icon: '🗝️', title: 'Last key', cap: '10 locks later… the *door key!*' },
-      { t: 52.3, icon: '🚪', title: 'Escape!', cap: 'The door opens. *You’re out!*' }
+      { t: 41.7, icon: '🗝️', title: 'Last key', cap: '10 locks later… the *door key!*' },
+      { t: 54.2, icon: '🚪', title: 'Escape!', cap: 'The door opens. *You’re out!*' }
     ]
   },
 

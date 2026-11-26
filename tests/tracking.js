@@ -48,7 +48,7 @@ const ok = (c, m) => console.log((c ? 'PASS ' : 'FAIL ') + m);
   await p.click('[data-obj="drawer"]', { force: true }); await p.waitForSelector('#panel.on');
   const q = await p.evaluate(() => ROOM.objects[0].q);
   const tapToks = list => p.evaluate(list => list.forEach(w => [...document.querySelectorAll('.tok')].find(b => b.textContent === w && !b.classList.contains('used')).click()), list);
-  await tapToks(['type', 'audio file', 'final response']); await p.click('#pAct .btn:not(.ghost)');   // wrong on the first try
+  await tapToks(q[0].tok.filter(t => !q[0].ans.includes(t)).slice(0, q[0].ans.length)); await p.click('#pAct .btn:not(.ghost)');   // wrong on the first try
   await p.click('#pAct .btn');                                                                         // Try again
   await tapToks(q[0].ans); await p.click('#pAct .btn:not(.ghost)');
   await p.click('#pAct .btn');                                                                         // Next tumbler

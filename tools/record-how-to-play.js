@@ -49,7 +49,7 @@ const CURSOR = () => addEventListener('DOMContentLoaded', () => {
   await tap('[data-obj="drawer"] .front rect', 800); mark('lock');
   await wait(900);
   const q = await p.evaluate(() => ROOM.objects[0].q);
-  for (let i = 0; i < q[0].ans.length; i++) await drag(`.tok:text-is("${q[0].ans[i]}")`, `.cslot[data-b="${i}"]`, 600);
+  for (let i = 0; i < q[0].ans.length; i++) await drag(`.tok:text-is("${q[0].ans[i]}")`, `:is(.cslot, .fslot)[data-b="${i}"]`, 600);
   await tap('#pAct .btn:not(.ghost)', 500); mark('first');
   await wait(1700);
   await tap('#pAct .btn', 500); await wait(700);
