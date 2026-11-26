@@ -187,10 +187,10 @@ window.ROOM = {
           B: ['record_voice()', 'speech_to_text()'],
           items: [['Opens the microphone stream', 0], ['Saves the samples as voice.wav', 0], ['Uploads voice.wav to AssemblyAI', 1], ['Returns our words as one string', 1]],
           why: '`record_voice()` makes the audio file. `speech_to_text()` turns that file into text.', hint: 'One function makes the file, the other reads it.' },
-        { t: 'dragto', code: 'Failed to upload audio file, Invalid API key', p: 'Our test stops with this error. Drag the fix to the place that needs it.',
-          icon: '🔧', item: 'The fix',
-          targets: ['ASSEMBLYAI_API_KEY in `.env`', 'Windows microphone settings', '`samplerate` in record_voice()', '`thread_id` in config'], a: 0,
-          why: 'With a wrong key, AssemblyAI rejects the upload.', hint: 'Read the last three words of the error.' }
+        { t: 'dragto', p: 'The Wi-Fi drops. Recording still works, but `/voice` fails right after we press Enter. Drag the problem to the step that broke.',
+          icon: '📶', item: 'No internet',
+          targets: ['`record_voice()` with the microphone', '`speech_to_text()` with AssemblyAI', 'Our /voice check in chat()', 'Saving voice.wav with soundfile'], a: 1,
+          why: 'Recording and saving run on our laptop. AssemblyAI turns the audio into text on its own servers, so that step needs the internet.', hint: 'Which step sends voice.wav somewhere else?' }
       ]
     },
     {
