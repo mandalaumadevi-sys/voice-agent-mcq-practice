@@ -762,3 +762,32 @@ pre.code.spot .spotpart.hint{outline:2px solid var(--lime)}
 @keyframes pulseplay{50%{box-shadow:0 0 0 20px rgba(255,181,71,.12),0 14px 40px rgba(0,0,0,.6)}}
 .vidnote{font-size:14px;color:var(--coral);max-width:460px}
 .vidnote:empty{display:none}
+
+/* account gate: welcome → create account / log in (like the course app) */
+#acctOv{background:rgba(5,3,2,.86)}
+.signbox form{display:flex;flex-direction:column;gap:12px}
+#acctForm{padding:26px 24px;border-radius:20px;background:rgba(26,18,14,.96);border:1px solid var(--line)}
+.signbox .gh{margin:2px 0 4px;font-size:20px;font-weight:600;color:var(--ink)}
+.gstart{display:flex;flex-direction:column;align-items:center;gap:10px}
+.btn.gbig{font-size:18px;padding:15px 26px}
+.galt{margin:2px 0 0;font-size:14px;color:var(--mute)}
+.galt .linkbtn{font-size:14px;margin-left:2px}
+.gnote{margin:0;font-size:12.5px;color:var(--mute)}
+.signbox[data-tab="login"] .su{display:none}
+.signbox[data-tab="signup"] .gnote.li{display:none}
+.signbox .pw{position:relative;display:block}
+.signbox .pw input{width:100%;box-sizing:border-box;padding-right:46px}
+.eyebtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:36px;height:36px;border:0;border-radius:9px;background:none;cursor:pointer;font-size:17px;opacity:.55;filter:grayscale(1)}
+.eyebtn.on,.eyebtn:hover{opacity:1;filter:none}
+.signbox .introacts{justify-content:center}
+.signbox.nope,#acctForm.nope{animation:shake .4s}
+@keyframes shake{20%,60%{transform:translateX(-7px)}40%,80%{transform:translateX(7px)}}
+@media (max-height:760px){.signbox{gap:9px}.signbox h1{font-size:44px}.signbox input{padding:9px 12px}}
+.gstart[hidden],.gpane[hidden]{display:none!important}
+.signbox[data-tab="signup"],.signbox[data-tab="login"]{width:min(560px,94vw)}
+.signbox[data-tab="signup"] h1,.signbox[data-tab="login"] h1{font-size:clamp(34px,4.2vw,44px)}
+.signbox .gpane{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;text-align:center}
+.signbox .gpane>*{grid-column:1/-1}
+.signbox[data-tab="signup"] .gpane>label.half{grid-column:auto}
+.signbox .gpane .gh{margin:0}
+@media (max-width:520px){.signbox[data-tab="signup"] .gpane>label.half{grid-column:1/-1}}

@@ -27,7 +27,7 @@ const runsFor = uid => { const s = summary.find(x => x.user_id === uid); return 
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
   const ctx = await b.newContext({ viewport: { width: 1366, height: 900 } });
   await ctx.addInitScript(m => { window.ESCAPE_DB = { url: m, anonKey: 'anon' }; }, MOCK);
-  const errs = [];
+  const errs = []; let pwReset = null;
   await ctx.route(MOCK + '/**', async route => {
     const u = new URL(route.request().url()), p = u.pathname, json = (d, s = 200) => route.fulfill({ status: s, contentType: 'application/json', headers: { 'access-control-allow-origin': '*' }, body: JSON.stringify(d) });
     if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 200, headers: { 'access-control-allow-origin': '*', 'access-control-allow-headers': '*', 'access-control-allow-methods': '*' } });
@@ -37,12 +37,14 @@ const runsFor = uid => { const s = summary.find(x => x.user_id === uid); return 
       return json({ access_token: 'aaa.eyJzdWIiOiJ0ZWFjaGVyIiwiZXhwIjo5OTk5OTk5OTk5fQ.sig', token_type: 'bearer', expires_in: 3600, expires_at: Math.floor(now / 1000) + 3600, refresh_token: 'r', user: { id: 't1', email: 'teacher@x.com', aud: 'authenticated', role: 'authenticated' } });
     }
     if (p === '/rest/v1/rpc/is_dashboard_admin') return json(true);
+    if (p === '/rest/v1/rpc/admin_set_password') { pwReset = JSON.parse(route.request().postData()); return json(null); }
     const table = p.split('/').pop(), uid = (u.searchParams.get('user_id') || '').replace('eq.', '');
     if (table === 'student_summary') return json(summary);
     if (table === 'runs') return json(uid ? runsFor(uid) : live);
     if (table === 'question_stats') return json(stats);
     if (table === 'answers') return json(uid ? [] : feed);
     if (table === 'room_settings') return json({ max_attempts: 10 });
+    if (table === 'students') return json({ email: uid.toLowerCase() + '@example.com', auth_id: 'auth-' + uid });
     return json([]);
   });
   const p = await ctx.newPage();
@@ -63,7 +65,11 @@ const runsFor = uid => { const s = summary.find(x => x.user_id === uid); return 
   console.log('search meera rows:', await p.$$eval('#tbody tr', r => r.length));
   await p.click('#tbody tr'); await p.waitForTimeout(800);
   await p.screenshot({ path: `${OUT}/dash-drawer.png` });
-  console.log('drawer runs:', await p.$$eval('.runs tbody tr', r => r.length));
+  console.log('drawer runs:', await p.$$eval('.runs tbody tr', r => r.length), '· sub line:', await p.textContent('#dSub'));
+  p.once('dialog', d => d.accept('short')); await p.click('#dPw'); await p.waitForTimeout(300);
+  console.log('reset password, too short:', await p.textContent('#dMsg'));
+  p.once('dialog', d => d.accept('temp-pass-42')); await p.click('#dPw'); await p.waitForTimeout(600);
+  console.log('reset password:', await p.textContent('#dMsg'), JSON.stringify(pwReset));
   await p.setViewportSize({ width: 390, height: 844 }); await p.click('#dClose'); await p.fill('#search', ''); await p.waitForTimeout(400);
   await p.screenshot({ path: `${OUT}/dash-phone.png`, fullPage: true });
   console.log('phone horizontal scroll:', await p.evaluate(() => document.documentElement.scrollWidth > innerWidth));

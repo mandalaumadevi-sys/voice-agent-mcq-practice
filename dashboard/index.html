@@ -397,17 +397,20 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     const s = S.summary.find(x => x.user_id === uid), $ = id => document.getElementById(id);
     $('dName').textContent = s.name; $('dSub').textContent = `${s.roll_no} · ${s.user_id}`;
     $('dBody').innerHTML = '<div class="empty">Loading…</div>'; $('drawer').classList.add('on');
-    const [runs, ans] = await Promise.all([
+    const [runs, ans, acct] = await Promise.all([
       sb.from('runs').select('*').eq('room', S.room).eq('user_id', uid).order('attempt_no'),
-      sb.from('answers').select('run_id,object_id,question_idx,correct,first_try,try_no').eq('room', S.room).eq('user_id', uid)
+      sb.from('answers').select('run_id,object_id,question_idx,correct,first_try,try_no').eq('room', S.room).eq('user_id', uid),
+      sb.from('students').select('email,auth_id').eq('user_id', uid).maybeSingle()
     ]);
+    const hasAccount = !!(acct.data && acct.data.auth_id);
+    $('dSub').textContent = [s.user_id, acct.data && acct.data.email].filter(Boolean).join(' · ');
     const R = runs.data || [], A = ans.data || [];
     const pick = R.filter(r => r.status === 'escaped').sort((a, b) => b.score - a.score || a.elapsed_sec - b.elapsed_sec)[0] || R[R.length - 1];
     const qs = questionList();
     $('dBody').innerHTML = `
       <div class="dacts">${s.is_test
         ? `<span class="ttag">TEST ACCOUNT</span><button class="btn" id="dReset">Reset test data</button><button class="btn" id="dMark">Not a test account</button>`
-        : `<button class="btn" id="dMark">Mark as test account</button>`}<span id="dMsg" class="dmsg"></span></div>
+        : `<button class="btn" id="dMark">Mark as test account</button>`}${hasAccount ? '<button class="btn" id="dPw">Reset password</button>' : ''}<span id="dMsg" class="dmsg"></span></div>
       <h3>ATTEMPTS · ${s.is_test ? R.length + ' (no limit)' : `${R.length} of ${S.max} used`}</h3>
       ${pick && pick.status === 'escaped' ? `<div class="bestbox">★ Best attempt: <b>#${pick.attempt_no}</b> · <b>${pick.score}/${pick.total}</b> first-try · <b>${fmt(pick.elapsed_sec)}</b></div>` : '<div class="bestbox none">No escape yet, so no best score.</div>'}
       <table class="runs"><thead><tr><th>#</th><th>Status</th><th>Score</th><th>Locks</th><th>Time</th><th>Started</th></tr></thead><tbody>
@@ -422,6 +425,13 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
       const { error } = await sb.rpc('set_test_account', { p_user_id: uid, p_is_test: !s.is_test });
       if (error) { $('dMsg').textContent = error.message; return; }
       await refresh(); openStudent(uid);
+    };
+    if ($('dPw')) $('dPw').onclick = async () => {
+      const pw = prompt(`New password for ${s.name} (${s.user_id}). At least 8 characters. Tell the student, and ask them to change it after logging in.`);
+      if (pw === null) return;
+      if (pw.length < 8) { $('dMsg').textContent = 'Passwords are at least 8 characters.'; return; }
+      const { error } = await sb.rpc('admin_set_password', { p_user_id: uid, p_password: pw });
+      $('dMsg').textContent = error ? error.message : 'Password reset ✓';
     };
     if ($('dReset')) $('dReset').onclick = async () => {
       if (!confirm(`Delete all ${R.length} runs of the test account ${s.name}? Real students are never affected.`)) return;

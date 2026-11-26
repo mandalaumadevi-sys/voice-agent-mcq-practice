@@ -23,7 +23,7 @@ const CURSOR = () => addEventListener('DOMContentLoaded', () => {
 
 (async () => {
   const b = await chromium.launch({ executablePath: '/usr/bin/google-chrome' });
-  const ctx = await b.newContext({ viewport: { width: 1280, height: 720 }, recordVideo: { dir: OUT, size: { width: 1280, height: 720 } } });
+  const ctx = await b.newContext({ viewport: { width: 1366, height: 768 }, recordVideo: { dir: OUT, size: { width: 1366, height: 768 } } });
   await ctx.addInitScript(() => { window.ESCAPE_DB = { url: 'https://YOUR-PROJECT.supabase.co', anonKey: 'YOUR-ANON-KEY' }; });
   await ctx.route('https://*.supabase.co/**', r => r.abort());
   await ctx.addInitScript(CURSOR);
@@ -31,7 +31,8 @@ const CURSOR = () => addEventListener('DOMContentLoaded', () => {
   const p = await ctx.newPage();
   await p.goto('file://' + path.resolve(__dirname, '..', 'rooms', ROOM, 'index.html'));
   const wait = ms => p.waitForTimeout(ms);
-  let cx = 640, cy = 360;
+  process.on('unhandledRejection', async e => { console.log('FAILED', Object.keys(marks).pop(), e.message.split('\n')[0]); await p.screenshot({ path: path.join(OUT, 'stuck.png') }).catch(() => {}); process.exit(1); });
+  let cx = 683, cy = 384;
   async function glide(x, y, ms = 650) { const n = Math.max(8, Math.round(ms / 25)); for (let i = 1; i <= n; i++) { const k = i / n, e = k < .5 ? 2 * k * k : 1 - Math.pow(-2 * k + 2, 2) / 2; await p.mouse.move(cx + (x - cx) * e, cy + (y - cy) * e); await wait(ms / n); } cx = x; cy = y; }
   const centre = async (sel, dx = .5, dy = .5) => { const bx = await p.locator(sel).first().boundingBox(); return [bx.x + bx.width * dx, bx.y + bx.height * dy]; };
   async function tap(sel, ms, dx, dy) { const [x, y] = await centre(sel, dx, dy); await glide(x, y, ms); await wait(150); await p.mouse.down(); await p.mouse.up(); }
@@ -76,11 +77,16 @@ const CURSOR = () => addEventListener('DOMContentLoaded', () => {
   async function answer(o, from) {
     for (let i = from; i < o.n; i++) {
       const qq = await p.evaluate(([id, i]) => ROOM.objects.find(x => x.id === id).q[i], [o.id, i]);
+      await wait(900);   // the question flips in first
       if (qq.t === 'match') {
         for (let k = 0; k < qq.L.length; k++) {
           const a = await p.locator('.plug').nth(k).boundingBox(), s = await p.locator(`.sock[data-r="${k}"]`).boundingBox();
           await p.mouse.move(a.x + a.width / 2, a.y + a.height / 2); await p.mouse.down();
+          await p.mouse.move((a.x + s.x) / 2 + 40, a.y + 30, { steps: 5 });
           await p.mouse.move(s.x + s.width / 2, s.y + s.height / 2, { steps: 5 }); await p.mouse.up();
+        }
+        await wait(300);
+        { 
         }
       } else {
         await p.evaluate(q => {
@@ -125,7 +131,7 @@ const CURSOR = () => addEventListener('DOMContentLoaded', () => {
   await drag(`.tok:text-is("${d[0].ans[0]}")`, '.tslot', 650);
   await tap('#pAct .btn:not(.ghost)', 450);
   await next();
-  for (let i = 0; i < d[1].ans.length; i++) await drag(`.tok:text-is(${JSON.stringify(d[1].ans[i])})`, `.cslot[data-b="${i}"]`, 500);
+  for (let i = 0; i < d[1].ans.length; i++) await drag(`.tok:text-is(${JSON.stringify(d[1].ans[i])})`, `.blank[data-b="${i}"]`, 500);
   await tap('#pAct .btn:not(.ghost)', 450); await wait(1500);
   await tap('#pAct .btn', 600); mark('escape');
   await wait(7000); mark('b1');

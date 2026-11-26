@@ -1,22 +1,20 @@
-/* Sends a student's progress to Supabase (database/schema.sql) through its RPC functions.
-   Needs window.ESCAPE_DB = { url, anonKey } from shared/config.js. Without it, TRACK.on is false and nothing is sent. */
+/* Student account + progress tracking with Supabase (database/schema.sql + database/accounts.sql).
+   Needs window.ESCAPE_DB = { url, anonKey } from shared/config.js and supabase-js loaded before this file.
+   Without the config TRACK.on is false (practice mode: nothing is saved).
+   Students log in with their NIAT number + password; the login email is niat@students.escape-rooms.app. */
 window.TRACK = (function () {
   const C = window.ESCAPE_DB || {};
   const on = !!(C.url && C.anonKey && !/YOUR[-_]/i.test(C.url + C.anonKey));
+  const MAIL = '@students.escape-rooms.app';
+  // own storage key, so a dashboard login on the same site never becomes the student login
+  const sb = on && window.supabase ? window.supabase.createClient(C.url, C.anonKey, { auth: { storageKey: 'escape-rooms-student', persistSession: true, autoRefreshToken: true } }) : null;
   const queue = [];
   let run = null, flushing = false;
 
   async function rpc(fn, args) {
-    const r = await fetch(C.url.replace(/\/+$/, '') + '/rest/v1/rpc/' + fn, {
-      method: 'POST',
-      // legacy anon keys are JWTs (eyJ…) and also go in Authorization; new sb_publishable_ keys go only in apikey
-      headers: Object.assign({ apikey: C.anonKey, 'Content-Type': 'application/json' }, /^eyJ/.test(C.anonKey) ? { Authorization: 'Bearer ' + C.anonKey } : {}),
-      body: JSON.stringify(args)
-    });
-    const text = await r.text();
-    let j = null; try { j = text ? JSON.parse(text) : null; } catch (e) { }
-    if (!r.ok) { const err = new Error((j && (j.message || j.hint)) || 'Server error ' + r.status); err.status = r.status; throw err; }
-    return j;
+    const { data, error, status } = await sb.rpc(fn, args);
+    if (error) { const e = new Error(error.message || 'Server error'); e.status = status || 0; throw e; }
+    return data;
   }
   const offline = e => !e.status || e.status >= 500;
 
@@ -30,14 +28,47 @@ window.TRACK = (function () {
     }
     flushing = false;
   }
-  function send(fn, args) { if (!on || !run) return; queue.push([fn, Object.assign({ p_run_id: run }, args)]); flush(); }
+  function send(fn, args) { if (!sb || !run) return; queue.push([fn, Object.assign({ p_run_id: run }, args)]); flush(); }
   async function drained(ms = 12000) { const end = Date.now() + ms; while (queue.length && Date.now() < end) await new Promise(r => setTimeout(r, 200)); }
+
+  /* Supabase error text → one clear line for the student */
+  function authError(m) {
+    m = m || '';
+    if (/registered|already exists/i.test(m)) return 'An account with this NIAT number already exists. Log in instead.';
+    if (/database error/i.test(m)) return 'Another account already uses this email.';
+    if (/invalid login/i.test(m)) return 'NIAT number or password is wrong.';
+    if (/not confirmed/i.test(m)) return 'Accounts are not switched on yet. Ask your instructor.';
+    if (/rate|too many/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+    if (/fetch|network/i.test(m)) return 'Can’t reach the server. Check your internet and try again.';
+    return m;
+  }
 
   return {
     on,
-    check: (userId, roll, name, room) => rpc('check_student', { p_user_id: userId, p_roll_no: roll, p_name: name, p_room: room }),
-    async start(userId, room, total, locksTotal) {
-      const j = await rpc('start_run', { p_user_id: userId, p_room: room, p_total: total, p_locks_total: locksTotal });
+    ready: !!sb,                                   // false: config is set but supabase-js did not load
+    async session() { if (!sb) return null; const { data } = await sb.auth.getSession(); return data.session; },
+    async signUp(niat, name, email, password) {
+      const r = await sb.auth.signUp({ email: niat.toLowerCase() + MAIL, password, options: { data: { niat: niat.toUpperCase(), name, email } } });
+      if (r.error) throw new Error(authError(r.error.message));
+      if (!r.data.session) throw new Error('Account created. Log in to continue.');
+      return r.data.session;
+    },
+    async signIn(niat, password) {
+      const r = await sb.auth.signInWithPassword({ email: niat.toLowerCase() + MAIL, password });
+      if (r.error) throw new Error(authError(r.error.message));
+      return r.data.session;
+    },
+    async changePassword(current, next) {
+      const { data: { user } } = await sb.auth.getUser();
+      const chk = await sb.auth.signInWithPassword({ email: user.email, password: current });
+      if (chk.error) throw new Error(/invalid login/i.test(chk.error.message) ? 'Your current password is wrong.' : authError(chk.error.message));
+      const { error } = await sb.auth.updateUser({ password: next });
+      if (error) throw new Error(authError(error.message));
+    },
+    signOut: () => sb ? sb.auth.signOut({ scope: 'local' }) : Promise.resolve(),
+    check: room => rpc('my_status', { p_room: room }),
+    async start(room, total, locksTotal) {
+      const j = await rpc('start_my_run', { p_room: room, p_total: total, p_locks_total: locksTotal });
       if (j && j.run_id) run = j.run_id;
       return j;
     },
@@ -45,7 +76,7 @@ window.TRACK = (function () {
       send('log_answer', { p_object_id: objectId, p_question_idx: idx, p_question: question, p_correct: correct, p_first_try: firstTry, p_try_no: tryNo }),
     update: (locksOpened, currentLock, elapsed) => send('update_run', { p_locks_opened: locksOpened, p_current_lock: currentLock, p_elapsed_sec: elapsed }),
     async finish(elapsed) {
-      if (!on || !run) return null;
+      if (!sb || !run) return null;
       await drained();
       try { return await rpc('finish_run', { p_run_id: run, p_elapsed_sec: elapsed }); } catch (e) { return null; }
     }
