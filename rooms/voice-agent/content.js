@@ -73,10 +73,11 @@ window.ROOM = {
       gives: 'charger',
       clue: 'A laptop charger. The laptop on the desk is dead. Plug it in.',
       q: [
-        { t: 'cloze', p: 'What is voice dictation in Claude Code? Drag the words in.',
-          text: 'We [[0]], and our [[1]] appear in the [[2]] as text.',
-          ans: ['speak', 'words', 'prompt'], tok: ['speak', 'words', 'prompt', 'type', 'audio file', 'final response'],
-          why: 'Dictation: we speak, and the computer types our words for us.', hint: 'Think of someone typing what you say, right where you type.' },
+        { t: 'flow', p: 'Voice dictation: we speak, Claude Code types. Build the path from our voice to the prompt.',
+          nodes: ['🗣 We speak', '[[0]]', '[[1]]', '⌨️ Text in the prompt'],
+          ans: ['🎙 Mic records it', '📝 Speech-to-text'],
+          tok: ['🎙 Mic records it', '📝 Speech-to-text', '🔊 Text-to-speech', '🤖 LLM hears the audio'],
+          why: 'Dictation: record the voice, turn it into text, and that text becomes the task. Nothing is spoken back.', hint: 'The LLM reads only text. What turns audio into text?' },
         { t: 'terminal', p: 'Turn on voice dictation in Claude Code. Drag the command into the prompt.', title: 'claude',
           lines: ['> [[0]]'], ans: ['/voice'], tok: ['/voice', '/help', '/clear', '/exit'],
           out: '🎙  Voice dictation is on. Speak, and your words appear here.',
@@ -122,10 +123,9 @@ window.ROOM = {
       gives: 'blank',
       clue: 'The mic is live. A blank tape was clipped to the stand. The tape deck on the shelf can record.',
       q: [
-        { t: 'cloze', p: 'How does a microphone turn sound into numbers? Drag the words in.',
-          text: 'It measures the sound wave thousands of times a [[0]]. Each measurement is one [[1]], so a recording is a long list of [[2]].',
-          ans: ['second', 'sample', 'samples'], tok: ['second', 'sample', 'samples', 'minute', 'token', 'callback'],
-          why: 'A recording is a long list of samples.', hint: 'Look for this word inside `samplerate`.' },
+        { t: 'order', p: 'How does our voice become numbers? Put the steps in order.',
+          o: ['We speak, and the air vibrates', 'The microphone measures the sound wave thousands of times every second', 'Each measurement becomes one number, a sample', 'sounddevice hands the samples to our code in blocks'],
+          why: 'A recording is a long list of numbers called samples.', hint: 'Sound comes first, numbers come last.' },
         { t: 'dial', code: 'sd.InputStream(samplerate=?, channels=1, callback=save_chunk)', p: 'Set the studio dial to the sample rate our recording uses.',
           values: [8000, 16000, 22050, 44100, 48000], a: 1, start: 3, unit: 'samples every second',
           why: '`samplerate=16000`: we take 16000 samples every second.', hint: 'It is the number we also pass to `sf.write()`.' }
@@ -156,9 +156,9 @@ window.ROOM = {
       gives: 'tape',
       clue: 'Clunk. The reels stop and the deck pushes out the tape: voice.wav. Play it.',
       q: [
-        { t: 'spot', p: 'Tap the part of the code that keeps us recording until we press Enter.',
-          code: 'with {{sd.InputStream(samplerate=16000, channels=1, callback=save_chunk)}}:\n    {{console.input("[bold red]● Recording[/] Press Enter to stop ")}}\n{{sf.write("voice.wav", np.concatenate(chunks), 16000)}}', a: 1,
-          why: '`console.input()` waits for Enter; then the `with` block ends and the stream closes.', hint: 'Which part is waiting for a key press?' }
+        { t: 'bug', p: 'Recording stops the moment it starts, and voice.wav is almost empty. Tap the buggy line.',
+          code: RECORD_VOICE.join('\n').replace('        console.input(', '    console.input('), line: 7,
+          why: '`console.input()` must be inside the `with` block. It waits for Enter, so the stream stays open and keeps recording until then.', hint: 'Look closely at the indentation.' }
       ]
     },
     {
@@ -183,10 +183,10 @@ window.ROOM = {
       gives: 'keycard',
       clue: 'Behind the poster: a key card printed API KEY. The Transcriber has a KEY CARD slot and an AUDIO IN slot.',
       q: [
-        { t: 'flow', p: 'How does our key reach AssemblyAI? Drag the parts into the flow.',
-          nodes: ['.env file', '[[0]]', '[[1]]', 'aai.settings.api_key'],
-          ans: ['load_dotenv()', 'os.getenv("ASSEMBLYAI_API_KEY")'], tok: ['load_dotenv()', 'os.getenv("ASSEMBLYAI_API_KEY")', 'console.input()', 'the checkpointer'],
-          why: '`load_dotenv()` reads .env, and `os.getenv()` gets the key.', hint: 'First the file is read, then one value is taken from it.' },
+        { t: 'sort', p: 'Two functions, two jobs. Which one does each job?',
+          B: ['record_voice()', 'speech_to_text()'],
+          items: [['Opens the microphone stream', 0], ['Saves the samples as voice.wav', 0], ['Uploads voice.wav to AssemblyAI', 1], ['Returns our words as one string', 1]],
+          why: '`record_voice()` makes the audio file. `speech_to_text()` turns that file into text.', hint: 'One function makes the file, the other reads it.' },
         { t: 'dragto', code: 'Failed to upload audio file, Invalid API key', p: 'Our test stops with this error. Drag the fix to the place that needs it.',
           icon: '🔧', item: 'The fix',
           targets: ['ASSEMBLYAI_API_KEY in `.env`', 'Windows microphone settings', '`samplerate` in record_voice()', '`thread_id` in config'], a: 0,
@@ -209,10 +209,10 @@ window.ROOM = {
           code: 'def speech_to_text(audio_path):\n    transcript = aai.[[0]]().[[1]](audio_path)\n    return transcript.[[2]]',
           ans: ['Transcriber', 'transcribe', 'text'], tok: ['Transcriber', 'transcribe', 'text', 'Recorder', 'upload', 'content'],
           why: 'One call uploads the file and waits for the text.', hint: 'The class name starts with a capital letter.' },
-        { t: 'terminal', p: 'We said “add.py prints the wrong sum.” What does this line give back? Drag it into the output.', title: 'python',
-          lines: ['>>> speech_to_text(record_voice())', '[[0]]'],
-          ans: ["'add.py prints the wrong sum.'"], tok: ["'add.py prints the wrong sum.'", "'voice.wav'", '[array([[0.01], ...]), ...]', "AIMessage(content='...')"],
-          why: '`transcript.text` holds the words as one string.', hint: 'record_voice() gives a file. What does speech_to_text() turn it into?' }
+        { t: 'match', p: 'We say “add.py prints the wrong sum.” Wire each name in our code to what it holds.',
+          L: ['audio_path', 'transcript', 'transcript.text', 'task'],
+          R: ['“voice.wav”, the file we recorded', 'The result AssemblyAI sends back', '“add.py prints the wrong sum.”', 'What our agent runs next'],
+          why: 'The file goes in, AssemblyAI returns a result, `.text` holds our words, and they become the task.', hint: 'Follow the data from the recording to the agent.' }
       ]
     },
     {
