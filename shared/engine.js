@@ -643,6 +643,7 @@
     $('#pTum').innerHTML = o.q.map((_, k) => `<i class="${k < i ? 'open' : k === i ? 'now' : ''}"></i>`).join('');
     const tries = S.tries[qid] || 0;
     $('#pQ').innerHTML = `<span class="qn">TUMBLER ${i + 1} OF ${o.q.length}${tries ? ' · RETRY' : ''}</span>${QR.inline(q.p)}${HOW[q.t] ? `<span class="how1">${HOW[q.t]}</span>` : ''}`;
+    $('#panel').dataset.qt = q.t;      // the panel's width follows the question type (room.css)
     const area = $('#pArea'), act = $('#pAct'), fb = $('#pFb');
     area.innerHTML = ''; act.innerHTML = ''; fb.className = 'fb'; fb.innerHTML = '';
     if (q.code && !['fill', 'bug', 'spot'].includes(q.t)) area.appendChild(QR.codeBlock(q.code));
