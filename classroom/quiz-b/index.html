@@ -748,6 +748,17 @@ body.theme-a .qcard{padding:20px 26px 20px} body.theme-a .qcard .play{padding:22
 .acctbox{width:min(420px,92vw);padding:24px;display:flex;flex-direction:column;gap:12px}
 .acctbox .gh{margin:0;font:800 22px var(--display);text-align:center}
 .saved{font-size:13.5px;font-weight:600;color:var(--muted);text-align:center;max-width:320px}
+.how{grid-template-columns:repeat(2,1fr)}
+/* full-screen pointer (first 4 seconds) */
+.fsguide{position:fixed;z-index:80;transform:translateX(-50%);display:flex;flex-direction:column;align-items:center;pointer-events:none;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;transition:opacity .4s}
+.fsguide.out{opacity:0}
+.fsguide i{font-style:normal;font-size:34px;filter:drop-shadow(2px 3px 0 #0006);animation:tapme 1s ease-in-out infinite}
+.fsguide b{margin-top:2px;font:800 13px var(--display);color:#1E1A4D;background:#FFC83D;border:2px solid #1E1A4D;border-radius:10px;padding:4px 10px;box-shadow:3px 3px 0 #1E1A4D;white-space:nowrap}
+#fsBtn{font-size:18px}
+/* Quiz B without the left rail: dots sit in the top bar */
+#app.arena .top .dots{margin-left:auto}
+#app.arena .top .motto{margin-right:12px}
+#app.arena .top .dots i{width:22px}
 </style></head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
@@ -1208,24 +1219,31 @@ app.innerHTML = !ARENA ? `<header class="hud">
   <div class="pill" title="Time">⏱ <b id="time">0:00</b></div>
   <div class="pill" title="Score">✨ <b id="score">0</b></div>
   <div class="pill" id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b></div>
-  <button class="iconbtn" id="mute" title="Sound on/off" aria-label="Sound on or off">🔊</button>
-</header><main id="view"></main>` : `<aside class="rail">
-    <div class="org"><span class="orgstar">★</span><div><b>NxtWave</b><small>Learn &amp; Play</small></div></div>
-    <div class="railh">🗺️ Mission Map</div>
-    <ol class="mlist" id="dots">${Q.levels.map((l, i) => `<li><span class="mi">${l.icon}</span><span class="mn">${l.name}</span><span class="ms"></span></li>`).join('')}</ol>
-    <div class="xpcard"><small>📊 Your Progress</small><div class="xprow"><span class="xpstar">⭐</span><div><b><span id="score">0</span> XP</b><small id="xplvl">Mission 1 of ${Q.levels.length}</small></div></div><div class="xpbar"><i id="xpbar"></i></div></div>
-  </aside>
-  <div class="stage">
+  <button class="iconbtn" id="fsBtn" title="Full screen" aria-label="Full screen">⛶</button>
+<button class="iconbtn" id="mute" title="Sound on/off" aria-label="Sound on or off">🔊</button>
+</header><main id="view"></main>` : `<div class="stage">
     <header class="top">
       <div class="gamelogo"><span>${Q.logo[0]}</span><span>${Q.logo[1]}</span><i>⚡</i></div>
       <div class="motto">${Q.motto}</div>
-      <div class="hudcap"><div id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b>x<small>Combo</small></div><div title="Time">⏱ <b id="time">0:00</b></div></div>
+      <div class="dots" id="dots">${Q.levels.map(() => '<i></i>').join('')}</div>
+      <div class="hudcap"><div title="Points">⭐ <b id="score">0</b><small>XP</small></div><div id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b>x<small>Combo</small></div><div title="Time">⏱ <b id="time">0:00</b></div></div>
+      <button class="iconbtn" id="fsBtn" title="Full screen" aria-label="Full screen">⛶</button>
       <button class="iconbtn" id="mute" title="Sound on/off" aria-label="Sound on or off">🔊</button>
       <div class="avatar" id="avatar">?</div>
     </header>
     <main id="view"></main>
   </div>`;
 const view = $('#view');
+/* full screen: button in the top bar; a hand points at it for the first 4 seconds */
+const fsBtn = $('#fsBtn');
+const fsSync = () => { const on = !!document.fullscreenElement; fsBtn.textContent = on ? '🗗' : '⛶'; fsBtn.title = on ? 'Exit full screen' : 'Full screen'; };
+fsBtn.onclick = () => { sfx.tap(); (document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()).catch(() => { }); $('.fsguide') && $('.fsguide').remove(); };
+document.addEventListener('fullscreenchange', fsSync);
+setTimeout(() => {
+  const r = fsBtn.getBoundingClientRect(), g = h('div', 'fsguide', '<i>👆</i><b>Tap for full screen</b>');
+  g.style.left = (r.left + r.width / 2) + 'px'; g.style.top = (r.bottom + 6) + 'px';
+  document.body.appendChild(g); setTimeout(() => { g.classList.add('out'); setTimeout(() => g.remove(), 400); }, 4000);
+}, 300);
 $('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '🔇' : '🔊'; };
 function say(t) { const e = $('#say'); if (!e) return; e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
 function hud() {
@@ -1234,6 +1252,7 @@ function hud() {
   [...$('#dots').children].forEach((d, i) => { d.className = S.res[i] ? (S.res[i].first ? 'ok' : 're') : i === S.i ? 'on' : ''; const ms = d.querySelector('.ms'); if (ms) ms.textContent = S.res[i] ? (S.res[i].first ? '✓' : '↻') : i === S.i ? '▶' : '🔒'; });
   if (!ARENA) return;
   const done = S.res.filter(Boolean).length;
+  if (!$('#xpbar')) { $('#avatar') && ($('#avatar').textContent = (S.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase()); return; }
   $('#xpbar').style.width = `${(done / Q.levels.length) * 100}%`;
   $('#xplvl').textContent = done >= Q.levels.length ? 'All missions done' : `Mission ${Math.min(S.i + 1, Q.levels.length)} of ${Q.levels.length}`;
   $('#avatar').textContent = (S.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
@@ -1277,9 +1296,8 @@ function intro() {
       <p>${Q.tagline}</p>
       <div class="stations">${Q.levels.map(l => `<span>${l.icon} ${l.name}</span>`).join('')}</div>
       <div class="how">
-        <div style="--i:0"><b>👀</b>Your set is yours. Your neighbour got different questions, so copying won’t work.</div>
-        <div style="--i:1"><b>⚡</b>First try = max points + speed bonus. Streaks stack into combos.</div>
-        <div style="--i:2"><b>🔁</b>Missed it? Fix it and run it back. Every level must be cleared.</div>
+        <div style="--i:0"><b>⚡</b>First try = max points + speed bonus. Streaks stack into combos.</div>
+        <div style="--i:1"><b>🔁</b>Missed it? Fix it and run it back. Every level must be cleared.</div>
       </div>
     </section>
     <section class="card signin" id="sbox"></section></div></div>`;
