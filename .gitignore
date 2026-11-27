@@ -1,10 +1,6 @@
 node_modules/
 *.log
 .vercel/
-# other sessions' rooms live in their own repos
-rooms/coding-agent-cli/
-database/add-coding-agent-cli.sql
-shared/questions-extra.js
+# old card intro, no longer loaded by any room
 shared/howto-cards.js
-shared/extras.css
 tests/*.png
