@@ -161,7 +161,6 @@
   <div class="kpmsg" id="kpmsg">Your notes hold one digit per wall.</div>
   <button class="close" id="kpClose">Step back</button>
 </div></div>
-<div class="ov" id="acctOv"><form class="signbox pop" id="acctForm" novalidate></form></div>
 <div class="ov" id="result"></div>
 <div id="flash"></div>
 <canvas id="fx"></canvas>`);
@@ -186,21 +185,11 @@
   }
 
   /* ---------------- intro ---------------- */
-  /* ---------------- sign in: student account (NIAT number + password), remembered on this device ---------------- */
+  /* ---------------- start: the student's details (no password), remembered in this browser ---------------- */
   const signBox = $('#signBox');
   const signHead = `<span class="tag">ESCAPE ROOM · ${QR.esc(R.session.toUpperCase())}</span><h1>${QR.esc(R.title)}</h1>`;
-  const eyeBtn = '<button type="button" class="eyebtn" aria-label="Show password">👁</button>';
-  const pwField = (name, label, ph, cls = '') => `<label class="${cls}">${label}<span class="pw"><input name="${name}" type="password" maxlength="72" placeholder="${ph}">${eyeBtn}</span></label>`;
-  function eyes(box) {
-    box.addEventListener('click', e => {
-      const b = e.target.closest('.eyebtn'); if (!b) return;
-      const i = b.previousElementSibling, show = i.type === 'password';
-      i.type = show ? 'text' : 'password'; b.classList.toggle('on', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus();
-    });
-  }
-  eyes(signBox); eyes($('#acctForm'));
   // the opening pop plays once; otherwise it replays after every error shake
-  [signBox, $('#acctForm')].forEach(b => b.addEventListener('animationend', e => { if (e.animationName === 'pop') b.classList.remove('pop'); }));
+  signBox.addEventListener('animationend', e => { if (e.animationName === 'pop') signBox.classList.remove('pop'); });
 
   /* practice mode (no database): name only, nothing is saved */
   function practiceForm() {
@@ -220,111 +209,76 @@
     };
   }
 
-  /* welcome → Create account (4 details) or Log in (NIAT number + password) */
-  function gate(msg) {
+  /* first time (or "Not you?" / "Edit details"): one short form */
+  function detailsForm(d = {}, msg = '') {
+    const v = k => QR.esc(d[k] || '');
     signBox.innerHTML = signHead + `
-      <div class="gstart">
-        <p class="signsub">${QR.esc(R.tagline || 'Create your account to start.')}</p>
-        <button type="button" class="btn gbig" data-t="signup">▶ Create your account</button>
-        <p class="galt">Already have an account? <button type="button" class="linkbtn" data-t="login">Log in</button></p>
-      </div>
-      <form id="signForm" class="gpane" novalidate hidden>
-        <h2 class="gh"></h2>
-        <label class="half">NIAT number<input name="niat" autocomplete="username" spellcheck="false" maxlength="30" placeholder="e.g. NIAT24A1234"></label>
-        <label class="su half">Full name<input name="fullname" autocomplete="name" maxlength="60" placeholder="As on your NIAT ID"></label>
-        <label class="su">Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="For password resets"></label>
-        ${pwField('pw', 'Password', 'At least 8 characters', 'half')}
-        ${pwField('pw2', 'Confirm password', 'Type it again', 'su half')}
-        <div class="signerr" id="signErr" role="alert"></div>
-        <button class="btn" id="signGo" type="submit"></button>
-        <p class="galt gswitch"></p>
-        <p class="gnote li">Forgot your password? Ask your instructor to reset it.</p>
+      <form id="signForm" class="gpane" novalidate>
+        <p class="signsub">Enter your details once. Next time you just tap Start.</p>
+        <label class="half">NIAT ID<input name="niat" autocomplete="username" spellcheck="false" maxlength="30" placeholder="e.g. NIAT24A1234" value="${v('niat')}"></label>
+        <label class="half">Full name<input name="fullname" autocomplete="name" maxlength="80" placeholder="As on your NIAT ID" value="${v('name')}"></label>
+        <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com" value="${v('email')}"></label>
+        <label class="half">Batch<input name="batch" maxlength="40" placeholder="e.g. Batch 7" value="${v('batch')}"></label>
+        <label class="half">Section<input name="section" maxlength="20" placeholder="e.g. B" value="${v('section')}"></label>
+        <div class="signerr" id="signErr" role="alert">${QR.esc(msg)}</div>
+        <button class="btn" id="signGo" type="submit">▶ Start game</button>
       </form>`;
     const f = $('#signForm');
-    let tab = '';
-    const setTab = t => {
-      tab = t; signBox.dataset.tab = t;
-      $('.gstart', signBox).hidden = !!t; f.hidden = !t;
-      $('.gh', f).textContent = t === 'signup' ? 'Create your account' : 'Welcome back';
-      $('.gswitch', f).innerHTML = t === 'signup' ? 'Already have an account? <button type="button" class="linkbtn" data-t="login">Log in</button>' : 'New here? <button type="button" class="linkbtn" data-t="signup">Create an account</button>';
-      $('#signGo').textContent = t === 'signup' ? 'Create account →' : 'Log in →';
-      f.pw.autocomplete = t === 'signup' ? 'new-password' : 'current-password';
-      $('#signErr').textContent = '';
-    };
-    signBox.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; setTab(b.dataset.t); f.niat.focus(); };
-    setTab(msg ? 'login' : '');
-    if (msg) $('#signErr').textContent = msg;
-    f.onsubmit = async e => {
+    (d.niat ? f.fullname : f.niat).focus();
+    f.onsubmit = e => {
       e.preventDefault();
-      const niat = f.niat.value.trim(), name = f.fullname.value.trim().replace(/\s+/g, ' '), mail = f.mail.value.trim().toLowerCase(), pw = f.pw.value;
+      const det = { niat: f.niat.value.trim(), name: f.fullname.value.trim().replace(/\s+/g, ' '), email: f.mail.value.trim().toLowerCase(),
+                    batch: f.batch.value.trim(), section: f.section.value.trim() };
       const err = m => { $('#signErr').textContent = m; nope(signBox); };
-      if (!/^[A-Za-z0-9_-]{3,30}$/.test(niat)) return err('Enter your NIAT number (letters and digits only).');
-      if (tab === 'signup' && name.length < 2) return err('Enter your full name.');
-      if (tab === 'signup' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return err('Enter your email. We use it only to help you reset your password.');
-      if (pw.length < 8) return err('Passwords are at least 8 characters.');
-      if (tab === 'signup' && pw !== f.pw2.value) return err('The two passwords don’t match.');
-      const go = $('#signGo'); go.disabled = true; go.textContent = tab === 'signup' ? 'Creating your account…' : 'Logging in…';
-      try {
-        if (tab === 'signup') await TRACK.signUp(niat, name, mail, pw); else await TRACK.signIn(niat, pw);
-      } catch (er) { go.disabled = false; setTab(tab); return err(er.message); }
-      go.textContent = 'Loading your attempts…';
-      afterLogin();
+      if (!/^[A-Za-z0-9_-]{3,30}$/.test(det.niat)) return err('Enter your NIAT ID (letters and digits only).');
+      if (det.name.length < 2) return err('Enter your full name.');
+      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(det.email)) return err('Enter your email.');
+      if (!det.batch) return err('Enter your batch.');
+      if (!det.section) return err('Enter your section.');
+      begin(det, $('#signGo'), () => detailsForm(det));
     };
   }
 
-  /* logged in: load attempts (and the student's name) from the database */
-  async function afterLogin() {
-    try {
-      const a = await TRACK.check(R.id);
-      S.student = { user_id: a.user_id, roll_no: a.user_id, name: a.name, email: a.email }; S.att = a;
-      if (a.attempts_left <= 0) return showBlocked(a);
-      $('#signOv').classList.remove('on'); intro();
-    } catch (er) {
-      if (/no student account/i.test(er.message)) { await TRACK.signOut(); return gate('This login is not a student account. Log in with your NIAT number.'); }
-      signBox.innerHTML = signHead + `<p class="signsub">Can’t reach the server. Check your internet.</p>
-        <div class="introacts"><button class="btn" id="gRetry">Try again</button><button class="btn ghost" id="gOut">Log out</button></div>`;
-      $('#gRetry').onclick = () => { signBox.innerHTML = signHead + '<p class="signsub">Loading your attempts…</p>'; afterLogin(); };
-      $('#gOut').onclick = switchStudent;
-    }
+  /* next visits: the saved details, one tap to start */
+  function confirmCard(d) {
+    signBox.innerHTML = signHead + `
+      <div class="confirm">
+        <p class="signsub">Welcome back! Are these your details?</p>
+        <div class="cdet">
+          <b>${QR.esc(d.name)}</b>
+          <span>NIAT ID <i>${QR.esc(d.niat)}</i></span>
+          <span>Batch <i>${QR.esc(d.batch)}</i> · Section <i>${QR.esc(d.section)}</i></span>
+          <span>${QR.esc(d.email)}</span>
+        </div>
+        <div class="signerr" id="signErr" role="alert"></div>
+        <button class="btn gbig" id="signGo">▶ Yes, start game</button>
+        <p class="galt"><button type="button" class="linkbtn" id="cEdit">Edit details</button> · <button type="button" class="linkbtn" id="cNot">Not you?</button></p>
+      </div>`;
+    $('#cEdit').onclick = () => detailsForm(d);
+    $('#cNot').onclick = () => { TRACK.forget(); detailsForm(); };
+    $('#signGo').onclick = () => begin(d, $('#signGo'), () => confirmCard(d));
+  }
+
+  /* save the details, load this student's attempts, then the intro page */
+  async function begin(d, go, back) {
+    go.disabled = true; go.textContent = 'Loading your attempts…';
+    let a;
+    try { a = await TRACK.begin(d, R.id); }
+    catch (er) { back(); $('#signErr').textContent = er.message; nope(signBox); return; }
+    S.student = { user_id: a.user_id, roll_no: a.user_id, name: a.name, email: a.email, batch: a.batch, section: a.section }; S.att = a;
+    if (a.attempts_left <= 0) return showBlocked(a);
+    $('#signOv').classList.remove('on'); intro();
   }
 
   if (!TRACK.on) practiceForm();
-  else if (!TRACK.ready) signBox.innerHTML = signHead + '<p class="signsub">Couldn’t load the sign-in. Check your internet and reload the page.</p>';
-  else TRACK.session().then(ses => {
-    if (!ses) return gate();
-    signBox.innerHTML = signHead + '<p class="signsub">Welcome back… loading your attempts</p>';   // logged in before on this device: no form again
-    afterLogin();
-  });
+  else if (!TRACK.ready) signBox.innerHTML = signHead + '<p class="signsub">Couldn’t load the game. Check your internet and reload the page.</p>';
+  else { const d = TRACK.saved(); if (d && d.niat) confirmCard(d); else detailsForm(); }
 
+  /* "Not you?": back to an empty form */
   function switchStudent() {
     $('#introOv').classList.remove('on'); $('#howOv').classList.remove('on'); vid.pause(); $('#blockOv').classList.remove('on'); $('#signOv').classList.add('on');
     if (!TRACK.on) return practiceForm();
-    signBox.innerHTML = signHead + '<p class="signsub">Logging out…</p>';
-    TRACK.signOut().finally(() => gate());
-  }
-
-  /* change password: current password, then the new one twice */
-  function changePassword() {
-    const f = $('#acctForm');
-    f.innerHTML = `<h2 class="gh">Change password</h2>
-      ${pwField('cur', 'Current password', '')}
-      ${pwField('pw', 'New password', 'At least 8 characters')}
-      ${pwField('pw2', 'Confirm new password', 'Type it again')}
-      <div class="signerr" id="acctErr" role="alert"></div>
-      <div class="introacts"><button type="button" class="btn ghost" id="acctCancel">Cancel</button><button class="btn" id="acctGo" type="submit">Save password</button></div>`;
-    $('#acctOv').classList.add('on'); f.cur.focus();
-    $('#acctCancel').onclick = () => $('#acctOv').classList.remove('on');
-    f.onsubmit = async e => {
-      e.preventDefault();
-      const err = m => { $('#acctErr').textContent = m; nope(f); };
-      if (f.pw.value.length < 8) return err('The new password needs at least 8 characters.');
-      if (f.pw.value !== f.pw2.value) return err('The new passwords don’t match.');
-      $('#acctGo').disabled = true; $('#acctGo').textContent = 'Saving…';
-      try { await TRACK.changePassword(f.cur.value, f.pw.value); }
-      catch (er) { $('#acctGo').disabled = false; $('#acctGo').textContent = 'Save password'; return err(er.message); }
-      f.innerHTML = '<h2 class="gh">Password changed ✓</h2><p class="signsub">Use the new password next time you log in.</p><div class="introacts"><button type="button" class="btn" id="acctOk">Done</button></div>';
-      $('#acctOk').onclick = () => $('#acctOv').classList.remove('on');
-    };
+    TRACK.forget(); detailsForm();
   }
   function showBlocked(a) {
     ['signOv', 'introOv', 'howOv'].forEach(id => $('#' + id).classList.remove('on'));
@@ -333,7 +287,7 @@
       <p>${QR.esc(S.student.name)}, you have used all <b>${a.max_attempts}</b> attempts for ${QR.esc(R.title)}.</p>
       ${a.escapes ? `<p class="bestrow">Your best: <b>${a.best_score}/${TOTAL}</b> first-try · <b>${fmt(a.best_time)}</b></p>` : ''}
       <p class="muted">Ask your instructor if you need more attempts.</p>
-      ${TRACK.on ? '<p><button class="linkbtn" id="blkOut">Not you? Log out</button></p>' : ''}`;
+      ${TRACK.on ? '<p><button class="linkbtn" id="blkOut">Not you?</button></p>' : ''}`;
     if ($('#blkOut')) $('#blkOut').onclick = switchStudent;
     $('#blockOv').classList.add('on');
   }
@@ -352,11 +306,12 @@
   }
   function intro() {
     const a = S.att, runs = a && !a.is_test ? a.runs : localRuns();   // test logins keep their runs on this device only
-    $('#whoLine').innerHTML = `<b>${QR.esc(S.student.name)}</b> · ${QR.esc(S.student.roll_no)}` + (TRACK.on
-      ? ` <button class="linkbtn" id="pwBtn">Change password</button> <button class="linkbtn" id="switchBtn">Log out</button>`
+    const st = S.student;
+    $('#whoLine').innerHTML = `<b>${QR.esc(st.name)}</b> · ${QR.esc(st.roll_no)}` + (st.batch ? ` · ${QR.esc(st.batch)} · Section ${QR.esc(st.section)}` : '') + (TRACK.on
+      ? ` <button class="linkbtn" id="editBtn">Edit details</button> <button class="linkbtn" id="switchBtn">Not you?</button>`
       : ` <button class="linkbtn" id="switchBtn">Not you?</button>`);
     $('#switchBtn').onclick = switchStudent;
-    if ($('#pwBtn')) $('#pwBtn').onclick = changePassword;
+    if ($('#editBtn')) $('#editBtn').onclick = () => { $('#introOv').classList.remove('on'); $('#signOv').classList.add('on'); detailsForm(TRACK.saved() || {}); };
     $('#attLine').innerHTML = !a ? '' : a.is_test ? '<span class="testtag">TEST ACCOUNT</span> nothing is saved · no attempt limit' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts}`;
     $('#runsLine').innerHTML = runsStrip(runs, null, true);
     $('#introOv').classList.add('on');

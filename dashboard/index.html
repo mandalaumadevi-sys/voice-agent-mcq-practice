@@ -94,6 +94,8 @@ select,.btn,input[type=search],input[type=number]{border:1px solid var(--line);b
 /* students table */
 .tbar{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
 .tbar input[type=search]{min-width:260px}
+.tbar{flex-wrap:wrap}
+.tbar select{max-width:100%}
 table{width:100%;border-collapse:collapse;font-size:13px}
 th{text-align:left;font-size:11.5px;letter-spacing:.4px;color:var(--text-secondary);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
 th.sorted::after{content:' ▾'}th.sorted.asc::after{content:' ▴'}
@@ -155,7 +157,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     return;
   }
   const sb = supabase.createClient(C.url, C.anonKey);
-  const S = { room: ROOMS[0] && ROOMS[0].id, content: {}, summary: [], live: [], stats: [], feed: [], max: 10, sort: { key: 'last_seen', asc: false }, q: '', showTests: false, seenFeed: new Set(), channel: null, poll: null, updated: null };
+  const S = { room: ROOMS[0] && ROOMS[0].id, content: {}, summary: [], live: [], stats: [], feed: [], max: 10, sort: { key: 'last_seen', asc: false }, q: '', batch: '', sec: '', emails: {}, showTests: false, seenFeed: new Set(), channel: null, poll: null, updated: null };
 
   /* ---------------- login ---------------- */
   async function boot() {
@@ -207,9 +209,9 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
           <div style="margin-top:16px" class="setting">Attempts allowed per student in this room <input type="number" id="maxAtt" min="1" max="100"> <button class="btn" id="saveMax">Save</button> <span id="maxMsg"></span></div></div>
       </section>
       <section class="card">
-        <div class="tbar"><h2 style="margin:0">Students</h2><div class="grow"></div><input type="search" id="search" placeholder="Search name, roll number or user ID"><label class="setting"><input type="checkbox" id="showTests" style="width:auto"> Show test accounts</label></div>
+        <div class="tbar"><h2 style="margin:0">Students</h2><div class="grow"></div><select id="fBatch"><option value="">All batches</option></select><select id="fSec"><option value="">All sections</option></select><input type="search" id="search" placeholder="Search name, NIAT ID or email"><label class="setting"><input type="checkbox" id="showTests" style="width:auto"> Show test accounts</label></div>
         <div class="tablewrap"><table><thead><tr>
-          <th data-k="name">Name</th><th data-k="roll_no">Roll no.</th><th data-k="user_id">User ID</th><th data-k="attempts_used">Attempts</th>
+          <th data-k="name">Name</th><th data-k="user_id">NIAT ID</th><th data-k="batch">Batch</th><th data-k="section">Section</th><th data-k="attempts_used">Attempts</th>
           <th data-k="escapes">Escapes</th><th data-k="best_score">Best score</th><th data-k="best_time">Best time</th><th data-k="last_seen" class="sorted">Last played</th><th data-k="state">Status</th>
         </tr></thead><tbody id="tbody"></tbody></table></div>
       </section>
@@ -221,11 +223,13 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
     $('csv').onclick = exportCsv;
     $('search').oninput = e => { S.q = e.target.value.toLowerCase(); renderTable(); };
+    $('fBatch').onchange = e => { S.batch = e.target.value; renderTable(); };
+    $('fSec').onchange = e => { S.sec = e.target.value; renderTable(); };
     $('showTests').onchange = e => { S.showTests = e.target.checked; render(); };
     $('dClose').onclick = () => $('drawer').classList.remove('on');
     $('saveMax').onclick = saveMax;
     document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
-      const k = th.dataset.k; S.sort = { key: k, asc: S.sort.key === k ? !S.sort.asc : k === 'name' || k === 'roll_no' || k === 'user_id' };
+      const k = th.dataset.k; S.sort = { key: k, asc: S.sort.key === k ? !S.sort.asc : k === 'name' || k === 'user_id' || k === 'batch' || k === 'section' };
       document.querySelectorAll('th').forEach(x => x.classList.remove('sorted', 'asc'));
       th.classList.add('sorted'); if (S.sort.asc) th.classList.add('asc');
       renderTable();
@@ -262,17 +266,19 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     busy = true;
     try {
       const since = new Date(Date.now() - 5 * 60 * 1000).toISOString();
-      const [sum, live, stats, feed, set] = await Promise.all([
+      const [sum, live, stats, feed, set, mails] = await Promise.all([
         sb.from('student_summary').select('*').eq('room', S.room),
         sb.from('runs').select('id,user_id,attempt_no,score,total,locks_opened,locks_total,current_lock,elapsed_sec,last_seen,started_at').eq('room', S.room).eq('status', 'playing').gte('last_seen', since).order('last_seen', { ascending: false }),
         sb.from('question_stats').select('*').eq('room', S.room),
         sb.from('answers').select('id,user_id,object_id,question_idx,question,correct,first_try,try_no,created_at').eq('room', S.room).order('created_at', { ascending: false }).limit(40),
-        sb.from('room_settings').select('max_attempts').eq('room', S.room).maybeSingle()
+        sb.from('room_settings').select('max_attempts').eq('room', S.room).maybeSingle(),
+        sb.from('students').select('user_id,email')
       ]);
       const err = [sum, live, stats, feed].find(x => x.error);
       if (err) throw err.error;
       S.summary = sum.data || []; S.live = live.data || []; S.stats = stats.data || []; S.feed = feed.data || [];
       S.max = (set.data && set.data.max_attempts) || 10;
+      S.emails = Object.fromEntries((mails.data || []).map(m => [m.user_id, m.email]));
       S.updated = new Date();
       render();
     } catch (e) {
@@ -330,7 +336,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     const rows = S.live.filter(isLive).filter(r => visible(r.user_id));
     el.innerHTML = rows.length ? `<div class="live-list">${rows.map(r => {
       const s = S.summary.find(x => x.user_id === r.user_id) || {}, pct = r.locks_total ? 100 * r.locks_opened / r.locks_total : 0;
-      return `<div class="lrow"><div class="who"><b>${esc(s.name || r.user_id)}</b><span>${esc(s.roll_no || '')} · attempt ${r.attempt_no}</span></div>
+      return `<div class="lrow"><div class="who"><b>${esc(s.name || r.user_id)}</b><span>${esc([s.batch, s.section && 'Sec ' + s.section].filter(Boolean).join(' · ') || r.user_id)} · attempt ${r.attempt_no}</span></div>
         <div><div class="prog" title="${r.locks_opened} of ${r.locks_total} locks"><i style="width:${pct}%"></i></div><div class="lock">${r.locks_opened}/${r.locks_total} locks · at ${esc(objName(r.current_lock) || '—')}</div></div>
         <div class="num" title="first-try score">${r.score}/${r.total}</div><div class="num" title="time">${fmt(r.elapsed_sec)}</div></div>`;
     }).join('')}</div>` : '<div class="empty">Nobody is playing right now.</div>';
@@ -376,26 +382,33 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
   }
   function rowsFiltered() {
     const k = S.sort.key, dir = S.sort.asc ? 1 : -1;
-    return S.summary.filter(s => S.showTests || !s.is_test).filter(s => !S.q || [s.name, s.roll_no, s.user_id].some(v => String(v).toLowerCase().includes(S.q)))
+    return S.summary.filter(s => S.showTests || !s.is_test).filter(s => (!S.batch || s.batch === S.batch) && (!S.sec || s.section === S.sec))
+      .filter(s => !S.q || [s.name, s.user_id, s.batch, s.section, S.emails[s.user_id]].some(v => String(v ?? '').toLowerCase().includes(S.q)))
       .map(s => Object.assign({}, s, { state: state(s)[1] }))
-      .sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'number' || !isNaN(x) && !isNaN(y) && k !== 'roll_no' && k !== 'user_id' ? Number(x) - Number(y) : String(x).localeCompare(String(y))) * dir; });
+      .sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1; return (typeof x === 'number' || !isNaN(x) && !isNaN(y) && k !== 'user_id' && k !== 'batch' && k !== 'section' ? Number(x) - Number(y) : String(x).localeCompare(String(y))) * dir; });
   }
   function renderTable() {
     const rows = rowsFiltered(), T = totalQ();
+    // batch / section filters list what is in this room's data
+    [['fBatch', 'batch', 'All batches'], ['fSec', 'section', 'All sections']].forEach(([id, k, all]) => {
+      const el = document.getElementById(id), cur = el.value, vals = [...new Set(S.summary.map(s => s[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const html = `<option value="">${all}</option>` + vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      if (el.innerHTML !== html) el.innerHTML = html;
+    });
     document.getElementById('tbody').innerHTML = rows.length ? rows.map(s => {
       const [cls, label] = state(s), used = Number(s.attempts_used);
-      return `<tr data-u="${esc(s.user_id)}" class="${s.is_test ? 'testrow' : ''}"><td><b>${esc(s.name)}</b>${s.is_test ? ' <span class="ttag">TEST</span>' : ''}</td><td>${esc(s.roll_no)}</td><td>${esc(s.user_id)}</td>
+      return `<tr data-u="${esc(s.user_id)}" class="${s.is_test ? 'testrow' : ''}"><td><b>${esc(s.name)}</b>${s.is_test ? ' <span class="ttag">TEST</span>' : ''}</td><td>${esc(s.user_id)}</td><td>${esc(s.batch || '—')}</td><td>${esc(s.section || '—')}</td>
         <td class="num" style="text-align:left">${s.is_test ? used + ' · no limit' : `${used}/${S.max}`}<span class="dots" ${s.is_test ? 'hidden' : ''}>${Array.from({ length: Math.min(S.max, 20) }, (_, i) => `<i class="${i < used ? 'u' : ''}"></i>`).join('')}</span></td>
         <td class="num">${s.escapes}</td><td class="num">${s.best_score == null ? '—' : s.best_score + '/' + T}</td><td class="num">${fmt(s.best_time)}</td>
         <td>${ago(s.last_seen)}</td><td><span class="status st-${cls}"><i></i>${label}</span></td></tr>`;
-    }).join('') : `<tr><td colspan="9"><div class="empty">${S.summary.length ? 'No student matches the search.' : 'No student has played this room yet.'}</div></td></tr>`;
+    }).join('') : `<tr><td colspan="10"><div class="empty">${S.summary.length ? 'No student matches the search or filters.' : 'No student has played this room yet.'}</div></td></tr>`;
     document.querySelectorAll('#tbody tr[data-u]').forEach(tr => tr.onclick = () => openStudent(tr.dataset.u));
   }
 
   /* ---------------- one student ---------------- */
   async function openStudent(uid) {
     const s = S.summary.find(x => x.user_id === uid), $ = id => document.getElementById(id);
-    $('dName').textContent = s.name; $('dSub').textContent = `${s.roll_no} · ${s.user_id}`;
+    $('dName').textContent = s.name; $('dSub').textContent = [s.user_id, s.batch, s.section && 'Section ' + s.section].filter(Boolean).join(' · ');
     $('dBody').innerHTML = '<div class="empty">Loading…</div>'; $('drawer').classList.add('on');
     const [runs, ans, acct] = await Promise.all([
       sb.from('runs').select('*').eq('room', S.room).eq('user_id', uid).order('attempt_no'),
@@ -403,7 +416,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
       sb.from('students').select('email,auth_id').eq('user_id', uid).maybeSingle()
     ]);
     const hasAccount = !!(acct.data && acct.data.auth_id);
-    $('dSub').textContent = [s.user_id, acct.data && acct.data.email].filter(Boolean).join(' · ');
+    $('dSub').textContent = [s.user_id, s.batch, s.section && 'Section ' + s.section, acct.data && acct.data.email].filter(Boolean).join(' · ');
     const R = runs.data || [], A = ans.data || [];
     const pick = R.filter(r => r.status === 'escaped').sort((a, b) => b.score - a.score || a.elapsed_sec - b.elapsed_sec)[0] || R[R.length - 1];
     const qs = questionList();
@@ -449,8 +462,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     m.textContent = error ? error.message : 'Saved ✓'; if (!error) { S.max = v; renderTable(); }
   }
   function exportCsv() {
-    const T = totalQ(), cols = ['name', 'roll_no', 'user_id', 'attempts_used', 'max_attempts', 'escapes', 'best_score', 'total', 'best_time', 'last_played', 'status'];
-    const rows = rowsFiltered().map(s => [s.name, s.roll_no, s.user_id, s.attempts_used, S.max, s.escapes, s.best_score ?? '', T, s.best_time == null ? '' : fmt(s.best_time), s.last_seen, s.state]);
+    const T = totalQ(), cols = ['name', 'niat_id', 'batch', 'section', 'email', 'attempts_used', 'max_attempts', 'escapes', 'best_score', 'total', 'best_time', 'last_played', 'status'];
+    const rows = rowsFiltered().map(s => [s.name, s.user_id, s.batch, s.section, S.emails[s.user_id] || '', s.attempts_used, S.max, s.escapes, s.best_score ?? '', T, s.best_time == null ? '' : fmt(s.best_time), s.last_seen, s.state]);
     const csv = [cols, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
     const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `escape-room-${S.room}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
   }

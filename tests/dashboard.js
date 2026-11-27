@@ -15,7 +15,7 @@ const summary = names.map((n, i) => {
   return { user_id: 'u' + (100 + i), roll_no: '22B81A0' + (300 + i), name: n, room: 'voice-agent', attempts_used: used, escapes: esc, best_score: esc ? 8 + Math.floor(rnd() * 13) : null, best_time: esc ? 300 + Math.floor(rnd() * 900) : null, total: 20, last_seen: iso(rnd() * 86400000 * 3), playing_now: false };
 });
 summary.push({ user_id: 'TEST-01', roll_no: 'TEST', name: 'Test Account', room: 'voice-agent', attempts_used: 14, escapes: 9, best_score: 20, best_time: 95, total: 20, last_seen: iso(30000), playing_now: false, is_test: true });
-summary.forEach(s => { if (s.is_test === undefined) s.is_test = false; });
+summary.forEach((s, i) => { if (s.is_test === undefined) s.is_test = false; s.batch = s.is_test ? 'Staff' : 'Batch ' + (7 + i % 2); s.section = s.is_test ? 'T' : 'ABC'[i % 3]; });
 const live = [0, 3, 7].map((k, j) => ({ id: 'r' + k, user_id: summary[k].user_id, attempt_no: summary[k].attempts_used, score: 4 + j * 3, total: 20, locks_opened: 2 + j * 3, locks_total: 11, current_lock: ['case', 'speakers', 'transcriber'][j], elapsed_sec: 200 + j * 160, last_seen: iso(8000 * (j + 1)), started_at: iso(600000) }));
 live.forEach(r => { const s = summary.find(x => x.user_id === r.user_id); s.last_seen = r.last_seen; });
 const qs = [['drawer', 2], ['laptop', 2], ['case', 2], ['mic', 2], ['deck', 2], ['enter', 1], ['speakers', 2], ['poster', 2], ['transcriber', 2], ['mixer', 2], ['door', 1]];
@@ -44,7 +44,7 @@ const runsFor = uid => { const s = summary.find(x => x.user_id === uid); return 
     if (table === 'question_stats') return json(stats);
     if (table === 'answers') return json(uid ? [] : feed);
     if (table === 'room_settings') return json({ max_attempts: 10 });
-    if (table === 'students') return json({ email: uid.toLowerCase() + '@example.com', auth_id: 'auth-' + uid });
+    if (table === 'students') return json(uid ? { email: uid.toLowerCase() + '@example.com', auth_id: 'auth-' + uid } : summary.map(x => ({ user_id: x.user_id, email: x.user_id.toLowerCase() + '@example.com' })));
     return json([]);
   });
   const p = await ctx.newPage();
@@ -63,6 +63,13 @@ const runsFor = uid => { const s = summary.find(x => x.user_id === uid); return 
   console.log('playing rows:', await p.$$eval('.lrow', r => r.length), '· table rows:', await p.$$eval('#tbody tr', r => r.length), '· question bars:', await p.$$eval('.qrow', r => r.length));
   await p.fill('#search', 'meera'); await p.waitForTimeout(200);
   console.log('search meera rows:', await p.$$eval('#tbody tr', r => r.length));
+  await p.fill('#search', ''); await p.waitForTimeout(200);
+  console.log('batch options:', await p.$$eval('#fBatch option', o => o.map(x => x.textContent).join(' / ')));
+  await p.selectOption('#fBatch', 'Batch 8'); await p.selectOption('#fSec', 'B'); await p.waitForTimeout(200);
+  console.log('Batch 8 + section B rows:', await p.$$eval('#tbody tr', r => r.map(x => x.children[2].textContent + '/' + x.children[3].textContent).join(' ')));
+  await p.selectOption('#fBatch', ''); await p.selectOption('#fSec', ''); await p.fill('#search', 'u105@example'); await p.waitForTimeout(200);
+  console.log('search by email rows:', await p.$$eval('#tbody tr', r => r.length));
+  await p.fill('#search', 'meera'); await p.waitForTimeout(200);
   await p.click('#tbody tr'); await p.waitForTimeout(800);
   await p.screenshot({ path: `${OUT}/dash-drawer.png` });
   console.log('drawer runs:', await p.$$eval('.runs tbody tr', r => r.length), '· sub line:', await p.textContent('#dSub'));

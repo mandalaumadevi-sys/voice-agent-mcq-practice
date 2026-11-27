@@ -830,9 +830,9 @@ pre.code.spot .spotpart.hint{outline:2px solid var(--lime)}
 .signbox[data-tab="signup"] h1,.signbox[data-tab="login"] h1{font-size:clamp(34px,4.2vw,44px)}
 .signbox .gpane{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px;text-align:center}
 .signbox .gpane>*{grid-column:1/-1}
-.signbox[data-tab="signup"] .gpane>label.half{grid-column:auto}
+.signbox .gpane>label.half{grid-column:auto}
 .signbox .gpane .gh{margin:0}
-@media (max-width:520px){.signbox[data-tab="signup"] .gpane>label.half{grid-column:1/-1}}
+@media (max-width:520px){.signbox .gpane>label.half{grid-column:1/-1}}
 
 /* the dial's top and bottom numbers sit outside the knob box: keep room for them so they never cover the code line */
 .dialw{padding:20px 0 14px}
@@ -860,3 +860,11 @@ pre.code.spot .spotpart.hint{outline:2px solid var(--lime)}
 }
 /* very short screens: a smaller dial so the code line, dial and button all fit */
 @media (max-height:690px){ .dialbox{zoom:.74} .dialw{padding:12px 0 8px} }
+
+/* start: confirm the saved details */
+.confirm{display:flex;flex-direction:column;align-items:center;gap:12px}
+.cdet{display:flex;flex-direction:column;gap:5px;align-items:center;padding:16px 26px;border-radius:14px;background:rgba(33,24,19,.9);border:1px solid var(--line);min-width:min(360px,80vw)}
+.cdet b{font-size:22px}
+.cdet span{font-size:14.5px;color:var(--mute)}
+.cdet i{font-style:normal;color:var(--ink);font-family:var(--mono)}
+.confirm .galt{margin:0}
