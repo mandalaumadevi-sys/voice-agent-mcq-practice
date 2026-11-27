@@ -99,13 +99,13 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   await p.fill('input[name="pw2"]', 'secret123');
   await p.click('.eyebtn'); ok(await p.getAttribute('input[name="pw"]', 'type') === 'text', 'the eye button shows the password');
   await p.screenshot({ path: `${OUT}/a-signup.png` });
-  await p.click('#signGo'); await p.waitForSelector('#howOv.on', { timeout: 8000 });
+  await p.click('#signGo'); await p.waitForSelector('#introOv.on', { timeout: 8000 });
   ok(db.students.NIAT24A1234 && db.students.NIAT24A1234.name === 'Asha Rao' && db.users['niat24a1234' + MAIL], 'account created: NIAT number in capitals, name cleaned, login ' + 'niat24a1234' + MAIL);
   ok((await p.textContent('#whoLine')).includes('Asha Rao') && (await p.textContent('#whoLine')).includes('NIAT24A1234'), 'intro shows the student: ' + (await p.textContent('#whoLine')).replace(/\s+/g, ' ').trim());
   ok((await p.textContent('#attLine')).includes('Attempt 1 of 2'), 'intro shows attempt 1 of 2');
 
   /* 2. play lock 1: one wrong, then right; answers are saved for this student */
-  await p.click('#reelSkip'); await p.click('#enter'); await p.waitForTimeout(800);
+  await p.click('#introGo'); await p.click('#reelSkip'); await p.click('#enter'); await p.waitForTimeout(800);
   ok(db.runs.length === 1 && db.runs[0].user_id === 'NIAT24A1234', 'entering the room starts run 1 for NIAT24A1234');
   await p.click('[data-obj="switch"]', { force: true }); await p.waitForTimeout(1200);
   await p.click('[data-obj="drawer"]', { force: true }); await p.waitForSelector('#panel.on');
@@ -126,18 +126,18 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   /* 3. next visit on this device: no form, straight to the intro */
   db.runs[0].status = 'escaped'; db.runs[0].elapsed_sec = 300;
   ({ p, errs } = await open());
-  ok(!(await visible(p, '#signOv.on')) && await visible(p, '#howOv.on'), 'remembered on this device: no login form');
+  ok(!(await visible(p, '#signOv.on')) && await visible(p, '#introOv.on'), 'remembered on this device: no login form, intro page first');
   ok((await p.textContent('#attLine')).includes('Attempt 2 of 2') && (await p.locator('.runchip.best').count()) === 1, 'second visit: attempt 2 of 2, best marked');
 
   /* 4. change password */
-  await p.click('#reelSkip'); await p.click('#pwBtn');
+  await p.click('#pwBtn');
   await p.fill('#acctForm input[name="cur"]', 'wrongpass1'); await p.fill('#acctForm input[name="pw"]', 'newsecret9'); await p.fill('#acctForm input[name="pw2"]', 'newsecret9');
   await p.click('#acctGo'); await p.waitForTimeout(600);
   ok(/current password is wrong/.test(await p.textContent('#acctErr')), 'change password: wrong current password is caught');
   await p.fill('#acctForm input[name="cur"]', 'secret123'); await p.click('#acctGo'); await p.waitForSelector('#acctOk');
   ok(db.users['niat24a1234' + MAIL].password === 'newsecret9', 'change password: saved');
   await p.click('#acctOk');
-  await p.click('#enter'); await p.waitForTimeout(800);
+  await p.click('#introSkip'); await p.waitForTimeout(800);   // straight from the intro page into the room
   ok(db.runs.length === 2, 'run 2 started');
   await p.close();
 
@@ -168,10 +168,10 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   db.students['TEST-01'] = { name: 'Test Account', auth: 'uid-test' };
   ({ p, errs } = await open());
   await p.click('#blkOut'); await p.waitForSelector('.gstart .gbig'); await p.click('.gstart [data-t="login"]');
-  await p.fill('input[name="niat"]', 'TEST-01'); await p.fill('input[name="pw"]', 'test-pass-1'); await p.click('#signGo'); await p.waitForSelector('#howOv.on', { timeout: 8000 });
+  await p.fill('input[name="niat"]', 'TEST-01'); await p.fill('input[name="pw"]', 'test-pass-1'); await p.click('#signGo'); await p.waitForSelector('#introOv.on', { timeout: 8000 });
   ok(/TEST ACCOUNT.*nothing is saved/.test(await p.textContent('#attLine')), 'test login: intro says ' + (await p.textContent('#attLine')).trim());
   const nRuns = db.runs.length, nAns = db.answers.length;
-  await p.click('#reelSkip'); await p.click('#enter'); await p.waitForTimeout(800);
+  await p.click('#introGo'); await p.click('#reelSkip'); await p.click('#enter'); await p.waitForTimeout(800);
   await p.click('[data-obj="switch"]', { force: true }); await p.waitForTimeout(1200);
   await p.click('[data-obj="drawer"]', { force: true }); await p.waitForSelector('#panel.on');
   await tapToks(q[0].ans); await p.click('#pAct .btn:not(.ghost)'); await p.waitForTimeout(1500);

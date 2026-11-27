@@ -71,6 +71,8 @@
     hint: '<path d="M9 18h6M10 21h4"/><path d="M12 3a6 6 0 0 0-3.5 10.9c.6.5 1 1.2 1 2.1h5c0-.9.4-1.6 1-2.1A6 6 0 0 0 12 3z"/>',
     sound: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M16 9a4 4 0 0 1 0 6M18.5 6.5a8 8 0 0 1 0 11"/>',
     mute: '<path d="M4 9v6h4l5 4V5L8 9z"/><path d="M17 9l5 6M22 9l-5 6"/>',
+    full: '<path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/>',
+    unfull: '<path d="M9 4v5H4M15 4v5h5M9 20v-5H4M15 20v-5h5"/>',
     search: '<circle cx="11" cy="11" r="6"/><path d="M20 20l-4.5-4.5"/>',
     key: '<circle cx="7.5" cy="12" r="4"/><path d="M11.5 12H21M17 12v3M20 12v2"/>',
     box: '<path d="M3 8l9-5 9 5v8l-9 5-9-5z"/><path d="M3 8l9 5 9-5M12 13v8"/>',
@@ -93,6 +95,7 @@
       <button id="notesBtn" title="Notes">${svg(IC.notes)}<span>Notes</span><i class="count" id="noteCount" hidden>0</i></button>
       <button id="hintBtn" title="Hint">${svg(IC.hint)}<span>Hint</span></button>
       <button id="soundBtn" title="Sound">${svg(IC.sound)}</button>
+      <button id="fullBtn" class="fullbtn" title="Full screen">${svg(IC.full)}</button>
     </div>
   </header>
   <main id="stage">
@@ -120,6 +123,16 @@
 
 <div class="ov" id="blockOv"><div class="blockbox pop" id="blockBox"></div></div>
 
+<div class="ov" id="introOv"><div class="introbox pop">
+  <span class="tag">ESCAPE ROOM · ${QR.esc(R.session.toUpperCase())}</span>
+  <h1>${QR.esc(R.title)}</h1>
+  <div class="story" id="story">${(R.story || []).map(l => `<span>${QR.esc(l)}</span>`).join('')}</div>
+  <div class="me"><div class="wholine" id="whoLine"></div><div class="attline" id="attLine"></div><div id="runsLine"></div></div>
+  <p class="rule">Tap objects, solve each lock and find the key to the door. Right on the <b>first try</b> = ⭐.</p>
+  <button class="linkbtn fullbtn" id="introFull">⛶ Play in full screen</button>
+  <div class="introacts"><button class="btn ghost" id="introSkip">Enter the room</button><button class="btn" id="introGo">▶ How to play</button></div>
+</div></div>
+
 <div class="ov reel" id="howOv"><div class="reelbox pop">
   <video id="howVid" muted playsinline preload="auto"></video>
   <div class="reelshade"></div>
@@ -134,7 +147,6 @@
     <span class="tag">ESCAPE ROOM · ${QR.esc(R.session.toUpperCase())}</span>
     <h2>${QR.esc(R.title)}</h2>
     <p class="tagline">${QR.esc(R.tagline || '')}</p>
-    <div class="me"><div class="wholine" id="whoLine"></div><div class="attline" id="attLine"></div><div id="runsLine"></div></div>
     <div class="vidnote" id="vidNote"></div>
     <div class="introacts"><span class="howerr" id="howErr"></span><button class="btn ghost" id="howAgain">↺ Watch again</button><button class="btn" id="enter">Enter the room</button></div>
   </div>
@@ -285,7 +297,7 @@
   });
 
   function switchStudent() {
-    $('#howOv').classList.remove('on'); vid.pause(); $('#blockOv').classList.remove('on'); $('#signOv').classList.add('on');
+    $('#introOv').classList.remove('on'); $('#howOv').classList.remove('on'); vid.pause(); $('#blockOv').classList.remove('on'); $('#signOv').classList.add('on');
     if (!TRACK.on) return practiceForm();
     signBox.innerHTML = signHead + '<p class="signsub">Logging out…</p>';
     TRACK.signOut().finally(() => gate());
@@ -315,7 +327,7 @@
     };
   }
   function showBlocked(a) {
-    ['signOv', 'howOv'].forEach(id => $('#' + id).classList.remove('on'));
+    ['signOv', 'introOv', 'howOv'].forEach(id => $('#' + id).classList.remove('on'));
     $('#blockBox').innerHTML = `<div class="lockbig">${svg(IC.lock)}</div>
       <h2>No attempts left</h2>
       <p>${QR.esc(S.student.name)}, you have used all <b>${a.max_attempts}</b> attempts for ${QR.esc(R.title)}.</p>
@@ -347,7 +359,8 @@
     if ($('#pwBtn')) $('#pwBtn').onclick = changePassword;
     $('#attLine').innerHTML = !a ? '' : a.is_test ? '<span class="testtag">TEST ACCOUNT</span> nothing is saved · no attempt limit' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts}`;
     $('#runsLine').innerHTML = runsStrip(runs, null, true);
-    openHow();
+    $('#introOv').classList.add('on');
+    document.querySelectorAll('#story span').forEach((l, i) => { l.classList.remove('on'); setTimeout(() => l.classList.add('on'), 300 + i * 900); });
   }
 
   /* ---------------- how to play: a reel (story bars, one big caption per step, tap / hold) ---------------- */
@@ -438,6 +451,8 @@
     stepNow = -1; $('#reelHint').classList.remove('gone');
     if (HT) playFrom(0); else endCard();
   }
+  $('#introGo').onclick = () => { AU.click(); $('#introOv').classList.remove('on'); openHow(); };
+  $('#introSkip').onclick = () => { AU.click(); $('#introOv').classList.remove('on'); $('#howOv').classList.add('on'); endCard(); startRoom(); };
   $('#howAgain').onclick = () => { AU.click(); stepNow = -1; playFrom(0); };
   $('#howBtn').onclick = () => { AU.click(); openHow(); };
   $('#enter').onclick = () => {
@@ -466,7 +481,7 @@
       }
       starting = false;
     }
-    $('#howOv').classList.remove('on');
+    $('#howOv').classList.remove('on'); $('#introOv').classList.remove('on');
     AU.wake(); AU.sw();
     S.started = true; S.t0 = Date.now();
     S.timer = setInterval(tick, 1000);
@@ -852,6 +867,23 @@
     $('#journalOv').classList.add('on');
     $('#jClose').onclick = () => $('#journalOv').classList.remove('on');
   };
+  /* full screen: the whole game fills the screen (Esc or the button again to leave) */
+  const fsEl = () => document.fullscreenElement || document.webkitFullscreenElement;
+  const fsOk = !!(document.documentElement.requestFullscreen || document.documentElement.webkitRequestFullscreen);
+  function toggleFull() {
+    AU.click();
+    const d = document.documentElement;
+    if (fsEl()) (document.exitFullscreen || document.webkitExitFullscreen).call(document);
+    else { const r = (d.requestFullscreen || d.webkitRequestFullscreen).call(d); if (r && r.catch) r.catch(() => {}); }
+  }
+  function fsShow() {
+    const on = !!fsEl();
+    $('#fullBtn').innerHTML = svg(on ? IC.unfull : IC.full); $('#fullBtn').title = on ? 'Exit full screen' : 'Full screen';
+    $('#introFull').textContent = on ? '⛶ Exit full screen' : '⛶ Play in full screen';
+  }
+  if (!fsOk) document.querySelectorAll('.fullbtn').forEach(b => b.hidden = true);   // e.g. iPhone Safari has no full screen
+  $('#fullBtn').onclick = toggleFull; $('#introFull').onclick = toggleFull;
+  document.addEventListener('fullscreenchange', fsShow); document.addEventListener('webkitfullscreenchange', fsShow);
   $('#soundBtn').onclick = () => { S.sound = !S.sound; $('#soundBtn').innerHTML = svg(S.sound ? IC.sound : IC.mute); };
   document.querySelectorAll('.ov').forEach(ov => ov.addEventListener('click', e => {
     if (e.target === ov && (ov.id === 'journalOv' || ov.id === 'kpOv')) ov.classList.remove('on');

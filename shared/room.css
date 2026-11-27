@@ -382,7 +382,17 @@ pre.code.bug .ln.got{background:rgba(155,229,100,.35)}
 @keyframes pop{from{transform:scale(.85);opacity:0}}
 
 /* intro */
-#intro{background:radial-gradient(ellipse at 50% 30%,rgba(40,24,14,.82),rgba(5,3,2,.96))}
+#introOv{background:radial-gradient(ellipse at 50% 30%,rgba(40,24,14,.88),rgba(5,3,2,.97))}
+#introOv .introbox{padding:0 16px}
+#introOv .story{font-size:19px;min-height:0;margin:14px auto 18px}
+#introOv .story span{transform:translateY(8px);transition:opacity .8s,transform .8s}
+#introOv .story span.on{transform:none}
+#introOv .me{display:flex;flex-direction:column;align-items:center;gap:4px;margin:0 0 14px}
+#introOv .rule{font-size:15.5px;max-width:680px;margin:0 auto 14px}
+#introFull{display:block;margin:0 auto 16px;font-size:14px}
+.fullbtn[hidden]{display:none!important}
+#introOv .btn{font-size:16.5px;padding:13px 26px}
+@media (max-height:700px){ #introOv .introbox h1{font-size:64px} #introOv .story{font-size:17px;margin:8px auto 12px} }
 .introbox{width:min(880px,92vw);text-align:center}
 .introbox .tag{display:inline-block;font-size:12px;letter-spacing:3px;color:var(--teal);border:1px solid rgba(63,214,198,.4);border-radius:20px;padding:5px 14px}
 .introbox h1{font-family:var(--disp);font-weight:400;font-size:clamp(54px,8vw,96px);letter-spacing:4px;margin:12px 0 4px;color:var(--amber);text-shadow:0 0 40px rgba(255,159,42,.45)}

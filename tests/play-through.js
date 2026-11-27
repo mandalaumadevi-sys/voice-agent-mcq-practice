@@ -29,11 +29,11 @@ const URL = 'file://' + path.resolve(__dirname, '..', 'rooms', ROOM, 'index.html
   await p.click('#signGo');
   await p.waitForTimeout(3500); await shot('01-intro');
   const p2 = await ctx.newPage(); await p2.goto(URL); await p2.waitForTimeout(1500);
-  console.log('second visit skips sign-in:', !(await p2.isVisible('#signOv.on')) && await p2.isVisible('#howOv.on'));
+  console.log('second visit skips sign-in:', !(await p2.isVisible('#signOv.on')) && await p2.isVisible('#introOv.on'));
   await p2.close();
   await p.waitForTimeout(16000); await shot('01b-intro-video');
   await p.waitForTimeout(14000); await shot('01c-intro-video');
-  if (await p.isVisible('#reelSkip')) await p.click('#reelSkip'); await p.click('#enter'); await p.click('#soundBtn');
+  await p.waitForSelector('#introOv.on'); await shot('intro'); await p.click('#introGo'); if (await p.isVisible('#reelSkip')) await p.click('#reelSkip'); await p.click('#enter'); await p.click('#soundBtn');
   await p.mouse.move(W * .4, H * .5); await shot('02-dark');
   await p.click('[data-obj="switch"]', { force: true }); await p.waitForTimeout(1300); await shot('03-lit');
 
