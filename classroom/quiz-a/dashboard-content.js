@@ -1,0 +1,2 @@
+/* lock names for the live dashboard (one question per level) */
+window.ROOM = {"id": "classroom-quiz-a", "title": "Mixtape Lab · Quiz A", "objects": [{"id": "A1", "name": "Studio Verdict", "q": [{}]}, {"id": "A2", "name": "Library Buzzer", "q": [{}]}, {"id": "A3", "name": "Gain Knob", "q": [{}]}, {"id": "A4", "name": "Patch Bay", "q": [{}]}, {"id": "A5", "name": "Tape Splice", "q": [{}]}, {"id": "A6", "name": "Feedback Hunt", "q": [{}]}]};

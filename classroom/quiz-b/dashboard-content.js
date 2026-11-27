@@ -1,0 +1,2 @@
+/* lock names for the live dashboard (one question per level) */
+window.ROOM = {"id": "classroom-quiz-b", "title": "Live Broadcast · Quiz B", "objects": [{"id": "B1", "name": "Switchboard", "q": [{}]}, {"id": "B2", "name": "Signal Router", "q": [{}]}, {"id": "B3", "name": "Live Monitor", "q": [{}]}, {"id": "B4", "name": "Patch & Run", "q": [{}]}, {"id": "B5", "name": "Signal Debugger", "q": [{}]}, {"id": "B6", "name": "Code Hunt", "q": [{}]}]};

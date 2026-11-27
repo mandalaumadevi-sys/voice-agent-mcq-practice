@@ -1,0 +1,2048 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mixtape Lab · Voice Agent Quiz A</title>
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:opsz,wght@12..96,700;12..96,800&family=DM+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&family=Caveat:wght@700&display=swap">
+<style>/* Voice Agent classroom quiz engine. Chunky arcade look (borders + offset shadows), theme colours per quiz. */
+:root{
+  --bg:#0D0F1A; --surface:#161A2B; --surface2:#20253B; --line:#2E3552; --ink:#05060C;
+  --fg:#F1F3FB; --muted:#9AA2BE; --good:#3DDC97; --bad:#FF5D6C; --gold:#FFC93C;
+  --acc:#FF4D5E; --acc2:#FFB547; --accInk:#1A0508;
+  --display:'Bricolage Grotesque',system-ui,sans-serif; --body:'DM Sans',system-ui,sans-serif; --mono:'JetBrains Mono',ui-monospace,Consolas,monospace;
+  color-scheme:dark;
+}
+body.theme-b{--acc:#38D9F5; --acc2:#A78BFA; --accInk:#03161B}
+*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:var(--bg);color:var(--fg);font:16px/1.45 var(--body);overflow:hidden}
+button{font:inherit;color:inherit;cursor:pointer;border:0;background:none}
+button:focus-visible,[tabindex]:focus-visible{outline:3px solid var(--acc2);outline-offset:2px}
+code,.mono{font-family:var(--mono)}
+h1,h2,h3{font-family:var(--display);margin:0;letter-spacing:-.02em}
+
+/* moving sound-wave wallpaper */
+.wall{position:fixed;inset:auto 0 0 0;height:38vh;display:flex;align-items:flex-end;gap:6px;padding:0 8px;opacity:.13;z-index:0;pointer-events:none}
+.wall i{flex:1;background:linear-gradient(var(--acc),var(--acc2));border-radius:6px 6px 0 0;animation:eq 1.6s ease-in-out infinite alternate;transform-origin:bottom}
+@keyframes eq{from{transform:scaleY(.15)}to{transform:scaleY(1)}}
+#app{position:relative;z-index:1;height:100%;display:flex;flex-direction:column}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:50}
+
+/* HUD */
+.hud{display:flex;align-items:center;gap:10px;padding:10px 20px;border-bottom:2px solid var(--line);background:color-mix(in srgb,var(--bg) 85%,transparent);backdrop-filter:blur(6px)}
+.brand{font:800 18px var(--display);margin-right:auto;display:flex;align-items:center;gap:10px;white-space:nowrap}
+.brand .rec{display:inline-flex;align-items:center;gap:6px;font-size:12px;letter-spacing:.14em;padding:3px 9px;border-radius:6px;background:var(--acc);color:var(--accInk)}
+.brand .rec::before{content:"";width:8px;height:8px;border-radius:50%;background:var(--accInk);animation:blink 1s steps(1) infinite}
+@keyframes blink{50%{opacity:.2}}
+.pill{display:inline-flex;align-items:center;gap:6px;padding:6px 12px;border-radius:999px;background:var(--surface);border:2px solid var(--line);font:700 14px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.pill.hot{border-color:var(--gold);color:var(--gold);animation:flick 1.1s ease-in-out infinite}
+@keyframes flick{50%{box-shadow:0 0 18px color-mix(in srgb,var(--gold) 60%,transparent)}}
+.dots{display:flex;gap:6px}
+.dots i{width:26px;height:8px;border-radius:4px;background:var(--surface2);border:1px solid var(--line)}
+.dots i.on{background:var(--acc2)} .dots i.ok{background:var(--good)} .dots i.re{background:var(--gold)}
+.iconbtn{width:38px;height:38px;border-radius:10px;border:2px solid var(--line);background:var(--surface);display:grid;place-items:center}
+
+#view{flex:1;min-height:0;display:flex;justify-content:center;padding:18px 20px 20px;overflow:auto}
+.screen{width:100%;max-width:1120px;display:flex;flex-direction:column;gap:14px;min-height:0}
+
+/* chunky card */
+.card{background:var(--surface);border:2px solid var(--ink);box-shadow:5px 5px 0 var(--ink);border-radius:20px}
+.btn{display:inline-flex;align-items:center;justify-content:center;gap:8px;padding:12px 22px;border-radius:14px;font:800 16px var(--display);letter-spacing:.02em;background:var(--acc);color:var(--accInk);border:2px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.btn:hover{transform:translate(-1px,-1px);box-shadow:5px 5px 0 var(--ink)}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 var(--ink)}
+.btn.ghost{background:var(--surface2);color:var(--fg)}
+.btn:disabled{opacity:.45;cursor:not-allowed;transform:none}
+
+/* INTRO */
+.intro{display:grid;grid-template-columns:1.15fr 1fr;gap:22px;align-items:stretch;margin:auto 0}
+.intro .hero{padding:28px;display:flex;flex-direction:column;gap:14px;justify-content:center}
+.kicker{font:800 12px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--acc2)}
+.hero h1{font-size:clamp(34px,4.4vw,56px);line-height:1}
+.hero h1 em{font-style:normal;color:var(--acc)}
+.hero p{margin:0;color:var(--muted);font-size:17px}
+.how{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.how div{background:var(--surface2);border:2px solid var(--line);border-radius:14px;padding:12px;font-size:14px;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i)*120ms + 200ms)}
+.how b{display:block;font:800 22px var(--display);margin-bottom:4px}
+.signin{padding:24px;display:flex;flex-direction:column;gap:12px;justify-content:center}
+.signin label{font:700 13px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.signin input{width:100%;padding:12px 14px;border-radius:12px;border:2px solid var(--line);background:var(--bg);color:var(--fg);font:500 17px var(--body)}
+.signin input:focus{outline:none;border-color:var(--acc)}
+.prev{font-size:14px;color:var(--muted);background:var(--surface2);border-radius:12px;padding:10px 12px;border:2px dashed var(--line)}
+.prev b{color:var(--gold)}
+.stations{display:flex;gap:8px;flex-wrap:wrap}
+.stations span{font:700 13px var(--display);padding:6px 10px;border-radius:10px;background:var(--surface2);border:1px solid var(--line)}
+
+/* MAP */
+.map{margin:auto 0;padding:30px 28px;display:flex;flex-direction:column;gap:26px;align-items:center;text-align:center}
+.route{position:relative;width:100%;display:grid;grid-template-columns:repeat(4,1fr);gap:12px}
+.route::before{content:"";position:absolute;left:12%;right:12%;top:46px;height:6px;border-radius:3px;background:repeating-linear-gradient(90deg,var(--line) 0 14px,transparent 14px 24px)}
+.stop{position:relative;display:flex;flex-direction:column;align-items:center;gap:8px}
+.stop .orb{width:92px;height:92px;border-radius:50%;display:grid;place-items:center;font-size:40px;background:var(--surface2);border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink);transition:transform .4s}
+.stop.done .orb{background:color-mix(in srgb,var(--good) 35%,var(--surface2))}
+.stop.done .orb::after{content:"✓";position:absolute;top:-4px;right:calc(50% - 52px);width:28px;height:28px;border-radius:50%;background:var(--good);color:#04140c;font:800 16px var(--display);display:grid;place-items:center;border:2px solid var(--ink)}
+.stop.next .orb{background:var(--acc);animation:bob 1.2s ease-in-out infinite}
+.stop.lock .orb{filter:grayscale(1);opacity:.5}
+@keyframes bob{50%{transform:translateY(-8px) scale(1.05)}}
+.stop b{font:800 15px var(--display)} .stop small{color:var(--muted);font-size:13px}
+.map h2{font-size:34px}
+
+/* LEVEL */
+.lv{display:flex;flex-direction:column;gap:12px;min-height:0;flex:1}
+.lvhead{display:flex;align-items:flex-start;gap:14px}
+.badge{flex:none;width:58px;height:58px;border-radius:16px;display:grid;place-items:center;font-size:30px;background:var(--acc);border:2px solid var(--ink);box-shadow:3px 3px 0 var(--ink);animation:pop .5s cubic-bezier(.2,1.6,.4,1) both}
+.lvhead .tag{font:800 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--acc2)}
+.lvhead .tag span{color:var(--muted);font-weight:700}
+.ask{font-size:19px;font-weight:500;line-height:1.4;animation:slidein .45s both}
+.ask code{background:var(--surface2);padding:1px 6px;border-radius:6px;font-size:.9em}
+.play{flex:1;min-height:0;padding:18px;display:flex;flex-direction:column;justify-content:center;gap:14px;position:relative}
+.foot{display:flex;align-items:center;gap:12px}
+.foot .hint{color:var(--muted);font-size:14px;margin-right:auto}
+.toast{font:700 15px var(--display);padding:8px 14px;border-radius:12px;opacity:0;transform:translateY(8px);transition:all .25s}
+.toast.show{opacity:1;transform:none}
+.toast.bad{background:color-mix(in srgb,var(--bad) 22%,transparent);color:#FFC2C8}
+@keyframes pop{from{transform:scale(.5);opacity:0}}
+@keyframes slidein{from{opacity:0;transform:translateY(14px)}}
+.shake{animation:shake .4s}
+@keyframes shake{25%{transform:translateX(-7px)}50%{transform:translateX(7px)}75%{transform:translateX(-3px)}}
+
+/* chips (draggable pieces) */
+.chip{display:inline-flex;align-items:center;gap:6px;padding:10px 14px;border-radius:12px;background:var(--surface2);border:2px solid var(--line);font-weight:600;font-size:15px;touch-action:none;user-select:none;cursor:grab;transition:border-color .15s,background .15s,transform .15s;animation:pop .4s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i,0)*50ms)}
+.chip:hover{border-color:var(--acc2)}
+.chip.sel{border-color:var(--gold);background:color-mix(in srgb,var(--gold) 18%,var(--surface2));transform:translateY(-3px)}
+.chip.code{font-family:var(--mono);font-size:14px}
+.chip.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 20%,var(--surface2))}
+.chip.no{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 22%,var(--surface2))}
+.ghost-drag{position:fixed;z-index:60;pointer-events:none;transform:rotate(-3deg) scale(1.05);box-shadow:6px 8px 0 var(--ink);opacity:.95}
+.tray{display:flex;flex-wrap:wrap;gap:8px;align-content:flex-start;padding:12px;border:2px dashed var(--line);border-radius:16px;min-height:62px}
+.tray.over{border-color:var(--acc2)}
+[data-drop].over{border-color:var(--acc2)!important;background:color-mix(in srgb,var(--acc2) 12%,transparent)}
+[data-drop].armed{border-color:var(--gold)}
+
+/* 1 SEQUENCE: signal chain of numbered slots */
+.chain{display:grid;grid-template-columns:repeat(5,1fr);gap:12px}
+.slot{position:relative;min-height:130px;border:2px dashed var(--line);border-radius:16px;padding:30px 8px 10px;display:flex;align-items:center;justify-content:center;text-align:center;transition:all .2s}
+.slot .n{position:absolute;top:-14px;left:50%;transform:translateX(-50%);width:30px;height:30px;border-radius:50%;display:grid;place-items:center;font:800 15px var(--display);background:var(--acc2);color:var(--ink);border:2px solid var(--ink)}
+.slot:not(:last-child)::after{content:"▶";position:absolute;right:-14px;top:50%;transform:translateY(-50%);color:var(--line);font-size:14px}
+.slot.lit:not(:last-child)::after{color:var(--good)}
+.slot .chip{width:100%;justify-content:center}
+.slot.ok{border-style:solid;border-color:var(--good)} .slot.no{border-style:solid;border-color:var(--bad)}
+
+/* 2 SWIPE */
+.swipe{flex:1;display:grid;grid-template-columns:150px 1fr 150px;gap:16px;align-items:center;min-height:250px}
+.bin-side{height:100%;min-height:200px;border-radius:20px;border:3px dashed var(--line);display:flex;flex-direction:column;align-items:center;justify-content:center;gap:6px;font:800 22px var(--display);transition:all .2s}
+.bin-side small{font:600 13px var(--body);color:var(--muted)}
+.bin-side.f{color:var(--bad)} .bin-side.t{color:var(--good)}
+.bin-side.hot.f{border-color:var(--bad);background:color-mix(in srgb,var(--bad) 12%,transparent)}
+.bin-side.hot.t{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,transparent)}
+.deck{position:relative;height:230px}
+.scard{position:absolute;inset:0;padding:26px;display:flex;flex-direction:column;justify-content:center;gap:10px;font-size:21px;font-weight:600;line-height:1.35;touch-action:none;user-select:none;cursor:grab;background:var(--surface2);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);border-radius:22px;transition:transform .35s cubic-bezier(.2,1.2,.4,1),opacity .35s}
+.scard small{font:800 12px var(--display);letter-spacing:.14em;color:var(--acc2)}
+.scard code{font-size:.85em;background:var(--bg);padding:1px 6px;border-radius:6px}
+.scard.behind{transform:translate(10px,10px) rotate(2deg);filter:brightness(.7)}
+.swipebtns{display:flex;justify-content:center;gap:14px}
+.tally{display:flex;justify-content:center;gap:8px}
+.tally i{width:14px;height:14px;border-radius:50%;background:var(--surface2);border:2px solid var(--line)}
+.tally i.ok{background:var(--good)} .tally i.no{background:var(--bad)} .tally i.cur{border-color:var(--acc2)}
+
+/* code panels */
+.code{font:15px/1.65 var(--mono);background:#070912;border:2px solid var(--ink);border-radius:16px;padding:14px 0;overflow:auto;counter-reset:ln}
+.code .ln{display:flex;padding:0 16px;white-space:pre;min-height:1.65em;align-items:center}
+.code .ln::before{counter-increment:ln;content:counter(ln);width:28px;flex:none;color:#4A5272;font-size:13px}
+.kw{color:#FF7AB6} .st{color:#9EF0C4} .fn{color:#7DB5FF} .nu{color:#FFC93C} .cm{color:#5F6889}
+
+/* 3 FILL */
+.fill{display:grid;grid-template-columns:1fr 300px;gap:16px;min-height:0}
+.blank{display:inline-flex;align-items:center;justify-content:center;min-width:110px;height:34px;margin:0 3px;border:2px dashed var(--acc2);border-radius:9px;vertical-align:middle;color:var(--muted);font-size:12px;transition:all .2s;white-space:nowrap}
+.blank .chip{padding:3px 8px;border-radius:7px;font-size:14px;animation:none}
+.blank.ok{border-style:solid;border-color:var(--good)} .blank.no{border-style:solid;border-color:var(--bad)}
+.fill .tray{display:grid;grid-template-columns:1fr;align-content:start}
+.fill>div:last-child{align-self:center}
+.fill .tray .chip{justify-content:center}
+.traytitle{font:800 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:2px}
+
+/* 9 DIAL */
+.dialwrap{display:grid;grid-template-columns:1fr 360px;gap:22px;align-items:center;min-height:0}
+.dialscene{display:flex;flex-direction:column;gap:12px;min-width:0}
+.dialbox{display:flex;flex-direction:column;align-items:center;gap:6px}
+.readout{min-width:220px;text-align:center;padding:8px 16px;border-radius:14px;background:#05070F;border:3px solid var(--ink);box-shadow:4px 4px 0 var(--ink)}
+.readout small{display:block;font:800 11px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted)}
+.readout b{font:800 28px var(--mono);color:var(--acc2);text-shadow:0 0 14px color-mix(in srgb,var(--acc2) 55%,transparent)}
+.knobring{position:relative;width:300px;height:300px}
+.tick{position:absolute;transform:translate(-50%,-50%);padding:6px 10px;border-radius:10px;background:var(--surface2);border:2px solid var(--line);font:700 14px var(--mono);white-space:nowrap;transition:all .15s;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i,0)*80ms)}
+.tick:hover{border-color:var(--acc2)}
+.tick.on{background:var(--acc2);color:var(--accInk);border-color:var(--ink);box-shadow:3px 3px 0 var(--ink)}
+.tick.ok{background:var(--good);color:#04140C} .tick.no{background:var(--bad);color:#fff;border-color:var(--ink)}
+.knob{position:absolute;left:50%;top:50%;width:150px;height:150px;margin:-75px 0 0 -75px;border-radius:50%;cursor:grab;touch-action:none;
+  background:radial-gradient(circle at 35% 30%,#3A4266,#151A2C 70%);border:4px solid var(--ink);box-shadow:6px 6px 0 var(--ink),inset 0 0 0 10px color-mix(in srgb,var(--acc) 22%,transparent);
+  transform:rotate(var(--a,-150deg));transition:transform .35s cubic-bezier(.2,1.5,.4,1)}
+.knob i{position:absolute;left:50%;top:10px;width:10px;height:42px;margin-left:-5px;border-radius:6px;background:var(--acc);box-shadow:0 0 14px var(--acc)}
+.knob.ok{box-shadow:6px 6px 0 var(--ink),0 0 30px var(--good)}
+.knob:active{cursor:grabbing}
+
+/* 4 BUG */
+.bugwrap{display:grid;grid-template-columns:1fr 320px;gap:16px;min-height:0;align-items:center}
+.code.tap .ln{cursor:crosshair;border-left:4px solid transparent;transition:background .15s}
+.code.tap .ln:hover{background:color-mix(in srgb,var(--acc) 16%,transparent);border-left-color:var(--acc)}
+.code.tap .ln.miss{background:color-mix(in srgb,var(--bad) 20%,transparent);text-decoration:line-through;text-decoration-color:var(--bad)}
+.code.tap .ln.hit{background:color-mix(in srgb,var(--good) 24%,transparent);border-left-color:var(--good)}
+.report{padding:16px;display:flex;flex-direction:column;gap:10px}
+.report h4{margin:0;font:800 12px var(--display);letter-spacing:.14em;color:var(--bad)}
+.term{font:14px/1.55 var(--mono);background:#05070F;color:#E6E9F5;border-radius:12px;padding:12px 14px;white-space:pre-wrap;border:2px solid var(--ink)}
+.term .p{color:#7DB5FF} .term .r{color:#FF6B6B;font-weight:700} .term .g{color:#3DDC97} .term .w{color:#fff} .term .d{color:#7C849F} .term .y{color:#FFC93C}
+.meter{height:40px;display:flex;align-items:center;gap:3px}
+.meter i{flex:1;height:100%;background:var(--bad);border-radius:3px;transform-origin:center;animation:eq .5s ease-in-out infinite alternate}
+
+/* 5 WIRE */
+.wires{position:relative;display:grid;grid-template-columns:1fr 120px 1fr;gap:0;flex:1;align-content:center}
+.wires svg{position:absolute;inset:0;width:100%;height:100%;pointer-events:none;overflow:visible}
+.col{display:flex;flex-direction:column;gap:12px;justify-content:center}
+.plug,.sock{position:relative;padding:12px 16px;border-radius:14px;background:var(--surface2);border:2px solid var(--line);font-size:15px;min-height:58px;display:flex;align-items:center;user-select:none;touch-action:none;cursor:pointer;animation:pop .4s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.plug code,.sock code{font-size:13.5px}
+.plug::after,.sock::before{content:"";position:absolute;top:50%;width:18px;height:18px;margin-top:-9px;border-radius:50%;background:var(--bg);border:3px solid var(--c,var(--muted))}
+.plug::after{right:-11px} .sock::before{left:-11px}
+.plug.sel{border-color:var(--gold)}
+.plug.linked,.sock.linked{border-color:var(--c)}
+.plug.no,.sock.no{border-color:var(--bad)}
+.wire{fill:none;stroke-width:5;stroke-linecap:round;filter:drop-shadow(2px 3px 0 #000)}
+.wire.no{stroke:var(--bad)!important;stroke-dasharray:8 8}
+.wire.ok{stroke:var(--good)!important}
+
+/* 6 SORT */
+.sorter{display:grid;grid-template-columns:1fr 1.1fr 1fr;gap:16px;min-height:340px;align-items:stretch}
+.sbin{border:3px dashed var(--line);border-radius:20px;padding:14px;display:flex;flex-direction:column;gap:8px;transition:all .2s;min-height:240px}
+.sbin h3{font-size:18px;display:flex;align-items:center;gap:8px}
+.sbin h3 small{margin-left:auto;font:700 13px var(--body);color:var(--muted)}
+.sbin .chip{font-size:14px;padding:7px 10px;cursor:pointer}
+.belt{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:14px}
+.belt .now{width:100%;min-height:120px;padding:20px;font-size:19px;font-weight:600;text-align:center;justify-content:center;cursor:grab;border-radius:18px;border:3px solid var(--ink);box-shadow:5px 5px 0 var(--ink);background:var(--surface2)}
+.belt .left{color:var(--muted);font-size:14px}
+.belt .arrows{display:flex;gap:12px;width:100%}
+.belt .arrows .btn{flex:1;font-size:14px;padding:10px}
+.belt .rail{width:100%;height:14px;border-radius:7px;background:repeating-linear-gradient(90deg,var(--line) 0 10px,var(--surface2) 10px 20px);animation:belt 1s linear infinite}
+@keyframes belt{to{background-position:20px 0}}
+
+/* 7 PREDICT */
+.predict{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;align-content:center}
+.scene{grid-column:1/-1;display:flex;gap:14px;align-items:stretch}
+.scene .term{flex:1}
+.screenopt{text-align:left;display:flex;flex-direction:column;gap:8px;padding:10px;border-radius:18px;background:var(--surface2);border:3px solid var(--line);transition:all .2s;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i,0)*90ms)}
+.screenopt:hover{border-color:var(--acc2);transform:translateY(-3px)}
+.screenopt .bar{display:flex;gap:5px;padding:2px 4px}
+.screenopt .bar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.screenopt .bar i:nth-child(2){background:#FEBC2E}.screenopt .bar i:nth-child(3){background:#28C840}
+.screenopt .bar b{margin-left:auto;font:800 12px var(--display);color:var(--muted)}
+.screenopt .term{min-height:150px;font-size:13px}
+.screenopt.no{opacity:.4;border-color:var(--bad);filter:grayscale(.7);pointer-events:none}
+.screenopt.ok{border-color:var(--good);box-shadow:0 0 0 4px color-mix(in srgb,var(--good) 30%,transparent)}
+
+/* 8 PICK MANY: mixing desk faders */
+.desk{display:grid;grid-template-columns:repeat(3,1fr);gap:12px;flex:1;align-content:center}
+.fader{display:flex;align-items:center;gap:12px;text-align:left;padding:12px 14px;border-radius:16px;background:var(--surface2);border:2px solid var(--line);min-height:78px;font-size:15px;transition:all .2s;animation:pop .4s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i,0)*60ms)}
+.fader code{font-size:13px}
+.fader .sw{flex:none;width:22px;height:52px;border-radius:11px;background:var(--bg);border:2px solid var(--line);position:relative}
+.fader .sw::after{content:"";position:absolute;left:2px;right:2px;height:20px;bottom:3px;border-radius:7px;background:var(--muted);transition:all .25s cubic-bezier(.2,1.6,.4,1)}
+.fader.on{border-color:var(--acc)} .fader.on .sw::after{bottom:27px;background:var(--acc);box-shadow:0 0 12px var(--acc)}
+.fader.no{border-color:var(--bad);animation:shake .4s}
+.fader.ok{border-color:var(--good)}
+
+/* WIN overlay */
+.win{position:absolute;inset:0;z-index:20;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(3px);border-radius:20px;animation:fade .3s both}
+@keyframes fade{from{opacity:0}}
+.win .box{max-width:640px;padding:26px 30px;display:flex;flex-direction:column;gap:12px;align-items:center;text-align:center;animation:pop .55s cubic-bezier(.2,1.6,.4,1) both}
+.win .big{font:800 44px var(--display);color:var(--good);line-height:1}
+.win .big.re{color:var(--gold)}
+.win .pts{font:800 22px var(--display);color:var(--gold)}
+.win .why{color:var(--fg);font-size:16px;background:var(--surface2);border-radius:14px;padding:12px 14px;text-align:left;border-left:5px solid var(--good)}
+.gain{position:fixed;z-index:55;pointer-events:none;font:800 24px var(--display);color:var(--gold);animation:gain 1.1s ease-out forwards}
+@keyframes gain{to{transform:translateY(-60px);opacity:0}}
+
+/* RESULT */
+.result{display:grid;grid-template-columns:1fr 1.1fr;gap:20px;margin:auto 0}
+.trophy{padding:28px;display:flex;flex-direction:column;align-items:center;gap:10px;text-align:center;position:relative;overflow:hidden}
+.trophy .disc{width:150px;height:150px;border-radius:50%;display:grid;place-items:center;font-size:70px;background:radial-gradient(circle,var(--acc2) 0 22%,#111 23% 60%,#222 61% 64%,#111 65%);border:4px solid var(--ink);animation:spinin 1.2s cubic-bezier(.2,1.4,.4,1) both,spin 8s linear 1.2s infinite}
+@keyframes spinin{from{transform:scale(0) rotate(-360deg)}}
+@keyframes spin{to{transform:rotate(360deg)}}
+.trophy h2{font-size:34px}
+.trophy .rank{font:800 13px var(--display);letter-spacing:.16em;text-transform:uppercase;color:var(--acc2)}
+.stats{display:grid;grid-template-columns:repeat(3,1fr);gap:10px;width:100%}
+.stats div{background:var(--surface2);border-radius:14px;padding:10px;border:2px solid var(--line)}
+.stats b{display:block;font:800 26px var(--display);font-variant-numeric:tabular-nums}
+.stats small{color:var(--muted);font-size:12px}
+.board{padding:22px;display:flex;flex-direction:column;gap:10px}
+.row{display:flex;align-items:center;gap:12px;padding:10px 12px;border-radius:14px;background:var(--surface2);animation:slidein .4s both;animation-delay:calc(var(--i)*120ms + 400ms)}
+.row .ic{font-size:24px}
+.row div{flex:1} .row small{display:block;color:var(--muted);font-size:13px}
+.row .st{font:800 14px var(--display)}
+.who{font-size:13px;color:var(--muted);border-top:2px dashed var(--line);padding-top:10px;display:flex;justify-content:space-between;gap:8px;flex-wrap:wrap}
+.who b{color:var(--fg)}
+.practice-tag{font:800 12px var(--display);letter-spacing:.12em;color:var(--gold)}
+
+@media (max-width:900px){
+  body{overflow:auto}
+  .intro,.result,.fill,.bugwrap,.sorter,.dialwrap,.typefix{grid-template-columns:1fr}
+  .chain{grid-template-columns:1fr 1fr}
+  .slot:not(:last-child)::after{display:none}
+  .desk,.predict{grid-template-columns:1fr}
+  .swipe{grid-template-columns:70px 1fr 70px}
+  .wires{grid-template-columns:1fr 50px 1fr}
+  .route{grid-template-columns:repeat(2,1fr)} .route::before{display:none}
+  .how{grid-template-columns:1fr}
+  .hud .dots{display:none}
+}
+
+.permbox{display:block;border:1.5px solid #9AA2BE;border-radius:6px;padding:4px 8px;margin:4px 0}
+.permbox b{color:#fff}
+
+/* takeaway on the win card */
+.learned{width:100%;text-align:left;font-size:15px;padding:10px 14px;border-radius:14px;border:2px dashed var(--acc2);background:color-mix(in srgb,var(--acc2) 12%,transparent)}
+.learned b{display:block;font:800 12px var(--display);letter-spacing:.12em;text-transform:uppercase;color:var(--acc2);margin-bottom:2px}
+
+/* 10 BUZZ */
+.buzz{display:flex;flex-direction:column;align-items:center;gap:22px}
+.rounds{display:flex;gap:8px}.rounds i{width:46px;height:10px;border-radius:5px;background:var(--surface2);border:2px solid var(--line)}
+.rounds i.now{background:var(--acc2)} .rounds i.ok{background:var(--good)}
+.jobcard{width:min(720px,100%);text-align:center;padding:22px 26px;border-radius:20px;background:var(--surface2);border:3px solid var(--ink);box-shadow:6px 6px 0 var(--ink);font-size:21px;font-weight:600}
+.jobcard small{display:block;font:800 12px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--muted);margin-bottom:6px}
+.jobcard.in{animation:pop .45s cubic-bezier(.2,1.6,.4,1) both}
+.buzzers{display:grid;grid-template-columns:repeat(4,1fr);gap:18px;width:min(860px,100%)}
+.buzzer{display:flex;flex-direction:column;align-items:center;gap:10px;animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i)*80ms)}
+.buzzer .cap{width:96px;height:96px;border-radius:50%;background:radial-gradient(circle at 35% 30%,color-mix(in srgb,var(--acc) 55%,#fff),var(--acc) 60%);border:4px solid var(--ink);box-shadow:0 9px 0 var(--ink);transition:transform .1s,box-shadow .1s}
+.buzzer:hover .cap{transform:translateY(-3px);box-shadow:0 12px 0 var(--ink)}
+.buzzer:active .cap{transform:translateY(7px);box-shadow:0 2px 0 var(--ink)}
+.buzzer b{font:800 17px var(--mono)}
+.buzzer.ok .cap{background:var(--good)} .buzzer.no .cap{background:#8A8494;filter:grayscale(1)} .buzzer.no{opacity:.5;pointer-events:none}
+
+/* 11 TYPEFIX */
+.typefix{display:grid;grid-template-columns:1.15fr 1fr;gap:18px;align-items:center}
+.tfleft{display:flex;flex-direction:column;gap:12px;min-width:0}
+.tfbox{padding:18px;display:flex;flex-direction:column;gap:12px}
+.tfbox h4{margin:0;font:800 13px var(--display);letter-spacing:.14em;text-transform:uppercase;color:var(--acc)}
+.tfline{display:flex;align-items:center;gap:8px;background:#05070F;border:3px solid var(--ink);border-radius:12px;padding:12px 14px;font:15px var(--mono);color:#E6E9F5}
+.tfline .pr{color:#7DB5FF;white-space:nowrap}
+.tfline input{flex:1;min-width:0;background:none;border:0;outline:none;color:#fff;font:inherit;caret-color:var(--acc)}
+.tfline:has(input.ok){border-color:var(--good);box-shadow:0 0 18px color-mix(in srgb,var(--good) 50%,transparent)}
+.tfline:has(input.no){border-color:var(--bad)}
+.tfnote{color:var(--muted);font-size:14px}
+
+/* ===== Quiz A theme: Mixtape Lab (light, cassette tapes) ===== */
+body.theme-a{--bg:#F6EBD6;--surface:#FFF8EA;--surface2:#F1E1C4;--line:#D9C29A;--ink:#231B2E;--fg:#231B2E;--muted:#6E6274;
+  --good:#11A36A;--bad:#E23B4E;--gold:#D98E04;--acc:#FF6A3D;--acc2:#0F9C8C;--accInk:#231B2E;color-scheme:light;
+  background-image:radial-gradient(color-mix(in srgb,var(--line) 70%,transparent) 1.2px,transparent 1.3px);background-size:18px 18px}
+body.theme-a .toast.bad{color:var(--bad);background:color-mix(in srgb,var(--bad) 14%,#fff)}
+body.theme-a .card{box-shadow:6px 6px 0 var(--ink)}
+body.theme-a .hud{background:color-mix(in srgb,#FFF8EA 85%,transparent);border-bottom-color:var(--ink)}
+body.theme-a .readout b{color:#4FE3CF}
+body.theme-a .knob{background:radial-gradient(circle at 35% 30%,#FFF8EA,#E7D3AE 70%)}
+.wall.tapes{inset:0;height:auto;display:block;opacity:.22}
+.tape{position:absolute;top:110%;width:150px;height:96px;border-radius:12px;background:var(--acc);border:4px solid var(--ink);transform:rotate(var(--r));animation:drift 30s linear infinite}
+.tape:nth-child(3n){background:var(--acc2)} .tape:nth-child(3n+1){background:var(--gold)}
+.tape b{position:absolute;left:14px;right:14px;top:12px;height:46px;border-radius:8px;background:#FFF8EA;border:3px solid var(--ink)}
+.tape i{position:absolute;top:23px;width:28px;height:28px;border-radius:50%;border:5px dashed var(--ink);background:#FFF8EA;animation:spin 2.4s linear infinite}
+.tape i:nth-of-type(1){left:34px} .tape i:nth-of-type(2){right:34px}
+@keyframes drift{to{top:-30%;transform:rotate(calc(var(--r) * -1))}}
+
+/* ===== Gen Z layer (both quizzes): aura blobs, sticker badges, pill buttons, combo HUD ===== */
+body::before{content:"";position:fixed;inset:-20%;z-index:0;pointer-events:none;
+  background:radial-gradient(40% 35% at 15% 20%,color-mix(in srgb,var(--acc) 30%,transparent),transparent 70%),
+             radial-gradient(35% 40% at 85% 75%,color-mix(in srgb,var(--acc2) 30%,transparent),transparent 70%),
+             radial-gradient(30% 30% at 70% 10%,color-mix(in srgb,var(--gold) 18%,transparent),transparent 70%);
+  filter:blur(30px);animation:aura 18s ease-in-out infinite alternate}
+@keyframes aura{to{transform:translate(4%,-3%) rotate(8deg) scale(1.08)}}
+.card{border-radius:26px;border-width:3px}
+.btn{border-radius:999px;background:linear-gradient(100deg,var(--acc),var(--acc2));color:#fff;text-shadow:0 1px 0 rgba(0,0,0,.25);border:3px solid var(--ink);letter-spacing:.01em}
+.btn:hover{transform:translate(-1px,-2px) rotate(-1.5deg)}
+.btn.ghost{background:var(--surface2);color:var(--fg);text-shadow:none}
+.badge{border-radius:20px;transform:rotate(-7deg);border-width:3px;animation:pop .5s cubic-bezier(.2,1.6,.4,1) both,wob 3s ease-in-out .6s infinite}
+@keyframes wob{50%{transform:rotate(5deg) scale(1.06)}}
+.lvhead .tag{display:inline-block;padding:3px 10px;border-radius:999px;background:var(--surface);border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);transform:rotate(-1deg);margin-bottom:4px;color:var(--fg)}
+.lvhead .tag span{color:var(--acc)}
+.ask{font-size:20px}
+.pill{border-width:2px;border-color:var(--ink);box-shadow:2px 2px 0 var(--ink)}
+.pill.hot{background:linear-gradient(100deg,#FF8A00,#FF3D77);color:#fff;border-color:var(--ink)}
+.dots i{height:10px;border-radius:999px;border:2px solid var(--ink)}
+.dots i.ok{background:linear-gradient(90deg,var(--good),#A6F15B)}
+.stations span{border-radius:999px;border:2px solid var(--ink);box-shadow:2px 2px 0 var(--ink);background:var(--surface)}
+.stations span:nth-child(odd){transform:rotate(-2deg)} .stations span:nth-child(even){transform:rotate(1.5deg)}
+.how>div{border-radius:20px;border:2px solid var(--ink)!important;box-shadow:3px 3px 0 var(--ink)}
+.hero h1 em{background:linear-gradient(100deg,var(--acc),var(--acc2));-webkit-background-clip:text;background-clip:text;color:transparent}
+.win .big{font-size:52px;letter-spacing:-.03em;background:linear-gradient(100deg,var(--good),#A6F15B 60%,var(--gold));-webkit-background-clip:text;background-clip:text;color:transparent;filter:drop-shadow(3px 3px 0 var(--ink))}
+.win .big.re{background:linear-gradient(100deg,var(--gold),var(--acc))}
+.win .box{border-radius:28px;transform:rotate(-.6deg)}
+.toast b{margin-right:4px}
+.stop .orb{border-radius:30px;transform:rotate(-4deg)} .stop:nth-child(even) .orb{transform:rotate(4deg)}
+.stop.next .orb{background:linear-gradient(135deg,var(--acc),var(--acc2))}
+.code{color:#E6E9F5}
+.chip{border-radius:14px}
+
+/* Quiz A palette: lavender + hot pink + electric violet (Gen Z pastel), light */
+body.theme-a{--bg:#F3EEFF;--surface:#FFFFFF;--surface2:#EDE6FF;--line:#CFC2F5;--ink:#1D1535;--fg:#1D1535;--muted:#6A5F86;
+  --good:#0FA968;--bad:#F0365A;--gold:#F29D00;--acc:#FF4FA3;--acc2:#6C4DFF;--accInk:#1D1535;
+  background-image:radial-gradient(color-mix(in srgb,var(--acc2) 22%,transparent) 1.2px,transparent 1.4px)}
+body.theme-a .hud{background:color-mix(in srgb,#fff 70%,transparent)}
+body.theme-a .knob{background:radial-gradient(circle at 35% 30%,#FFFFFF,#DCD0FF 70%)}
+body.theme-a .tape{background:var(--acc)} body.theme-a .tape:nth-child(3n){background:var(--acc2)} body.theme-a .tape:nth-child(3n+1){background:#B8F03C}
+body.theme-a .tape b,body.theme-a .tape i{background:#fff}
+body.theme-a .wall.tapes{opacity:.28}
+
+/* ===== Arena layout (reference: game UI with rail, mascot, XP, mission tabs, Now-you-know banner) ===== */
+:root{--rail1:#1B1A5E;--rail2:#2C2490;--hl:#FFC83D;--deep:#1E1A4D}
+#app.arena{flex-direction:row}
+.rail{flex:none;width:224px;display:flex;flex-direction:column;gap:12px;padding:16px 14px 0;color:#fff;
+  background:linear-gradient(180deg,var(--rail1),var(--rail2));border-right:3px solid var(--deep);border-radius:0 28px 28px 0;box-shadow:6px 0 0 color-mix(in srgb,var(--deep) 35%,transparent);position:relative;z-index:2;overflow:hidden}
+.org{display:flex;align-items:center;gap:10px}
+.org b{display:block;font:800 18px var(--display)} .org small{font-size:13px;opacity:.85}
+.orgstar{width:38px;height:38px;border-radius:12px;display:grid;place-items:center;font-size:22px;color:var(--hl);background:linear-gradient(135deg,#3B5BFF,#7B4DFF);border:2px solid #fff3}
+.railh{font:700 15px var(--display);padding:10px 14px;border-radius:16px;background:linear-gradient(100deg,#6D4AFF,#8E6BFF);border:2px solid #fff4;box-shadow:0 6px 18px #6D4AFF66}
+.mlist{list-style:none;margin:0;padding:0;display:flex;flex-direction:column;gap:4px}
+.mlist li{display:flex;align-items:center;gap:8px;padding:6px 10px;border-radius:12px;font:600 14px var(--body);opacity:.7}
+.mlist li .mn{flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.mlist li .ms{font-size:12px}
+.mlist li.on{opacity:1;background:#ffffff1f;outline:2px solid #ffffff40}
+.mlist li.ok,.mlist li.re{opacity:1} .mlist li.ok .ms{color:#5BF0A0} .mlist li.re .ms{color:var(--hl)}
+.xpcard{padding:12px;border-radius:18px;background:#0F0E33;border:2px solid #ffffff26}
+.xpcard>small{font:700 13px var(--display);opacity:.9}
+.xprow{display:flex;align-items:center;gap:10px;margin:6px 0 8px}
+.xpstar{font-size:30px;filter:drop-shadow(0 2px 6px #FFC83D88)}
+.xprow b{display:block;font:800 24px var(--display)} .xprow small{opacity:.8;font-size:12px}
+.xpbar{height:12px;border-radius:999px;background:#ffffff1c;overflow:hidden}
+.xpbar i{display:block;height:100%;width:0;border-radius:999px;background:linear-gradient(90deg,#FFB020,var(--hl));transition:width .6s cubic-bezier(.2,1.4,.4,1)}
+.mascot{margin-top:auto;position:relative;height:170px;display:flex;align-items:flex-end;justify-content:center}
+.robot{width:140px;height:150px;animation:float 3s ease-in-out infinite}
+.robot .eye{animation:blinkeye 4s infinite;transform-origin:center}
+@keyframes float{50%{transform:translateY(-6px) rotate(-2deg)}}
+@keyframes blinkeye{0%,92%,100%{opacity:1}95%{opacity:0}}
+.say{position:absolute;top:0;left:6px;z-index:1;font:700 21px 'Caveat',cursive;color:var(--deep);background:var(--hl);padding:2px 12px;border-radius:12px;border:2px solid var(--deep);transform:rotate(-8deg);box-shadow:3px 3px 0 var(--deep);white-space:nowrap}
+.say.pop{animation:saypop .5s cubic-bezier(.2,1.8,.4,1)}
+@keyframes saypop{from{transform:rotate(-8deg) scale(.3)}}
+.stage{flex:1;min-width:0;display:flex;flex-direction:column;position:relative;z-index:1}
+.top{display:flex;align-items:center;gap:16px;padding:10px 20px 4px}
+.gamelogo{position:relative;display:flex;flex-direction:column;line-height:.9;transform:rotate(-4deg) skewX(-8deg);font:800 30px var(--display);letter-spacing:-.01em;margin-right:6px}
+.gamelogo span{color:#fff;-webkit-text-stroke:2px var(--deep);paint-order:stroke fill;text-shadow:0 4px 0 var(--deep),0 4px 12px #0003}
+.gamelogo span+span{color:var(--hl);margin-left:22px}
+.gamelogo i{position:absolute;right:-30px;top:4px;font-style:normal;font-size:34px;filter:drop-shadow(2px 3px 0 var(--deep));animation:zap 1.6s ease-in-out infinite}
+@keyframes zap{50%{transform:scale(1.15) rotate(8deg)}}
+.motto{font:700 27px 'Caveat',cursive;color:var(--deep);transform:rotate(-4deg);margin:0 auto 0 34px;border-bottom:3px solid var(--deep);line-height:1.1;padding-bottom:2px;white-space:nowrap}
+.hudcap{display:flex;align-items:center;gap:0;background:var(--deep);color:#fff;border-radius:18px;padding:6px 6px;box-shadow:0 6px 0 #0002;border:2px solid #ffffff22}
+.hudcap>div{display:flex;align-items:center;gap:6px;padding:4px 14px;font:800 18px var(--display);font-variant-numeric:tabular-nums;white-space:nowrap}
+.hudcap>div+div{border-left:2px solid #ffffff26}
+.hudcap small{font:600 11px var(--body);opacity:.75;margin-left:2px}
+.hudcap #streakP.hot{color:var(--hl);animation:flick 1.1s ease-in-out infinite;border-radius:12px}
+.avatar{width:46px;height:46px;border-radius:50%;display:grid;place-items:center;font:800 17px var(--display);color:#fff;background:linear-gradient(135deg,#8E6BFF,#6D4AFF);border:3px solid #fff;box-shadow:0 0 0 2px var(--deep)}
+#app.arena .iconbtn{border-color:var(--deep);background:var(--surface)}
+#app.arena #view{padding:10px 20px 14px}
+#app.arena .screen{max-width:1180px}
+/* mission card */
+.mission{flex:1;min-height:0;display:flex;flex-direction:column;padding:0 18px 12px;margin-top:14px;border-radius:26px;background:color-mix(in srgb,var(--surface) 94%,transparent);backdrop-filter:blur(6px)}
+.mtop{display:flex;align-items:center;gap:16px}
+.mtab{margin-top:-14px;padding:9px 20px;border-radius:16px 16px 16px 4px;font:800 18px var(--display);color:#fff;background:linear-gradient(100deg,#5B3BF0,#7B5BFF);border:3px solid var(--deep);box-shadow:3px 4px 0 var(--deep)}
+.steps{display:flex;align-items:center}
+.steps i{width:16px;height:16px;border-radius:50%;background:var(--surface2);border:2px solid var(--line)}
+.steps i+i{margin-left:18px;position:relative}
+.steps i+i::before{content:"";position:absolute;right:16px;top:5px;width:20px;height:3px;background:var(--line)}
+.steps i.on{background:#fff;border:5px solid #6D4AFF} .steps i.done{background:#6D4AFF;border-color:#6D4AFF}
+.mchip{margin-left:auto;padding:6px 14px;border-radius:999px;background:var(--surface2);border:2px solid var(--line);font:700 14px var(--display);color:var(--fg);letter-spacing:0;text-transform:none}
+.mchip span{color:var(--muted);font-weight:600}
+.qrow{display:flex;align-items:center;gap:14px;margin-top:10px;padding:10px 14px;border-radius:18px;background:var(--surface2)}
+.qicon{flex:none;width:48px;height:48px;border-radius:50%;display:grid;place-items:center;font-size:22px;background:var(--deep);box-shadow:0 0 0 4px color-mix(in srgb,#6D4AFF 30%,transparent)}
+.qrow .ask{font-size:19px;font-weight:600;color:var(--fg)}
+.mission .play{padding:12px 4px 0}
+/* banner */
+.banner{flex:none;display:flex;align-items:center;gap:14px;padding:10px 14px 10px 18px;border-radius:22px;background:linear-gradient(100deg,var(--deep),#2A2378);color:#fff;border:3px solid var(--hl);box-shadow:0 6px 0 color-mix(in srgb,var(--deep) 40%,transparent);position:relative;min-height:70px}
+.bulb{font-size:30px;filter:drop-shadow(0 0 10px #FFC83D99)}
+.btxt{flex:1;min-width:0;display:flex;flex-direction:column}
+.btxt b{font:800 19px var(--display);color:var(--hl)}
+.btxt span{font-size:15px;opacity:.92}
+.banner .hint{color:#fff;opacity:.85}
+.banner .toast{position:absolute;right:170px;top:-46px;background:#fff;color:var(--bad);border:2px solid var(--deep);box-shadow:3px 3px 0 var(--deep)}
+.banner.won{animation:bannerin .5s cubic-bezier(.2,1.5,.4,1)}
+@keyframes bannerin{from{transform:translateY(20px) scale(.96);opacity:.3}}
+.banner .mic{font-size:36px;animation:zap 1.4s ease-in-out infinite}
+.btn.unlock{padding:14px 22px;font-size:17px;background:linear-gradient(100deg,#6D4AFF,#9B6BFF);border-color:#fff;box-shadow:0 0 0 3px var(--deep),0 8px 0 var(--deep)}
+#app.arena .win{border-radius:20px}
+#app.arena .win .box{max-width:620px}
+/* toast on light themes */
+body.theme-b .toast.bad{color:var(--bad)}
+
+/* Quiz B palette = the reference: indigo + purple + yellow on a lavender-peach sky */
+body.theme-b{--bg:#ECE7FF;--surface:#FFFFFF;--surface2:#F0EDFF;--line:#D6CFFA;--ink:#1E1A4D;--fg:#1E1A4D;--muted:#625E8E;
+  --good:#14A35C;--bad:#E8335E;--gold:#F0A400;--acc:#6D4AFF;--acc2:#3D6BFF;--accInk:#fff;color-scheme:light;
+  background:linear-gradient(180deg,#E6E0FF 0%,#EFE6FF 45%,#FBE5D6 100%)}
+body.theme-b .wall i{background:linear-gradient(#8E7BFF,#C8B8FF)} body.theme-b .wall{opacity:.22}
+body.theme-b .knob{background:radial-gradient(circle at 35% 30%,#fff,#DCD3FF 70%)}
+body.theme-b .readout b{color:#8EE8FF}
+/* Quiz A keeps pink/violet, with a deeper violet rail */
+body.theme-a{--rail1:#2A1458;--rail2:#4B2391}
+.mission .code{font-size:13.5px}
+.mission .code .ln{padding:0 12px}
+.mission .fill{grid-template-columns:1fr 220px}
+.mission .bugwrap{grid-template-columns:1fr 290px}
+.mission .dialwrap{grid-template-columns:1fr 330px}
+.mission .chip.code,.mission .fill .tray .chip{font-size:13px}
+
+/* highlighted lines = what the question is about */
+#app.arena .code .ln.mark,.refpanel .code .ln.mark{background:color-mix(in srgb,#FFC83D 22%,transparent);box-shadow:inset 4px 0 0 #FFC83D}
+/* our-code drawer */
+.mission{position:relative}
+.codebtn{flex:none;margin-left:auto;padding:8px 14px;border-radius:999px;font:700 14px var(--display);background:var(--deep);color:#fff;border:2px solid var(--deep);box-shadow:2px 3px 0 #0003}
+.refpanel{position:absolute;z-index:15;right:12px;top:118px;bottom:12px;width:min(560px,58%);display:flex;flex-direction:column;gap:8px;padding:12px;border-radius:20px;background:var(--deep);border:3px solid var(--hl);box-shadow:0 18px 40px #0005;transform:translateX(110%);opacity:0;pointer-events:none;transition:transform .45s cubic-bezier(.2,1.2,.4,1),opacity .3s}
+.refpanel.open{transform:none;opacity:1;pointer-events:auto}
+.rhead{display:flex;align-items:center;gap:10px;color:#fff}
+.rhead b{font:800 16px var(--display);color:var(--hl)} .rhead small{flex:1;opacity:.75;font-size:12px}
+.rhead .btn{padding:8px 14px;font-size:14px}
+.refpanel .code{flex:1;min-height:0;font-size:12.5px;overflow:auto}
+.refpanel .code .ln{align-items:flex-start;min-height:1.55em}
+/* cut-off fixes */
+.plug,.sock{white-space:normal;overflow-wrap:anywhere}
+.mission .code{font-size:13px}
+/* 12 CARTRIDGE */
+.rig{display:grid;grid-template-columns:repeat(3,1fr);gap:16px}
+.machine{display:flex;flex-direction:column;gap:10px;padding:14px;border-radius:20px;background:linear-gradient(180deg,var(--surface2),var(--surface));border:3px solid var(--ink);box-shadow:4px 5px 0 var(--ink);animation:pop .45s cubic-bezier(.2,1.6,.4,1) both;animation-delay:calc(var(--i)*90ms)}
+.machine .lamp{width:14px;height:14px;border-radius:50%;background:var(--line);border:2px solid var(--ink);align-self:flex-end;margin-bottom:-24px}
+.machine:has(.bay .chip) .lamp{background:var(--hl);box-shadow:0 0 10px var(--hl)}
+.machine:has(.bay.ok) .lamp{background:var(--good);box-shadow:0 0 12px var(--good)}
+.machine .job{font-weight:600;font-size:15px;min-height:64px;padding-right:16px}
+.bay{min-height:54px;border-radius:14px;border:3px dashed var(--acc2);display:flex;align-items:center;justify-content:center;background:#05070F10}
+.bay.armed,.gap.armed{border-color:var(--acc);background:color-mix(in srgb,var(--acc) 12%,transparent)}
+.bay.ok{border-style:solid;border-color:var(--good)} .bay.no{border-style:solid;border-color:var(--bad)}
+.bay .chip{animation:none}
+.tray.carts{justify-content:center}
+.carts .chip,.bay .chip{background:var(--deep);color:#fff;border-color:var(--deep);box-shadow:0 4px 0 #0004}
+/* 13 KEYPAD */
+.padwrap{display:grid;grid-template-columns:1fr 300px;gap:20px;align-items:center}
+.calc{padding:14px;border-radius:24px;background:var(--deep);border:3px solid var(--ink);box-shadow:6px 7px 0 #0003;display:flex;flex-direction:column;gap:12px}
+.lcd{padding:10px 14px;border-radius:14px;background:#0B2B22;border:2px solid #000;text-align:right}
+.lcd small{display:block;text-align:left;font:800 11px var(--display);letter-spacing:.12em;text-transform:uppercase;color:#7FE0B8}
+.lcd b{font:700 34px var(--mono);color:#9CFFD4;text-shadow:0 0 12px #3DDC9788}
+.lcd b.no{color:#FF8C9C;animation:shake .4s} .lcd b.ok{color:#B8FF5A}
+.keys{display:grid;grid-template-columns:repeat(3,1fr);gap:8px}
+.key{padding:12px 0;border-radius:14px;font:800 22px var(--display);background:#fff;color:var(--deep);border:2px solid #000;box-shadow:0 4px 0 #000}
+.key:active{transform:translateY(3px);box-shadow:0 1px 0 #000}
+.key[data-k="⌫"]{background:var(--hl)}
+/* 14 SCREEN */
+.screenwrap{display:grid;grid-template-columns:1fr 1.3fr 260px;gap:14px;align-items:start}
+.screenwrap .scene{display:block}
+.monitor{border-radius:16px;background:var(--surface2);border:3px solid var(--ink);padding:8px;box-shadow:4px 5px 0 var(--ink)}
+.monitor .bar{display:flex;gap:5px;padding:2px 4px 6px}.monitor .bar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.monitor .bar i:nth-child(2){background:#FEBC2E}.monitor .bar i:nth-child(3){background:#28C840}
+.monitor .bar b{margin-left:auto;font:800 11px var(--display);letter-spacing:.1em;color:var(--muted)}
+.monitor .term{min-height:190px}
+.gap{display:inline-flex;align-items:center;min-width:150px;min-height:30px;margin:2px 0;border:2px dashed var(--hl);border-radius:8px;vertical-align:middle;white-space:normal}
+.gap .chip{animation:none;padding:3px 8px;font-size:13px;border-radius:7px}
+.gap.ok{border-style:solid;border-color:var(--good)} .gap.no{border-style:solid;border-color:var(--bad)}
+.screenwrap .tray{flex-direction:column}
+.screenwrap .tray .chip,.claims+.traytitle+.tray .chip{font-size:13px}
+/* 15 REPAIR */
+.claims{display:flex;flex-direction:column;gap:10px}
+.claim{display:flex;align-items:center;gap:12px;padding:12px 16px;border-radius:18px;background:var(--surface2);border:2px solid var(--line);font-size:17px;font-weight:600;animation:slidein .4s both;animation-delay:calc(var(--i)*90ms)}
+.claim .stamp{font-size:22px}
+.claim .gap{border-color:var(--acc2);min-width:170px;min-height:38px}
+.claim:has(.gap.ok){border-color:var(--good);background:color-mix(in srgb,var(--good) 10%,var(--surface2))}
+.claims+.traytitle{margin-top:12px}
+/* mascot (mic) */
+.robot .arm{transform-origin:44px 104px;animation:wave 1.6s ease-in-out infinite}
+@keyframes wave{50%{transform:rotate(14deg)}}
+.robot .waves{animation:blink 1.2s steps(2) infinite}
+
+/* classic layout (Quiz A): code drawer + roomy code */
+.lv.classic{position:relative}
+.lv.classic .lvhead .codebtn{align-self:center}
+.lv.classic .refpanel{top:78px;bottom:64px}
+
+/* 16 PATCH & RUN */
+.patchwrap{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+.code.editor{font-size:12.5px;max-height:100%;overflow:auto}
+.ln.patch{background:color-mix(in srgb,#FF5D6C 22%,transparent);box-shadow:inset 4px 0 0 #FF5D6C}
+.ln.patch input{flex:1;min-width:0;background:#1A0F18;border:2px dashed #FF5D6C;border-radius:6px;color:#FFE3E6;font:inherit;padding:1px 6px;outline:none;caret-color:#FFC83D}
+.ln.patch input:focus{border-style:solid;border-color:#FFC83D}
+.ln.patch input.no{animation:shake .4s} .ln.patch input.ok{border:2px solid #3DDC97;background:#08261A;color:#C8FFE4}
+.ln.patch:has(input.ok){background:color-mix(in srgb,#3DDC97 18%,transparent);box-shadow:inset 4px 0 0 #3DDC97}
+.runbox{display:flex;flex-direction:column;gap:8px}
+.runbar{display:flex;gap:5px;align-items:center}.runbar i{width:10px;height:10px;border-radius:50%;background:#FF5F57}.runbar i:nth-child(2){background:#FEBC2E}.runbar i:nth-child(3){background:#28C840}
+.runbar b{margin-left:auto;font:800 11px var(--display);letter-spacing:.12em;color:var(--muted)}
+.runbox .term{min-height:170px;font-size:12.5px}
+.term.run{animation:runflash .5s}
+@keyframes runflash{0%{filter:brightness(2.2)}100%{filter:none}}
+/* 17 DEBUGGER */
+.dbgwrap{display:grid;grid-template-columns:1.25fr 1fr;gap:14px;align-items:start}
+.dbgwrap .code{font-size:12.5px}
+.ln.bp{position:relative}
+.bpn{position:absolute;right:8px;font:800 11px var(--display);font-style:normal;color:#1E1A4D;background:#FFC83D;border-radius:999px;padding:1px 7px}
+.dbgside{display:flex;flex-direction:column;gap:10px}
+.dbgside .term{font-size:12.5px}
+.watch{border-radius:16px;border:3px solid var(--ink);background:var(--surface);box-shadow:4px 4px 0 var(--ink);padding:10px;display:flex;flex-direction:column;gap:8px}
+.wh{font:800 12px var(--display);letter-spacing:.14em;color:var(--acc)}
+.wrow{display:grid;grid-template-columns:24px 1fr;grid-template-rows:auto auto;column-gap:8px;align-items:center}
+.wrow .wn{grid-row:1/3;width:24px;height:24px;border-radius:50%;display:grid;place-items:center;font:800 12px var(--display);background:#FFC83D;color:#1E1A4D}
+.wrow code{font-size:13px;overflow-wrap:anywhere} .wrow small{display:none}
+.wrow input{grid-column:2;margin-top:4px;padding:7px 10px;border-radius:10px;border:2px solid var(--line);background:var(--surface2);color:var(--fg);font:600 14px var(--mono);outline:none}
+.wrow input:focus{border-color:var(--acc)} .wrow input.ok{border-color:var(--good);background:color-mix(in srgb,var(--good) 12%,var(--surface))} .wrow input.no{border-color:var(--bad);animation:shake .4s}
+/* 18 CODE HUNT */
+.hunt{display:grid;grid-template-columns:300px 1fr;gap:16px;align-items:center}
+.huntq{display:flex;flex-direction:column;gap:12px;align-items:center}
+.huntq .jobcard{font-size:18px;padding:18px}
+.huntcode{font-size:13px}
+.tok{border-radius:5px;cursor:pointer;transition:background .12s}
+.tok:hover{background:#FFC83D44;outline:1px solid #FFC83D}
+.tok.no{background:#FF5D6C55;outline:1px solid #FF5D6C;animation:shake .35s}
+.tok.found{background:#3DDC9766;outline:2px solid #3DDC97}
+
+/* Quiz A: bigger hero on the start screen */
+body.theme-a .intro{grid-template-columns:1.45fr 1fr;min-height:calc(100vh - 130px);max-height:640px;align-items:stretch}
+body.theme-a .hero{padding:36px 38px;gap:18px;justify-content:center}
+body.theme-a .hero h1{font-size:clamp(56px,7vw,96px);line-height:.95}
+body.theme-a .hero p{font-size:20px;max-width:34ch}
+body.theme-a .stations span{font-size:15px;padding:8px 13px}
+body.theme-a .how div{font-size:15px;padding:14px}
+body.theme-a .signin{padding:30px}
+
+#app.arena .code .ln{align-items:flex-start}
+#app.arena .code .ln>span{white-space:pre-wrap;flex:1;min-width:0;padding-left:var(--ind,0)}
+.refpanel .code .ln>span{white-space:pre-wrap;flex:1;min-width:0}
+.fill{grid-template-columns:1fr 240px}
+.typefix{grid-template-columns:1.5fr 1fr}
+.lv.classic .fill .code,.lv.classic .bugwrap .code,.lv.classic .typefix .code{font-size:13.5px}
+.lv.classic .code .ln{padding:0 12px}
+.blank{min-width:96px}
+
+/* Quiz A: even start-screen boxes, wider levels, bigger text */
+body.theme-a .stations{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+body.theme-a .stations span{transform:none!important;text-align:center;justify-content:center;display:flex;align-items:center;gap:6px;white-space:nowrap}
+body.theme-a .how{align-items:stretch}
+body.theme-a .how>div{display:flex;flex-direction:column}
+body.theme-a .screen.lv{max-width:1560px}
+body.theme-a #view{padding:14px 22px 16px}
+body.theme-a .lv .ask{font-size:23px;line-height:1.35}
+body.theme-a .lvhead .tag{font-size:13px}
+body.theme-a .lv.classic .fill .code,body.theme-a .lv.classic .bugwrap .code,body.theme-a .lv.classic .typefix .code,body.theme-a .dialscene .code{font-size:16px}
+body.theme-a .lv .term{font-size:15.5px}
+body.theme-a .lv .chip{font-size:16px}
+body.theme-a .fill{grid-template-columns:1fr 280px}
+body.theme-a .scard{font-size:21px}
+body.theme-a .jobcard{font-size:24px}
+body.theme-a .buzzer b{font-size:19px}
+body.theme-a .tick{font-size:16px}
+body.theme-a .tfline{font-size:17px}
+body.theme-a .report{font-size:15px}
+body.theme-a .foot .hint{font-size:15px}
+/* Quiz B: predict screens a little shorter so they never reach the question */
+#app.arena .screenopt .term{min-height:120px;font-size:12.5px}
+#app.arena .predict .scene .term{font-size:13px}
+/* hand guide on the code panel's close button */
+.rhead{position:relative}
+.guide{position:absolute;right:4px;top:46px;z-index:3;display:flex;flex-direction:column;align-items:flex-end;pointer-events:none}
+.guide i{font-style:normal;font-size:34px;margin-right:22px;filter:drop-shadow(2px 3px 0 #0006);animation:tapme 1s ease-in-out infinite}
+.guide b{font:800 13px var(--display);color:#1E1A4D;background:#FFC83D;border:2px solid #1E1A4D;border-radius:10px;padding:4px 10px;box-shadow:3px 3px 0 #1E1A4D;white-space:nowrap}
+@keyframes tapme{0%,100%{transform:translateY(6px)}50%{transform:translateY(-6px) scale(1.08)}}
+#refx{animation:glowbtn 1.2s ease-in-out infinite}
+@keyframes glowbtn{50%{box-shadow:0 0 0 6px #FFC83D88}}
+body.theme-a .lv.classic .fill .code,body.theme-a .lv.classic .bugwrap .code,body.theme-a .lv.classic .typefix .code,body.theme-a .dialscene .code{font-size:clamp(13.5px,1.1vw,16px)}
+#app.arena .screenopt{padding:6px;gap:5px}
+#app.arena .screenopt .term{min-height:0;font-size:11.5px;padding:8px 10px}
+#app.arena .predict{gap:10px}
+#app.arena .predict .scene .term{padding:8px 12px}
+.ln.patch>span{flex:none!important;padding:0!important}
+.goal{padding:10px 12px;border-radius:12px;background:color-mix(in srgb,var(--good) 12%,var(--surface));border:2px solid var(--good);font-size:14px}
+.goal b{display:block;font:800 12px var(--display);letter-spacing:.1em;color:var(--good);margin-bottom:2px}
+.howto{font-size:14px;font-weight:600}
+.redtag{background:#FF5D6C;color:#fff;border-radius:6px;padding:0 6px}
+.wrow .wq{font-size:14px;font-weight:600;line-height:1.35}
+.wrow .wq code{font-size:13px;background:var(--surface2);padding:0 4px;border-radius:5px}
+.goal .gt{display:block;font:800 12px var(--display);letter-spacing:.1em;color:var(--good);margin-bottom:2px}
+.goal b{display:inline;font:inherit;font-weight:800;color:var(--fg)}
+
+/* TRUE / FALSE: one clean centred card + two big buttons */
+.play:has(.swipe){justify-content:center;align-items:center;gap:22px}
+.tally{display:flex;gap:10px;justify-content:center}
+.tally i{width:64px;height:12px;border-radius:999px;background:var(--surface2);border:2px solid var(--ink)}
+.swipe{display:flex;justify-content:center;width:100%}
+.swipe .bin-side{display:none}
+.swipe .deck{width:min(820px,100%);height:230px;position:relative}
+.swipe .scard{font-size:25px;line-height:1.4;text-align:center;align-items:center;justify-content:center;padding:28px 40px}
+.swipebtns{display:flex;gap:22px;justify-content:center}
+.swipebtns .btn{min-width:230px;padding:16px 26px;font-size:20px;color:#fff;text-shadow:none;border:3px solid var(--ink)}
+.swipebtns #sf{background:linear-gradient(100deg,#F0365A,#FF6B6B)}
+.swipebtns #st{background:linear-gradient(100deg,#0FA968,#3DDC97)}
+.swipe .scard.behind{transform:translateY(12px) scale(.95);filter:none;opacity:.45}
+.tally i.cur{background:var(--acc2);border-color:var(--ink)}
+.swipe .scard small{font-size:13px}
+/* Quiz A start screen: balanced size (not oversized) */
+body.theme-a .screen:has(.intro){max-width:1080px}
+body.theme-a .intro{grid-template-columns:1.3fr 1fr;min-height:0;max-height:none;margin:auto 0}
+body.theme-a .hero{padding:28px 30px;gap:14px}
+body.theme-a .hero h1{font-size:clamp(46px,5vw,64px);line-height:1}
+body.theme-a .hero p{font-size:17px}
+body.theme-a .stations span{font-size:14px;padding:7px 10px}
+body.theme-a .how div{font-size:14px;padding:12px}
+body.theme-a .signin{padding:26px}
+/* Quiz A: question sits inside the white card */
+.qcard{flex:1;min-height:0;display:flex;flex-direction:column;padding:18px 22px 16px;position:relative}
+.qcard .lvhead{padding-bottom:14px;border-bottom:2px dashed var(--line)}
+.qcard .play{flex:1;min-height:0;padding:14px 0 0;border:0;box-shadow:none;background:none}
+/* Quiz A: card hugs its content, centred on screen */
+body.theme-a .lv.classic{justify-content:center}
+body.theme-a .qcard{flex:none;min-height:min(500px,calc(100vh - 150px))}
+body.theme-a .qcard .play{flex:1;justify-content:center;padding-top:18px}
+body.theme-a .qcard>.win{border-radius:24px}
+/* Quiz A: card hugs content exactly; the cleared popup is a centred modal */
+body.theme-a .qcard{min-height:0}
+body.theme-a .qcard .play{padding-top:16px}
+body.theme-a .qcard>.win{position:fixed;inset:0;z-index:40;border-radius:0}
+/* Quiz B: no mascot — progress card sits at the bottom of the rail */
+#app.arena .xpcard{margin-top:auto;margin-bottom:16px}
+/* Quiz B background: a soft studio city at dusk with floating audio icons */
+.wall.studio{inset:0;height:auto;display:block;opacity:1;z-index:0}
+.wall.studio .sun{position:absolute;right:14%;top:12%;width:220px;height:220px;border-radius:50%;background:radial-gradient(circle,#FFD58A,#FFB38A 55%,transparent 72%);opacity:.75}
+.wall.studio .cloud{position:absolute;height:46px;border-radius:999px;background:#fff;opacity:.55;filter:blur(1px);animation:drift2 60s linear infinite}
+.wall.studio .cloud::before,.wall.studio .cloud::after{content:"";position:absolute;background:#fff;border-radius:50%}
+.wall.studio .cloud::before{width:60px;height:60px;left:22px;top:-28px}.wall.studio .cloud::after{width:44px;height:44px;left:70px;top:-18px}
+.wall.studio .c1{width:160px;top:16%;left:30%}.wall.studio .c2{width:200px;top:30%;left:62%;animation-duration:80s}.wall.studio .c3{width:130px;top:9%;left:78%;animation-duration:70s}
+@keyframes drift2{from{transform:translateX(-30vw)}to{transform:translateX(30vw)}}
+.wall.studio .city{position:absolute;left:0;right:0;bottom:0;display:flex;align-items:flex-end;gap:1.2%;padding:0 2%}
+.wall.studio .city i{flex:none;width:var(--w);border-radius:8px 8px 0 0;animation:none;transform:none}
+.wall.studio .city.back{height:46%;opacity:.35}.wall.studio .city.back i{background:linear-gradient(#B9A8FF,#9C8BF0)}
+.wall.studio .city.front{height:34%;opacity:.55;gap:2.4%}
+.wall.studio .city.front i{background:linear-gradient(#8C78F5,#6E5AE0);position:relative}
+.wall.studio .city.front i b{position:absolute;inset:12% 18% 30%;background:repeating-linear-gradient(0deg,transparent 0 10px,#FFE6A8 10px 16px),repeating-linear-gradient(90deg,transparent 0 8px,#8C78F5 8px 14px);opacity:.55}
+.wall.studio .tower{position:absolute;bottom:30%;left:46%;width:6px;height:22%;background:#6E5AE0;opacity:.6}
+.wall.studio .tower span{position:absolute;top:-34px;left:-15px;font-size:30px;animation:zap 2s ease-in-out infinite}
+.wall.studio em{position:absolute;bottom:-60px;font-style:normal;font-size:30px;opacity:.5;animation:rise 18s linear infinite;filter:drop-shadow(0 4px 6px #6D4AFF44)}
+@keyframes rise{to{transform:translateY(-110vh) rotate(20deg)}}
+.win .big.re{-webkit-background-clip:text;background-clip:text;color:transparent}
+/* breathing room between the question and the game, and below the game */
+body.theme-a .qcard{padding:22px 26px 26px}
+body.theme-a .qcard .lvhead{padding-bottom:18px}
+body.theme-a .qcard .play{padding:28px 0 6px}
+#app.arena .qrow{margin-bottom:6px}
+#app.arena .mission{padding-bottom:20px}
+#app.arena .mission .play{padding:24px 4px 6px}
+body.theme-a .qcard{padding:20px 26px 20px} body.theme-a .qcard .play{padding:22px 0 4px} body.theme-a .qcard .lvhead{padding-bottom:16px}
+
+/* ===== accounts (same flow as the escape room) ===== */
+.signin{display:flex;flex-direction:column;justify-content:center}
+.signin .pform{display:flex;flex-direction:column;gap:10px}
+.signsub{margin:0;color:var(--muted);font-size:15px}
+.gstart,.ready{display:flex;flex-direction:column;align-items:center;gap:12px;text-align:center}
+.btn.gbig{font-size:18px;padding:15px 28px;width:100%}
+.galt{margin:2px 0 0;font-size:14px;color:var(--muted)}
+.linkbtn{background:none;border:0;padding:0;color:var(--acc2);text-decoration:underline;cursor:pointer;font:600 14px var(--body)}
+.gstart[hidden],.gpane[hidden]{display:none!important}
+.gpane{display:grid;grid-template-columns:1fr 1fr;gap:10px 12px}
+.gpane>*{grid-column:1/-1}
+.gpane .half{grid-column:span 1}
+.sbox-login .gpane .half,#sbox[data-tab="login"] .gpane .half{grid-column:1/-1}
+#sbox[data-tab="login"] .su{display:none}
+#sbox[data-tab="signup"] .gnote.li{display:none}
+.gpane .gh{margin:0 0 2px;font:800 22px var(--display);text-align:center}
+.gpane label,.acctbox label{display:flex;flex-direction:column;gap:5px;font:700 12px var(--display);letter-spacing:.08em;text-transform:uppercase;color:var(--muted)}
+.gpane input,.acctbox input{width:100%;padding:11px 13px;border-radius:12px;border:2px solid var(--line);background:var(--surface2);color:var(--fg);font:500 16px var(--body);letter-spacing:0;text-transform:none;outline:none}
+.gpane input:focus,.acctbox input:focus{border-color:var(--acc)}
+.pw{position:relative;display:block}
+.pw input{padding-right:46px}
+.eyebtn{position:absolute;right:6px;top:50%;transform:translateY(-50%);width:34px;height:34px;border:0;border-radius:9px;background:none;cursor:pointer;font-size:16px;opacity:.5;filter:grayscale(1)}
+.eyebtn.on,.eyebtn:hover{opacity:1;filter:none}
+.signerr{min-height:18px;color:var(--bad);font-size:14px;font-weight:600;text-align:center}
+.gnote{margin:0;font-size:12.5px;color:var(--muted);text-align:center}
+.gswitch{text-align:center}
+.nope{animation:shake .4s}
+.attline{margin:0;font-size:15px}
+.testtag{display:inline-block;font:800 11px var(--display);letter-spacing:.1em;background:var(--gold);color:#1E1A4D;border-radius:6px;padding:2px 7px;margin-right:4px}
+.introacts{display:flex;gap:10px;justify-content:center}
+.acctov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(4px)}
+.acctbox{width:min(420px,92vw);padding:24px;display:flex;flex-direction:column;gap:12px}
+.acctbox .gh{margin:0;font:800 22px var(--display);text-align:center}
+.saved{font-size:13.5px;font-weight:600;color:var(--muted);text-align:center;max-width:320px}
+</style></head>
+<body>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script>/* Supabase project used by every room and the dashboard.
+   Supabase → Project Settings → API (Data API): copy the Project URL and the "anon public" key here.
+   The anon key is safe in the page: students can only call the game functions in database/schema.sql. */
+window.ESCAPE_DB = window.ESCAPE_DB || {
+  url: 'https://govwscrkfuyelwvlukkp.supabase.co',
+  anonKey: 'sb_publishable_zeN-vQeU-lmjx5TUtrJ2XQ_pu3CEhES'
+};
+
+/* Student account + progress tracking with Supabase (database/schema.sql + database/accounts.sql).
+   Needs window.ESCAPE_DB = { url, anonKey } from shared/config.js and supabase-js loaded before this file.
+   Without the config TRACK.on is false (practice mode: nothing is saved).
+   Students log in with their NIAT number + password; the login email is niat@students.escape-rooms.app. */
+window.TRACK = (function () {
+  const C = window.ESCAPE_DB || {};
+  const on = !!(C.url && C.anonKey && !/YOUR[-_]/i.test(C.url + C.anonKey));
+  const MAIL = '@students.escape-rooms.app';
+  // own storage key, so a dashboard login on the same site never becomes the student login
+  const sb = on && window.supabase ? window.supabase.createClient(C.url, C.anonKey, { auth: { storageKey: 'escape-rooms-student', persistSession: true, autoRefreshToken: true } }) : null;
+  const queue = [];
+  let run = null, flushing = false;
+
+  async function rpc(fn, args) {
+    const { data, error, status } = await sb.rpc(fn, args);
+    if (error) { const e = new Error(error.message || 'Server error'); e.status = status || 0; throw e; }
+    return data;
+  }
+  const offline = e => !e.status || e.status >= 500;
+
+  /* progress events go through a queue, so a short network drop loses nothing */
+  async function flush() {
+    if (flushing) return;
+    flushing = true;
+    while (queue.length) {
+      try { await rpc(queue[0][0], queue[0][1]); queue.shift(); }
+      catch (e) { if (offline(e)) await new Promise(r => setTimeout(r, 4000)); else queue.shift(); }
+    }
+    flushing = false;
+  }
+  function send(fn, args) { if (!sb || !run) return; queue.push([fn, Object.assign({ p_run_id: run }, args)]); flush(); }
+  async function drained(ms = 12000) { const end = Date.now() + ms; while (queue.length && Date.now() < end) await new Promise(r => setTimeout(r, 200)); }
+
+  /* Supabase error text → one clear line for the student */
+  function authError(m) {
+    m = m || '';
+    if (/registered|already exists/i.test(m)) return 'An account with this NIAT number already exists. Log in instead.';
+    if (/database error|students_email_unique/i.test(m)) return 'Another account already uses this email.';
+    if (/invalid login/i.test(m)) return 'NIAT number or password is wrong.';
+    if (/not confirmed/i.test(m)) return 'Accounts are not switched on yet. Ask your instructor.';
+    if (/rate|too many/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+    if (/fetch|network/i.test(m)) return 'Can’t reach the server. Check your internet and try again.';
+    return m;
+  }
+
+  return {
+    on,
+    ready: !!sb,                                   // false: config is set but supabase-js did not load
+    async session() { if (!sb) return null; const { data } = await sb.auth.getSession(); return data.session; },
+    /* the database creates the login (already confirmed, no email sent), then we log in with it */
+    async signUp(niat, name, email, password) {
+      const { error } = await sb.rpc('create_student_account', { p_niat: niat, p_name: name, p_email: email, p_password: password });
+      if (error) throw new Error(authError(error.message));
+      return this.signIn(niat, password);
+    },
+    async signIn(niat, password) {
+      const r = await sb.auth.signInWithPassword({ email: niat.toLowerCase() + MAIL, password });
+      if (r.error) throw new Error(authError(r.error.message));
+      return r.data.session;
+    },
+    async changePassword(current, next) {
+      const { data: { user } } = await sb.auth.getUser();
+      const chk = await sb.auth.signInWithPassword({ email: user.email, password: current });
+      if (chk.error) throw new Error(/invalid login/i.test(chk.error.message) ? 'Your current password is wrong.' : authError(chk.error.message));
+      const { error } = await sb.auth.updateUser({ password: next });
+      if (error) throw new Error(authError(error.message));
+    },
+    signOut: () => sb ? sb.auth.signOut({ scope: 'local' }) : Promise.resolve(),
+    check: room => rpc('my_status', { p_room: room }),
+    async start(room, total, locksTotal) {
+      const j = await rpc('start_my_run', { p_room: room, p_total: total, p_locks_total: locksTotal });
+      if (j && j.run_id) run = j.run_id;
+      return j;
+    },
+    answer: (objectId, idx, question, correct, firstTry, tryNo) =>
+      send('log_answer', { p_object_id: objectId, p_question_idx: idx, p_question: question, p_correct: correct, p_first_try: firstTry, p_try_no: tryNo }),
+    update: (locksOpened, currentLock, elapsed) => send('update_run', { p_locks_opened: locksOpened, p_current_lock: currentLock, p_elapsed_sec: elapsed }),
+    async finish(elapsed) {
+      if (!sb || !run) return null;
+      await drained();
+      try { return await rpc('finish_run', { p_run_id: run, p_elapsed_sec: elapsed }); } catch (e) { return null; }
+    }
+  };
+})();
+</script>
+<script>/* The code written in the Building a Voice Agent session (final-code/part_4_final.py), used to show
+   "our code" with the asked part highlighted. ref(parts, marks, swap) → { code, mark }:
+   parts = keys of SESSION joined in order, marks = text that picks the highlighted lines, swap = { 'line': 'new line' }. */
+const SESSION = {
+  imports: ['import os', '', 'import assemblyai as aai', 'import numpy as np', 'import sounddevice as sd', 'import soundfile as sf', 'from dotenv import load_dotenv'],
+  record: ['def record_voice():', '    chunks = []', '', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata.copy())', '',
+    '    with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")',
+    '    sf.write("voice.wav", np.concatenate(chunks), 16000)', '    return "voice.wav"'],
+  stt: ['aai.settings.api_key = os.getenv("ASSEMBLYAI_API_KEY")', '', 'def speech_to_text(audio_path):', '    transcript = aai.Transcriber().transcribe(audio_path)', '    return transcript.text'],
+  loop: ['    while True:', '        task = console.input("\\n[bold]>[/] ")', '        if task == "/exit":', '            break', '        if task == "/voice":', '            task = speech_to_text(record_voice())',
+    '            console.print(f"[bold]You said:[/] {escape(task)}")', '        result = claude_code.invoke({"messages": [HumanMessage(content=task)]}, config)'],
+  chat: ['def chat():', '    console.print(Panel.fit("Welcome to our Claude Code!\\nType /exit to quit."))', '    config = {"configurable": {"thread_id": "1"}}', '    shown = 0', '    while True:',
+    '        task = console.input("\\n[bold]>[/] ")', '        if task == "/exit":', '            break', '        if task == "/voice":', '            task = speech_to_text(record_voice())',
+    '            console.print(f"[bold]You said:[/] {escape(task)}")', '        result = claude_code.invoke({"messages": [HumanMessage(content=task)]}, config)',
+    '        shown = show_messages(result["messages"], shown)', '        while "__interrupt__" in result:', '            answer = ask_permission(result["__interrupt__"][0].value)',
+    '            result = claude_code.invoke(Command(resume=answer), config)', '            shown = show_messages(result["messages"], shown)'],
+};
+function ref(parts, marks = [], swap = {}) {
+  let code = [];
+  [].concat(parts).forEach((p, i) => { if (i) code.push(''); code.push(...SESSION[p]); });
+  code = code.map(l => (l.trim() in swap ? l.replace(l.trim(), swap[l.trim()]) : l)).filter(l => l !== null && !l.includes('\u0000DROP'));
+  const mark = code.map((l, i) => (l.trim() && marks.some(m => l.includes(m)) ? i : -1)).filter(i => i >= 0);
+  return { code, mark };
+}
+</script>
+<script>/* Quiz A — Building a Voice Agent, first half (slides 1–17: voice dictation, the microphone, our plan, Step 1 Record the Voice).
+   6 levels, 4 sets each (Set A = base question, Sets B–D = variants). One level per learning outcome. Types: swipe · buzz · dial · typefix · fill · bug. */
+window.QUIZ = {
+  logo: ['Mixtape', 'Lab'], motto: 'Record. Save. Replay!', qicon: '🎧',
+  room: 'classroom-quiz-a', id: 'voice-agent-a', theme: 'a', wall: 'tapes', kicker: 'TAPE', title: 'Mixtape Lab · Quiz A',
+  sub: 'Building a Voice Agent · Classroom Quiz A',
+  heading: 'Mixtape <em>Lab</em>',
+  tagline: 'Six tapes on the shelf. Splice each one, first try, and press the master copy of your voice agent.',
+  ranks: [
+    { name: 'Main Character', icon: '👑' }, { name: 'Big Brain Energy', icon: '🧠' }, { name: 'Certified Hitmaker', icon: '💿' },
+    { name: 'On The Rise', icon: '📈' }, { name: 'Warming Up', icon: '🎧' }, { name: 'Warming Up', icon: '🎧' }, { name: 'Run It Back', icon: '🔁' }],
+  levels: [
+
+/* ---------------- LEVEL 1 · SWIPE TRUE / FALSE ----------------
+   outcome: explain_voice_recording_choices · UNDERSTAND · EASY */
+{ id: 'A1', name: 'Studio Verdict', icon: '🎧', type: 'swipe', skill: 'Explain why we record with sounddevice, on our own laptop',
+  outcome: 'explain_voice_recording_choices', bloom: 'UNDERSTAND', tough: 'EASY',
+  learned: 'Recording happens on the computer that runs the code, so a voice agent runs next to its microphone. Voice is only a new way to give the task; the agent stays the same.',
+  variants: [
+  { ask: 'We pick sounddevice to record our voice. <b>Swipe each reason TRUE or FALSE.</b>',
+    cards: [
+      { t: 'It gives the samples as numbers, so we skip decoding raw bytes.', a: true },
+      { t: 'It records in the background while <code>console.input()</code> waits for Enter.', a: true },
+      { t: 'It also saves <code>voice.wav</code>, so we do not need soundfile.', a: false }],
+    why: 'sounddevice gives a NumPy array, so each sample is already a number. PyAudio gives raw bytes that we must decode first. sounddevice records in the background, so we can stop at any time with Enter. It does not save files, so soundfile saves voice.wav.' },
+  { ask: 'Our CLI runs in a web IDE on a remote server, and <code>/voice</code> records nothing. <b>Swipe each statement TRUE or FALSE.</b>',
+    cards: [
+      { t: 'The recording library opens the microphone of the server, not of our laptop.', a: true },
+      { t: 'Running the CLI on our laptop lets it record our voice.', a: true },
+      { t: 'A faster internet connection lets the server record from our laptop’s microphone.', a: false }],
+    why: 'A recording library opens the microphone of the computer that runs the code. On a remote server, that is the server, which has no microphone of ours. So we run python my_claude_code.py on our own laptop, next to the microphone.' },
+  { ask: 'A teammate says the agent must change before it can take voice tasks. <b>Swipe each statement TRUE or FALSE.</b>',
+    cards: [
+      { t: 'After speech-to-text, the agent gets plain text, the same as a typed task.', a: true },
+      { t: 'Risky tool calls from a voice task still ask for permission first.', a: true },
+      { t: 'The LLM needs a new tool that listens to <code>voice.wav</code>.', a: false }],
+    why: 'Speech-to-text turns the audio into text before the agent sees it. So the LLM, the tools and the permission prompts stay the same. Voice is only a new way to give the task.' },
+  { ask: 'Sound reaches our code in small blocks while we speak. <b>Swipe each statement TRUE or FALSE.</b>',
+    cards: [
+      { t: 'sounddevice calls <code>save_chunk</code> once for every block.', a: true },
+      { t: 'If we wait longer before pressing Enter, <code>chunks</code> holds more blocks.', a: true },
+      { t: 'sounddevice gives us the full recording when the stream opens.', a: false }],
+    why: 'sounddevice sends the sound block by block and calls our callback, save_chunk, for each one. The stream records until Enter ends console.input(), so a longer wait adds more blocks. Nothing is recorded yet when the stream opens.' },
+  ]},
+
+/* ---------------- LEVEL 2 · BUZZ (quick-fire library rounds) ----------------
+   outcome: choose_library_for_each_job · APPLY · EASY */
+{ id: 'A2', name: 'Library Buzzer', icon: '🔴', type: 'buzz', skill: 'Pick the right library for each job in a voice recording',
+  outcome: 'choose_library_for_each_job', bloom: 'APPLY', tough: 'EASY',
+  learned: 'Recording takes a team of libraries: sounddevice records, numpy joins, soundfile saves. Knowing who does what tells you where to look when something breaks.',
+  variants: [
+  { ask: 'Three jobs inside <code>record_voice()</code>. <b>Hit the library that does each one.</b>',
+    libs: ['PyAudio', 'sounddevice', 'numpy', 'soundfile'],
+    rounds: [
+      { job: 'Keep recording in the background while <code>console.input()</code> waits for Enter', a: 1 },
+      { job: 'Turn a list of 40 small blocks into one long recording', a: 2 },
+      { job: 'Store the recording as <code>voice.wav</code>, so speech-to-text can read it', a: 3 }],
+    why: 'sounddevice records in the background, so console.input() can wait for Enter. np.concatenate joins the blocks into one array. sf.write saves that array as a WAV file. PyAudio also records, but it gives raw bytes.' },
+  { ask: 'Each job comes with a clue. <b>Hit the library that matches.</b>',
+    libs: ['PyAudio', 'sounddevice', 'numpy', 'soundfile'],
+    rounds: [
+      { job: 'The sound arrives as <code>b\'\\x08\\x07\\x00\\xfb…\'</code>, and we must decode every 2 bytes first', a: 0 },
+      { job: 'The sound arrives as <code>array([[0.0549], [-0.0391], …])</code>, numbers ready to use', a: 1 },
+      { job: '<code>sf.write</code> needs one array, but we have a list of blocks', a: 2 }],
+    why: 'Raw bytes come from PyAudio, and each 2 bytes must be decoded into one number. sounddevice gives a NumPy array, ready to use. numpy joins the list of blocks into the one array that sf.write needs.' },
+  { ask: 'We want to change how we record. <b>Hit the library whose call we change.</b>',
+    libs: ['PyAudio', 'sounddevice', 'numpy', 'soundfile'],
+    rounds: [
+      { job: 'Record two sound tracks instead of one', a: 1 },
+      { job: 'Save the recording as <code>voice.flac</code> instead of <code>voice.wav</code>', a: 3 },
+      { job: 'Count the samples in all blocks together', a: 2 }],
+    why: 'channels is a value of sd.InputStream, so sounddevice records two tracks with channels=2. sf.write picks the file format from the file name, so soundfile saves voice.flac. np.concatenate(chunks) gives one array, and its length is the number of samples.' },
+  { ask: 'Something happens during a recording. <b>Hit the library that does it.</b>',
+    libs: ['PyAudio', 'sounddevice', 'numpy', 'soundfile'],
+    rounds: [
+      { job: 'Calls <code>save_chunk</code> each time a new block of sound is ready', a: 1 },
+      { job: 'Writes 16000 into <code>voice.wav</code>, so players know how fast to play it', a: 3 },
+      { job: 'Joins the blocks in <code>chunks</code>, one after another', a: 2 }],
+    why: 'sounddevice calls our callback for every block. sf.write stores the samplerate in the WAV file, and players read it to play at the right speed. np.concatenate joins the blocks in order.' },
+  ]},
+
+/* ---------------- LEVEL 3 · DIAL (work out the number) ----------------
+   outcome: calculate_audio_length_and_size · APPLY · MEDIUM */
+{ id: 'A3', name: 'Gain Knob', icon: '🎛️', type: 'dial', skill: 'Work out the length and size of a recording from its samples',
+  outcome: 'calculate_audio_length_and_size', bloom: 'APPLY', tough: 'MEDIUM',
+  learned: 'Samples ÷ samplerate = seconds. That is why the samplerate in sf.write decides how fast voice.wav plays, and why it must match the recording.',
+  variants: [
+  { ask: 'After a recording, <code>chunks</code> holds 48000 samples in total. <b>How many seconds long is <code>voice.wav</code>?</b> Turn the knob to it.',
+    code: ['with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '    console.input("[bold red]● Recording[/] Press Enter to stop ")', 'sf.write("voice.wav", np.concatenate(chunks), 16000)'],
+    term: '<span class="p">&gt;&gt;&gt;</span> len(np.concatenate(chunks))\n48000',
+    unit: 'length of voice.wav', opts: ['0.3 s', '3 s', '30 s', '48 s'], answer: 1,
+    why: 'samplerate=16000 means 16000 samples every second. 48000 samples ÷ 16000 samples per second = 3 seconds. 0.3 s comes from dividing the other way round.' },
+  { ask: 'We speak for exactly 4 seconds. A teammate changed the last value of <code>sf.write</code>. <b>How long does <code>voice.wav</code> play?</b>',
+    code: ['with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '    console.input("[bold red]● Recording[/] Press Enter to stop ")', 'sf.write("voice.wav", np.concatenate(chunks), 32000)'],
+    unit: 'playing time', opts: ['0.5 s', '1 s', '2 s', '4 s', '8 s'], answer: 2,
+    why: '4 seconds at 16000 samples per second gives 64000 samples. The file says 32000 samples per second, so the player plays them in 64000 ÷ 32000 = 2 seconds, twice as fast. The last value of sf.write must match samplerate.' },
+  { ask: 'We record for exactly 3 seconds. <b>What is the shape of <code>np.concatenate(chunks)</code>?</b>',
+    code: ['def save_chunk(indata, frames, time, status):', '    chunks.append(indata.copy())', '', 'with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '    console.input("[bold red]● Recording[/] Press Enter to stop ")'],
+    term: '<span class="p">&gt;&gt;&gt;</span> chunks[0][:3]\narray([[ 0.05493164],\n       [-0.0390625 ],\n       [-0.00915527]], dtype=float32)',
+    unit: 'shape', opts: ['(48000, 1)', '(16000, 1)', '(16000, 3)', '(3, 16000)'], answer: 0,
+    why: 'Each block has one row per sample and one column per channel, like [[0.0549], [-0.0391], …]. np.concatenate joins the blocks one after another, so we get 3 × 16000 = 48000 rows. channels=1 gives 1 column: (48000, 1).' },
+  { ask: 'PyAudio records 1 second of 16-bit PCM, one channel, at 16000 samples per second. <b>How many raw bytes does it give?</b>',
+    term: '<span class="p">&gt;&gt;&gt;</span> data[:6]\nb\'\\x08\\x07\\x00\\xfb\\xd4\\xfe\'\n<span class="d"># 08 07 → 1800    00 fb → -1280    d4 fe → -300</span>',
+    unit: 'raw bytes', opts: ['2', '8000', '16000', '32000'], answer: 3,
+    why: 'In 16-bit PCM, every 2 bytes hold one sample. 1 second has 16000 samples, so 16000 × 2 = 32000 bytes. 16000 is the number of samples, not bytes.' },
+  ]},
+
+/* ---------------- LEVEL 4 · TYPE THE FIX ----------------
+   outcome: fix_package_and_import_errors · APPLY · MEDIUM */
+{ id: 'A4', name: 'Patch Bay', icon: '⌨️', type: 'typefix', skill: 'Fix missing-package and import errors from the error message',
+  outcome: 'fix_package_and_import_errors', bloom: 'APPLY', tough: 'MEDIUM',
+  learned: 'The last line of an error names the fix. ModuleNotFoundError means install the package with pip. NameError on a short name like np means the import line is missing.',
+  variants: [
+  { ask: 'A classmate runs our CLI on a new laptop and it stops at once. <b>Type the command that fixes it.</b>',
+    term: '<span class="p">PS C:\\voice-agent&gt;</span> python my_claude_code.py\nTraceback (most recent call last):\n  File "my_claude_code.py", line 17, in &lt;module&gt;\n    import sounddevice as sd\n<span class="r">ModuleNotFoundError: No module named \'sounddevice\'</span>',
+    accept: ['pip install sounddevice', 'pip install -U sounddevice', 'python -m pip install sounddevice', 'pip install sounddevice numpy soundfile', 'pip install numpy soundfile sounddevice'],
+    hints: [['install\\s+sd\\b', 'sd is only the short name we give it in import. pip needs the package name.'], ['^\\s*import', 'The import line is already there. Python cannot find the package, so install it.']],
+    placeholder: 'the command to run',
+    why: 'ModuleNotFoundError means the package is not installed in this Python. pip install sounddevice installs it, and import sounddevice as sd then works. sd is only the short name we use in our code.' },
+  { ask: 'Recording works, but the run stops when it reaches the save step. <b>Type the command that fixes it.</b>',
+    term: '<span class="p">PS C:\\voice-agent&gt;</span> python my_claude_code.py\nTraceback (most recent call last):\n  File "my_claude_code.py", line 18, in &lt;module&gt;\n    import soundfile as sf\n<span class="r">ModuleNotFoundError: No module named \'soundfile\'</span>',
+    accept: ['pip install soundfile', 'pip install -U soundfile', 'python -m pip install soundfile', 'pip install numpy soundfile', 'pip install soundfile numpy'],
+    hints: [['install\\s+sf\\b', 'sf is only the short name from the import line. pip needs the package name.'], ['sounddevice', 'sounddevice is installed already. Read which module is missing.']],
+    placeholder: 'the command to run',
+    why: 'The error names the missing module, soundfile. pip install soundfile installs it. soundfile is a separate package from sounddevice: one records, the other saves files.' },
+  { ask: 'We press Enter to stop the recording, and the run fails. <b>Type the missing line.</b>',
+    code: ['import os', 'import sounddevice as sd', 'import soundfile as sf', '...', 'sf.write("voice.wav", np.concatenate(chunks), 16000)'],
+    term: '<span class="r">● Recording</span> Press Enter to stop\nTraceback (most recent call last):\n  File "my_claude_code.py", line 211, in record_voice\n    sf.write("voice.wav", np.concatenate(chunks), 16000)\n<span class="r">NameError: name \'np\' is not defined</span>',
+    where: '⌨️ Type the missing line', prompt: '1 ▸', placeholder: 'the line to add at the top',
+    accept: ['import numpy as np'],
+    hints: [['pip', 'This is a NameError, not ModuleNotFoundError. Python never tried to import numpy, so add the import line.'], ['^\\s*import\\s+np', 'np is the short name. Import the package numpy and give it that name with as.'], ['import\\s+numpy\\s*$', 'Our code says np, not numpy. Give the package that short name with as.']],
+    why: 'NameError means our code uses the name np, but no line created it. import numpy as np imports numpy and names it np. Installing would not help, because Python never tried to import it.' },
+  { ask: 'The recording finished, but saving fails. <b>Type the fixed line.</b>',
+    code: ['with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '    console.input("[bold red]● Recording[/] Press Enter to stop ")', 'sd.write("voice.wav", np.concatenate(chunks), 16000)'],
+    term: 'Traceback (most recent call last):\n  File "my_claude_code.py", line 211, in record_voice\n    sd.write("voice.wav", np.concatenate(chunks), 16000)\n<span class="r">AttributeError: module \'sounddevice\' has no attribute \'write\'</span>',
+    where: '⌨️ Type the fixed line 3', prompt: '3 ▸', placeholder: 'the fixed line',
+    accept: ['sf.write("voice.wav", np.concatenate(chunks), 16000)', 'sf.write("voice.wav",np.concatenate(chunks),16000)'],
+    hints: [['pip', 'sounddevice is installed, it just does not save files. Change which library the line calls.'], ['^sd\\.', 'Still sd. Which library saves files?']],
+    why: 'sounddevice records and plays, but it does not save files, so it has no write. soundfile does, so the line must call sf.write. The values stay the same.' },
+  ]},
+
+/* ---------------- LEVEL 5 · FILL THE CODE ---------------- */
+{ id: 'A5', name: 'Tape Splice', icon: '✂️', type: 'fill', skill: 'Write record_voice() with sounddevice, numpy and soundfile',
+  outcome: 'write_record_voice_function', bloom: 'APPLY', tough: 'MEDIUM',
+  learned: 'callback=save_chunk hands the function to sounddevice to call later, and indata.copy() keeps each block safe until we join them.',
+  variants: [
+  { ask: '<b>Complete <code>record_voice()</code>.</b> It must keep every block and save them as one file.',
+    code: ['def record_voice():', '    chunks = []', '', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata.⟦0⟧)', '',
+      '    with sd.InputStream(samplerate=16000, channels=1, callback=⟦1⟧):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write("voice.wav", ⟦2⟧, 16000)', '    return "voice.wav"'],
+    answers: ['copy()', 'save_chunk', 'np.concatenate(chunks)'], extras: ['save_chunk()', 'chunks'],
+    why: 'indata.copy() keeps a copy of each block. callback=save_chunk gives sounddevice the function itself, and it calls it for every block. save_chunk() would call it once, right now. np.concatenate(chunks) joins the list of blocks into one recording for sf.write.' },
+  { ask: 'Speech needs 16000 samples per second, and one voice needs one sound track. <b>Fill the blanks</b> so <code>voice.wav</code> plays at the right speed.',
+    code: ['def record_voice():', '    chunks = []', '', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata.copy())', '',
+      '    with sd.InputStream(samplerate=⟦0⟧, channels=⟦1⟧, callback=save_chunk):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write(⟦2⟧, np.concatenate(chunks), 16000)', '    return "voice.wav"'],
+    answers: ['16000', '1', '"voice.wav"'], extras: ['8000', '2', 'chunks'],
+    why: 'samplerate must match the 16000 in sf.write, or the file plays too fast or too slow. channels=1 is one sound track, enough for one voice. The first value of sf.write is the file name, "voice.wav".' },
+  { ask: 'Each blank needs the library whose job fits that line. <b>Fill the blanks.</b>',
+    code: ['import numpy as np', 'import sounddevice as sd', 'import soundfile as sf', '', 'def record_voice():', '    chunks = []', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata.copy())',
+      '    with ⟦0⟧(samplerate=16000, channels=1, callback=save_chunk):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    ⟦1⟧("voice.wav", ⟦2⟧(chunks), 16000)', '    return "voice.wav"'],
+    answers: ['sd.InputStream', 'sf.write', 'np.concatenate'], extras: ['sf.InputStream', 'sd.write'],
+    why: 'sounddevice (sd) opens the microphone with InputStream. numpy (np) joins the blocks with concatenate. soundfile (sf) saves them with write. sounddevice does not save files, and soundfile does not record.' },
+  { ask: 'The recording must wait for Enter and hand the file name to the next step. <b>Fill the blanks.</b>',
+    code: ['def record_voice():', '    chunks = ⟦0⟧', '', '    def save_chunk(indata, frames, time, status):', '        chunks.⟦1⟧(indata.copy())', '',
+      '    with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '        ⟦2⟧("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write("voice.wav", np.concatenate(chunks), 16000)', '    return ⟦3⟧'],
+    answers: ['[]', 'append', 'console.input', '"voice.wav"'], extras: ['{}', 'console.print', 'chunks'],
+    why: 'chunks starts as an empty list, and append adds each block. console.input() waits until we press Enter, so the stream records until then. console.print() would not wait, and the recording would stop at once. We return "voice.wav" for speech-to-text.' },
+  ]},
+
+/* ---------------- LEVEL 6 · BUG HUNT ---------------- */
+{ id: 'A6', name: 'Feedback Hunt', icon: '🔊', type: 'bug', skill: 'Debug a recording function from its symptom',
+  outcome: 'debug_recording_from_symptom', bloom: 'ANALYZE', tough: 'HARD',
+  learned: 'Start from the symptom and trace back. The line that crashes is not always the line that is wrong.',
+  variants: [
+  { ask: 'A teammate changed one line of <code>record_voice()</code>. Now <code>voice.wav</code> sounds wrong. <b>Tap the line that causes it.</b>',
+    code: ['def record_voice():', '    chunks = []', '', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata)', '',
+      '    with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write("voice.wav", np.concatenate(chunks), 16000)', '    return "voice.wav"'],
+    bug: 4, report: '<span class="p">$</span> python my_claude_code.py\n<span class="r">● Recording</span> Press Enter to stop\nvoice.wav\n\n<span class="y">▶ voice.wav sounds broken. Short pieces repeat, and our words are lost.</span>',
+    why: 'Line 5 saves indata itself, not a copy. indata is only valid inside the callback, and sounddevice reuses that memory for later blocks, so the saved blocks change. indata.copy() keeps each block as it was.' },
+  { ask: 'We type <code>/voice</code> and the program stops at once. <b>Tap the line that causes the error.</b>',
+    code: ['def record_voice():', '    chunks = []', '', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata.copy())', '',
+      '    with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk()):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write("voice.wav", np.concatenate(chunks), 16000)', '    return "voice.wav"'],
+    bug: 6, report: '<span class="p">$</span> python my_claude_code.py\n> /voice\n<span class="r">TypeError: record_voice.&lt;locals&gt;.save_chunk() missing 4 required positional arguments: \'indata\', \'frames\', \'time\', and \'status\'</span>',
+    why: 'callback=save_chunk() calls the function right away, with no values. We must give sounddevice the function itself, callback=save_chunk, and sounddevice calls it for every block.' },
+  { ask: 'The recording works, but our voice plays back almost 3 times too fast. <b>Tap the line that causes it.</b>',
+    code: ['def record_voice():', '    chunks = []', '', '    def save_chunk(indata, frames, time, status):', '        chunks.append(indata.copy())', '',
+      '    with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write("voice.wav", np.concatenate(chunks), 44100)', '    return "voice.wav"'],
+    bug: 8, report: '<span class="p">$</span> python my_claude_code.py\n<span class="r">● Recording</span> Press Enter to stop\nvoice.wav\n\n<span class="y">▶ voice.wav plays our voice fast and high, like a cartoon.</span>',
+    why: 'We record 16000 samples per second, but sf.write says 44100. The player plays 44100 samples every second, so the voice is about 2.8 times too fast. The last value of sf.write must match samplerate, 16000.' },
+  { ask: 'We speak, press Enter, and the program stops with an error. <b>Tap the line that causes it.</b>',
+    code: ['def record_voice():', '', '    def save_chunk(indata, frames, time, status):', '        chunks = []', '        chunks.append(indata.copy())', '',
+      '    with sd.InputStream(samplerate=16000, channels=1, callback=save_chunk):', '        console.input("[bold red]● Recording[/] Press Enter to stop ")', '    sf.write("voice.wav", np.concatenate(chunks), 16000)', '    return "voice.wav"'],
+    bug: 3, report: '<span class="p">$</span> python my_claude_code.py\n<span class="r">● Recording</span> Press Enter to stop\n<span class="r">NameError: name \'chunks\' is not defined</span>',
+    note: 'The error appears at <code>sf.write</code>, but the cause is somewhere else.',
+    why: 'chunks = [] is inside save_chunk, so every block makes a new list that disappears after the call. record_voice() has no chunks of its own, so sf.write fails. chunks = [] belongs at the top of record_voice(), so all blocks go into one list.' },
+  ]},
+  ]
+};
+</script>
+<script>/* Voice Agent classroom quiz engine.
+   QUIZ (set by quiz-a.js / quiz-b.js) = {id, theme, title, sub, kicker, ranks, levels:[{id,name,icon,type,goal,skill,variants:[...]}]}
+   Each student gets ONE variant per level: hash(roll no + level id) picks it, so a reload keeps the same set
+   and the student next to them most likely gets a different one. */
+(() => {
+const Q = window.QUIZ;
+const $ = (s, r = document) => r.querySelector(s);
+const h = (tag, cls, html) => { const e = document.createElement(tag); if (cls) e.className = cls; if (html != null) e.innerHTML = html; return e; };
+const esc = s => String(s).replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;');
+
+/* ---------- seeded randomness ---------- */
+function hash(str) { let h1 = 0x811c9dc5; for (const c of str) { h1 ^= c.charCodeAt(0); h1 = Math.imul(h1, 16777619); } h1 ^= h1 >>> 16; h1 = Math.imul(h1, 0x85ebca6b); h1 ^= h1 >>> 13; h1 = Math.imul(h1, 0xc2b2ae35); h1 ^= h1 >>> 16; return h1 >>> 0; }
+function rng(seed) { let a = seed >>> 0; return () => { a = (a + 0x6D2B79F5) >>> 0; let t = a; t = Math.imul(t ^ t >>> 15, t | 1); t ^= t + Math.imul(t ^ t >>> 7, t | 61); return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+function shuffle(arr, r) { const a = arr.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(r() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; }
+function shuffleNotSame(arr, r) { if (arr.length < 2) return arr.slice(); let a; do { a = shuffle(arr, r); } while (a.every((x, i) => x === arr[i])); return a; }
+
+/* ---------- python highlighter for code panels ---------- */
+const KW = /\b(def|return|with|as|import|from|if|while|for|in|break|True|False|None|not|and|or|print)\b/g;
+function hl(line) {
+  const parts = [], keep = m => { parts.push(m); return `\u0001${String.fromCharCode(97 + parts.length - 1)}\u0001`; };
+  let rest = esc(line);
+  rest = rest.replace(/(f?"[^"]*"|'[^']*')/g, m => keep(`<span class="st">${m}</span>`));
+  rest = rest.replace(/(#.*)$/, m => keep(`<span class="cm">${m}</span>`));
+  rest = rest.replace(KW, '<span class="kw">$1</span>').replace(/\b(\d+)\b/g, '<span class="nu">$1</span>')
+    .replace(/\b([a-z_][a-zA-Z_0-9]*)(?=\()/g, '<span class="fn">$1</span>');
+  return rest.replace(/\u0001([a-z])\u0001/g, (_, c) => parts[c.charCodeAt(0) - 97]);
+}
+const codeBlock = (lines, cls = '', mark = []) => `<div class="code ${cls}">${lines.map((l, i) => `<div class="ln${mark.includes(i) ? ' mark' : ''}" data-i="${i}"><span>${hl(l)}</span></div>`).join('')}</div>`;
+
+/* ---------- sound (synthesised, no files) ---------- */
+let AC = null, muted = false;
+function tone(f, d = .12, type = 'sine', v = .12, when = 0) {
+  if (muted) return; try {
+    AC = AC || new (window.AudioContext || window.webkitAudioContext)();
+    const t = AC.currentTime + when, o = AC.createOscillator(), g = AC.createGain();
+    o.type = type; o.frequency.setValueAtTime(f, t); g.gain.setValueAtTime(v, t); g.gain.exponentialRampToValueAtTime(.0001, t + d);
+    o.connect(g).connect(AC.destination); o.start(t); o.stop(t + d + .02);
+  } catch (e) { }
+}
+const sfx = {
+  tap: () => tone(660, .05, 'triangle', .07),
+  drop: () => { tone(420, .06, 'triangle', .09); tone(840, .05, 'sine', .05, .04); },
+  bad: () => { tone(330, .12, 'triangle', .08); tone(262, .16, 'triangle', .07, .1); },
+  good: () => [523, 659, 784, 1047].forEach((f, i) => tone(f, .16, 'triangle', .11, i * .07)),
+  level: () => [392, 523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, .2, 'square', .05, i * .08)),
+  spark: () => tone(1400 + Math.random() * 600, .04, 'square', .04),
+};
+
+/* ---------- confetti ---------- */
+const fx = h('canvas'); fx.id = 'fx'; document.body.appendChild(fx);
+const ctx = fx.getContext('2d'); let bits = [];
+function size() { fx.width = innerWidth * devicePixelRatio; fx.height = innerHeight * devicePixelRatio; ctx.setTransform(devicePixelRatio, 0, 0, devicePixelRatio, 0, 0); }
+size(); addEventListener('resize', size);
+function burst(x = innerWidth / 2, y = innerHeight / 2, n = 90) {
+  const cols = [getComputedStyle(document.body).getPropertyValue('--acc'), getComputedStyle(document.body).getPropertyValue('--acc2'), '#FFC93C', '#3DDC97', '#fff'];
+  for (let i = 0; i < n; i++) { const a = Math.random() * Math.PI * 2, s = 4 + Math.random() * 9; bits.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 5, r: Math.random() * 6.28, vr: (Math.random() - .5) * .3, c: cols[i % cols.length], w: 6 + Math.random() * 6, life: 110 }); }
+  if (bits.length === n) requestAnimationFrame(tick);
+}
+function tick() {
+  ctx.clearRect(0, 0, innerWidth, innerHeight);
+  bits = bits.filter(b => b.life-- > 0);
+  for (const b of bits) { b.vy += .28; b.vx *= .99; b.x += b.vx; b.y += b.vy; b.r += b.vr; ctx.save(); ctx.translate(b.x, b.y); ctx.rotate(b.r); ctx.globalAlpha = Math.min(1, b.life / 30); ctx.fillStyle = b.c; ctx.fillRect(-b.w / 2, -b.w / 4, b.w, b.w / 2); ctx.restore(); }
+  if (bits.length) requestAnimationFrame(tick); else ctx.clearRect(0, 0, innerWidth, innerHeight);
+}
+function gain(text, el) { const r = el.getBoundingClientRect(); const g = h('div', 'gain', text); g.style.left = (r.left + r.width / 2 - 30) + 'px'; g.style.top = r.top + 'px'; document.body.appendChild(g); setTimeout(() => g.remove(), 1200); }
+
+/* ---------- state ---------- */
+const S = { name: '', roll: '', practice: false, i: 0, score: 0, streak: 0, t0: 0, lt0: 0, res: [], timer: null };
+const KEY = `voice-quiz:${Q.id}`;
+const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
+const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
+const variantOf = lv => hash(`${S.roll.trim().toLowerCase()}|${Q.id}|${lv.id}`) % lv.variants.length;
+
+/* ---------- shell ---------- */
+document.body.classList.add(`theme-${Q.theme}`);
+const wall = h('div', 'wall'); if (Q.wall === 'studio') { wall.className = 'wall studio';
+  wall.innerHTML = `<div class="sun"></div><div class="cloud c1"></div><div class="cloud c2"></div><div class="cloud c3"></div>
+    <div class="city back">${Array.from({ length: 18 }, (_, i) => `<i style="height:${30 + ((i * 37) % 55)}%;--w:${4 + (i % 3)}%"></i>`).join('')}</div>
+    <div class="city front">${Array.from({ length: 14 }, (_, i) => `<i style="height:${18 + ((i * 53) % 40)}%;--w:${6 + (i % 4)}%"><b></b></i>`).join('')}</div>
+    <div class="tower"><span>📡</span></div>
+    ${['🎙️', '🎧', '🔊', '💬', '📻', '🎵', '⚡', '🎚️'].map((e, i) => `<em style="left:${8 + i * 11.5}%;animation-delay:${-i * 2.3}s;animation-duration:${16 + (i % 3) * 5}s">${e}</em>`).join('')}`; }
+else if (Q.wall === 'tapes') { wall.className = 'wall tapes'; for (let i = 0; i < 9; i++) { const t = h('div', 'tape', '<b></b><i></i><i></i>'); t.style.left = `${(i * 11.5 + Math.random() * 4) % 100}%`; t.style.animationDelay = `${-Math.random() * 30}s`; t.style.animationDuration = `${24 + Math.random() * 14}s`; t.style.setProperty('--r', `${Math.random() * 40 - 20}deg`); wall.appendChild(t); } } else for (let i = 0; i < 48; i++) { const b = h('i'); b.style.animationDelay = `${-Math.random() * 1.6}s`; b.style.animationDuration = `${1 + Math.random() * 1.4}s`; wall.appendChild(b); } document.body.appendChild(wall);
+const ARENA = Q.layout === 'arena';
+const app = h('div'); app.id = 'app'; if (ARENA) app.className = 'arena'; document.body.appendChild(app);
+const ROBOT = `<svg viewBox="0 0 160 175" class="robot" aria-hidden="true">
+  <ellipse cx="80" cy="168" rx="40" ry="6" fill="rgba(0,0,0,.2)"/>
+  <rect x="62" y="132" width="36" height="12" rx="5" fill="#1E1A4D"/><rect x="52" y="146" width="56" height="14" rx="7" fill="var(--hl)" stroke="#1E1A4D" stroke-width="4"/>
+  <path d="M42 92 q0 40 38 40 q38 0 38 -40" stroke="#1E1A4D" stroke-width="6" fill="none" stroke-linecap="round"/>
+  <path class="arm" d="M44 104 q-26 -2 -30 -30" stroke="#1E1A4D" stroke-width="6" fill="none" stroke-linecap="round"/><circle class="arm" cx="14" cy="72" r="9" fill="#fff" stroke="#1E1A4D" stroke-width="4"/>
+  <rect x="44" y="14" width="72" height="112" rx="36" fill="var(--acc)" stroke="#1E1A4D" stroke-width="5"/>
+  <path d="M46 54 h68 M46 70 h68 M46 38 h68" stroke="#1E1A4D" stroke-opacity=".25" stroke-width="3"/>
+  <rect x="44" y="14" width="72" height="62" rx="36" fill="#fff" fill-opacity=".18"/>
+  <ellipse cx="80" cy="88" rx="26" ry="22" fill="#FFF7EC" stroke="#1E1A4D" stroke-width="4"/>
+  <circle class="eye" cx="70" cy="84" r="5" fill="#1E1A4D"/><circle class="eye" cx="90" cy="84" r="5" fill="#1E1A4D"/>
+  <circle cx="72" cy="82" r="1.6" fill="#fff"/><circle cx="92" cy="82" r="1.6" fill="#fff"/>
+  <path d="M72 96 q8 8 16 0" stroke="#1E1A4D" stroke-width="4" fill="none" stroke-linecap="round"/>
+  <circle cx="62" cy="96" r="4" fill="#FF8FB1" fill-opacity=".8"/><circle cx="98" cy="96" r="4" fill="#FF8FB1" fill-opacity=".8"/>
+  <g class="waves" stroke="var(--hl)" stroke-width="5" fill="none" stroke-linecap="round"><path d="M128 40 q10 12 0 24"/><path d="M140 32 q16 20 0 40"/></g>
+</svg>`;
+app.innerHTML = !ARENA ? `<header class="hud">
+  <div class="brand"><span class="rec">${Q.kicker}</span>${Q.title}</div>
+  <div class="dots" id="dots">${Q.levels.map(() => '<i></i>').join('')}</div>
+  <div class="pill" title="Time">⏱ <b id="time">0:00</b></div>
+  <div class="pill" title="Score">✨ <b id="score">0</b></div>
+  <div class="pill" id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b></div>
+  <button class="iconbtn" id="mute" title="Sound on/off" aria-label="Sound on or off">🔊</button>
+</header><main id="view"></main>` : `<aside class="rail">
+    <div class="org"><span class="orgstar">★</span><div><b>NxtWave</b><small>Learn &amp; Play</small></div></div>
+    <div class="railh">🗺️ Mission Map</div>
+    <ol class="mlist" id="dots">${Q.levels.map((l, i) => `<li><span class="mi">${l.icon}</span><span class="mn">${l.name}</span><span class="ms"></span></li>`).join('')}</ol>
+    <div class="xpcard"><small>📊 Your Progress</small><div class="xprow"><span class="xpstar">⭐</span><div><b><span id="score">0</span> XP</b><small id="xplvl">Mission 1 of ${Q.levels.length}</small></div></div><div class="xpbar"><i id="xpbar"></i></div></div>
+  </aside>
+  <div class="stage">
+    <header class="top">
+      <div class="gamelogo"><span>${Q.logo[0]}</span><span>${Q.logo[1]}</span><i>⚡</i></div>
+      <div class="motto">${Q.motto}</div>
+      <div class="hudcap"><div id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b>x<small>Combo</small></div><div title="Time">⏱ <b id="time">0:00</b></div></div>
+      <button class="iconbtn" id="mute" title="Sound on/off" aria-label="Sound on or off">🔊</button>
+      <div class="avatar" id="avatar">?</div>
+    </header>
+    <main id="view"></main>
+  </div>`;
+const view = $('#view');
+$('#mute').onclick = () => { muted = !muted; $('#mute').textContent = muted ? '🔇' : '🔊'; };
+function say(t) { const e = $('#say'); if (!e) return; e.textContent = t; e.classList.remove('pop'); void e.offsetWidth; e.classList.add('pop'); }
+function hud() {
+  $('#score').textContent = S.score; $('#streak').textContent = S.streak;
+  $('#streakP').classList.toggle('hot', S.streak >= 2);
+  [...$('#dots').children].forEach((d, i) => { d.className = S.res[i] ? (S.res[i].first ? 'ok' : 're') : i === S.i ? 'on' : ''; const ms = d.querySelector('.ms'); if (ms) ms.textContent = S.res[i] ? (S.res[i].first ? '✓' : '↻') : i === S.i ? '▶' : '🔒'; });
+  if (!ARENA) return;
+  const done = S.res.filter(Boolean).length;
+  $('#xpbar').style.width = `${(done / Q.levels.length) * 100}%`;
+  $('#xplvl').textContent = done >= Q.levels.length ? 'All missions done' : `Mission ${Math.min(S.i + 1, Q.levels.length)} of ${Q.levels.length}`;
+  $('#avatar').textContent = (S.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
+}
+function startClock() { clearInterval(S.timer); S.timer = setInterval(() => { $('#time').textContent = fmt((Date.now() - S.t0) / 1000); }, 250); }
+
+const pick = a => a[Math.floor(Math.random() * a.length)];
+
+/* background music — a light, upbeat arpeggio loop (synthesised, no files); the 🔊 button mutes it */
+const music = { on: false, timer: null, step: 0,
+  start() { if (this.on) return; this.on = true; const bpm = 116, q = 60 / bpm / 2;
+    const chords = [[60, 64, 67, 72], [57, 60, 64, 69], [53, 57, 60, 65], [55, 59, 62, 67]];
+    const f = m => 440 * Math.pow(2, (m - 69) / 12);
+    this.timer = setInterval(() => { if (muted) return; const c = chords[Math.floor(this.step / 8) % 4], i = this.step % 8;
+      tone(f(c[[0, 1, 2, 3, 2, 1, 2, 3][i]] + 12), q * .9, 'triangle', .022);
+      if (i % 4 === 0) tone(f(c[0] - 12), q * 3.6, 'sine', .03);
+      if (i % 2 === 1) tone(5200 + Math.random() * 600, .02, 'square', .004);
+      this.step++; }, q * 1000); } };
+
+/* ---------- accounts: same as the escape room (shared/tracker.js → Supabase) ----------
+   Create account = NIAT number, full name, email, password, confirm · Log in = NIAT number + password.
+   The login is remembered on the device. ?practice=1 (or no database) = practice mode, nothing saved. */
+const DB = window.TRACK && TRACK.on && TRACK.ready && !/[?&]practice=1/.test(location.search) ? TRACK : null;
+const ROOM = Q.room || `classroom-${Q.id}`;
+const plain = h_ => String(h_).replace(/<[^>]+>/g, '').replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim();
+const eyeBtn = '<button type="button" class="eyebtn" aria-label="Show password">👁</button>';
+const pwField = (name, label, ph, cls = '') => `<label class="${cls}">${label}<span class="pw"><input name="${name}" type="password" maxlength="72" placeholder="${ph}">${eyeBtn}</span></label>`;
+document.addEventListener('click', e => {
+  const b = e.target.closest('.eyebtn'); if (!b) return;
+  const i = b.previousElementSibling, show = i.type === 'password';
+  i.type = show ? 'text' : 'password'; b.classList.toggle('on', show); b.setAttribute('aria-label', show ? 'Hide password' : 'Show password'); i.focus();
+});
+function shake(el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
+
+/* ---------- intro ---------- */
+function intro() {
+  view.innerHTML = `<div class="screen"><div class="intro">
+    <section class="card hero">
+      <div class="kicker">${Q.sub}</div>
+      <h1>${Q.heading}</h1>
+      <p>${Q.tagline}</p>
+      <div class="stations">${Q.levels.map(l => `<span>${l.icon} ${l.name}</span>`).join('')}</div>
+      <div class="how">
+        <div style="--i:0"><b>👀</b>Your set is yours. Your neighbour got different questions, so copying won’t work.</div>
+        <div style="--i:1"><b>⚡</b>First try = max points + speed bonus. Streaks stack into combos.</div>
+        <div style="--i:2"><b>🔁</b>Missed it? Fix it and run it back. Every level must be cleared.</div>
+      </div>
+    </section>
+    <section class="card signin" id="sbox"></section></div></div>`;
+  if (!DB) return practiceForm();
+  $('#sbox').innerHTML = '<p class="signsub">Loading…</p>';
+  TRACK.session().then(ses => { if (!ses) return gate(); $('#sbox').innerHTML = '<p class="signsub">Welcome back… loading your attempts</p>'; afterLogin(); })
+    .catch(() => gate());
+}
+
+/* practice mode: name + roll number, nothing is saved */
+function practiceForm() {
+  const p = new URLSearchParams(location.search), me = store.get(`${KEY}:me`) || {};
+  const name = p.get('name') || me.name || '', roll = p.get('roll_no') || p.get('roll') || p.get('user_id') || me.roll || '';
+  const box = $('#sbox');
+  box.innerHTML = `<form id="sf" class="pform"><h2 style="font-size:26px">Sign in to start</h2>
+      <p class="signsub">Practice mode: this run is not saved.</p>
+      <label for="nm">Name</label><input id="nm" required autocomplete="name" value="${esc(name)}" placeholder="Your name">
+      <label for="rl">Roll no / User ID</label><input id="rl" required value="${esc(roll)}" placeholder="Your roll number">
+      <button class="btn" type="submit" id="go">let’s go ▶</button></form>`;
+  $('#sf').onsubmit = e => {
+    e.preventDefault(); sfx.good();
+    S.name = $('#nm').value.trim(); S.roll = $('#rl').value.trim(); S.att = null;
+    store.set(`${KEY}:me`, { name: S.name, roll: S.roll });
+    begin();
+  };
+}
+
+/* welcome → Create account (4 details) or Log in (NIAT number + password) */
+function gate(msg) {
+  const box = $('#sbox');
+  box.innerHTML = `
+    <div class="gstart">
+      <h2 style="font-size:26px">Ready to play?</h2>
+      <p class="signsub">Use the same account as the Escape Room.</p>
+      <button type="button" class="btn gbig" data-t="signup">▶ Create your account</button>
+      <p class="galt">Already have an account? <button type="button" class="linkbtn" data-t="login">Log in</button></p>
+    </div>
+    <form id="signForm" class="gpane" novalidate hidden>
+      <h2 class="gh"></h2>
+      <label class="half">NIAT number<input name="niat" autocomplete="username" spellcheck="false" maxlength="30" placeholder="e.g. NIAT24A1234"></label>
+      <label class="su half">Full name<input name="fullname" autocomplete="name" maxlength="60" placeholder="As on your NIAT ID"></label>
+      <label class="su">Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="For password resets"></label>
+      ${pwField('pw', 'Password', 'At least 8 characters', 'half')}
+      ${pwField('pw2', 'Confirm password', 'Type it again', 'su half')}
+      <div class="signerr" id="signErr" role="alert"></div>
+      <button class="btn" id="signGo" type="submit"></button>
+      <p class="galt gswitch"></p>
+      <p class="gnote li">Forgot your password? Ask your instructor to reset it.</p>
+    </form>`;
+  const f = $('#signForm');
+  let tab = '';
+  const setTab = t => {
+    tab = t; box.dataset.tab = t;
+    $('.gstart', box).hidden = !!t; f.hidden = !t;
+    $('.gh', f).textContent = t === 'signup' ? 'Create your account' : 'Welcome back';
+    $('.gswitch', f).innerHTML = t === 'signup' ? 'Already have an account? <button type="button" class="linkbtn" data-t="login">Log in</button>' : 'New here? <button type="button" class="linkbtn" data-t="signup">Create an account</button>';
+    $('#signGo').textContent = t === 'signup' ? 'Create account →' : 'Log in →';
+    f.pw.autocomplete = t === 'signup' ? 'new-password' : 'current-password';
+    $('#signErr').textContent = '';
+  };
+  box.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; setTab(b.dataset.t); f.niat.focus(); };
+  setTab(msg ? 'login' : '');
+  if (msg) $('#signErr').textContent = msg;
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const niat = f.niat.value.trim(), name = f.fullname.value.trim().replace(/\s+/g, ' '), mail = f.mail.value.trim().toLowerCase(), pw = f.pw.value;
+    const err = m => { $('#signErr').textContent = m; shake(box); };
+    if (!/^[A-Za-z0-9_-]{3,30}$/.test(niat)) return err('Enter your NIAT number (letters and digits only).');
+    if (tab === 'signup' && name.length < 2) return err('Enter your full name.');
+    if (tab === 'signup' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return err('Enter your email. We use it only to help you reset your password.');
+    if (pw.length < 8) return err('Passwords are at least 8 characters.');
+    if (tab === 'signup' && pw !== f.pw2.value) return err('The two passwords don’t match.');
+    const go = $('#signGo'); go.disabled = true; go.textContent = tab === 'signup' ? 'Creating your account…' : 'Logging in…';
+    try { if (tab === 'signup') await TRACK.signUp(niat, name, mail, pw); else await TRACK.signIn(niat, pw); }
+    catch (er) { go.disabled = false; setTab(tab); return err(er.message); }
+    go.textContent = 'Loading your attempts…';
+    afterLogin();
+  };
+}
+
+/* logged in: name, attempts and best score come from the database */
+async function afterLogin() {
+  const box = $('#sbox');
+  try {
+    const a = await TRACK.check(ROOM);
+    S.name = a.name; S.roll = a.user_id; S.att = a;
+    if (a.attempts_left <= 0) return blocked(a);
+    const best = a.escapes ? `<div class="prev">★ Your best: <b>${a.best_score}/${Q.levels.length}</b> first try · ${fmt(a.best_time)}</div>` : '';
+    box.dataset.tab = '';
+    box.innerHTML = `<div class="ready">
+      <div class="kicker">Signed in</div>
+      <h2 style="font-size:28px">Hi ${esc(a.name.split(' ')[0])} 👋</h2>
+      <p class="signsub"><b>${esc(a.name)}</b> · ${esc(a.user_id)}</p>
+      <p class="attline">${a.is_test ? '<span class="testtag">TEST ACCOUNT</span> nothing is saved' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts}`}</p>
+      ${best}
+      <button class="btn gbig" type="button" id="go">let’s go ▶</button>
+      <p class="galt"><button type="button" class="linkbtn" id="pwBtn">Change password</button> · <button type="button" class="linkbtn" id="outBtn">Log out</button></p></div>`;
+    $('#go').onclick = () => { sfx.good(); begin(); };
+    $('#pwBtn').onclick = changePassword;
+    $('#outBtn').onclick = logOut;
+  } catch (er) {
+    if (/no student account/i.test(er.message)) { await TRACK.signOut(); return gate('This login is not a student account. Log in with your NIAT number.'); }
+    box.innerHTML = `<p class="signsub">Can’t reach the server. Check your internet.</p>
+      <div class="introacts"><button class="btn" id="gRetry">Try again</button><button class="btn ghost" id="gOut">Log out</button></div>`;
+    $('#gRetry').onclick = () => { box.innerHTML = '<p class="signsub">Loading your attempts…</p>'; afterLogin(); };
+    $('#gOut').onclick = logOut;
+  }
+}
+function blocked(a) {
+  $('#sbox').innerHTML = `<div class="ready"><div style="font-size:48px">🔒</div><h2>No attempts left</h2>
+    <p class="signsub">${esc(a.name)}, you have used all <b>${a.max_attempts}</b> attempts for this quiz.</p>
+    ${a.escapes ? `<div class="prev">★ Your best: <b>${a.best_score}/${Q.levels.length}</b> first try · ${fmt(a.best_time)}</div>` : ''}
+    <p class="signsub">Ask your instructor if you need more attempts.</p>
+    <p class="galt"><button type="button" class="linkbtn" id="outBtn">Not you? Log out</button></p></div>`;
+  $('#outBtn').onclick = logOut;
+}
+function logOut() { $('#sbox').innerHTML = '<p class="signsub">Logging out…</p>'; TRACK.signOut().finally(() => gate()); }
+
+/* change password: current password, then the new one twice */
+function changePassword() {
+  const ov = h('div', 'acctov', `<form class="card acctbox" novalidate><h2 class="gh">Change password</h2>
+      ${pwField('cur', 'Current password', '')}
+      ${pwField('pw', 'New password', 'At least 8 characters')}
+      ${pwField('pw2', 'Confirm new password', 'Type it again')}
+      <div class="signerr" id="acctErr" role="alert"></div>
+      <div class="introacts"><button type="button" class="btn ghost" id="acctCancel">Cancel</button><button class="btn" id="acctGo" type="submit">Save password</button></div></form>`);
+  document.body.appendChild(ov);
+  const f = $('form', ov); f.cur.focus();
+  $('#acctCancel').onclick = () => ov.remove();
+  f.onsubmit = async e => {
+    e.preventDefault();
+    const err = m => { $('#acctErr').textContent = m; shake(f); };
+    if (f.pw.value.length < 8) return err('The new password needs at least 8 characters.');
+    if (f.pw.value !== f.pw2.value) return err('The new passwords don’t match.');
+    $('#acctGo').disabled = true; $('#acctGo').textContent = 'Saving…';
+    try { await TRACK.changePassword(f.cur.value, f.pw.value); }
+    catch (er) { $('#acctGo').disabled = false; $('#acctGo').textContent = 'Save password'; return err(er.message); }
+    f.innerHTML = '<h2 class="gh">Password changed ✓</h2><p class="signsub">Use the new password next time you log in.</p><div class="introacts"><button type="button" class="btn" id="acctOk">Done</button></div>';
+    $('#acctOk').onclick = () => ov.remove();
+  };
+}
+
+/* start a run: with an account it uses one attempt in the database */
+async function begin() {
+  S.run = null;
+  if (DB) {
+    const go = $('#go'); if (go) { go.disabled = true; go.textContent = 'Starting…'; }
+    try {
+      const j = await TRACK.start(ROOM, Q.levels.length, Q.levels.length);
+      if (j && j.blocked) return blocked(Object.assign({}, S.att, { max_attempts: j.max_attempts }));
+      S.run = j;
+    } catch (er) { if (go) { go.disabled = false; go.textContent = 'let’s go ▶'; } return alert('Can’t start: ' + er.message); }
+  }
+  Object.assign(S, { i: 0, score: 0, streak: 0, res: [], t0: Date.now() });
+  startClock(); music.start(); map();
+}
+const secsNow = () => Math.round((Date.now() - S.t0) / 1000);
+
+/* ---------- route map between levels ---------- */
+function map() {
+  hud();
+  const lv = Q.levels[S.i];
+  view.innerHTML = `<div class="screen"><section class="card map">
+    <div class="kicker">${S.i === 0 ? 'your route 🗺️' : `level ${S.i} cleared ${pick(['✅', '🔥', '⚡', '💥'])}`}</div>
+    <div class="route" style="grid-template-columns:repeat(${Q.levels.length},1fr)">${Q.levels.map((l, i) => `<div class="stop ${S.res[i] ? 'done' : i === S.i ? 'next' : 'lock'}"><div class="orb">${l.icon}</div><b>${l.name}</b><small>Level ${i + 1}</small></div>`).join('')}</div>
+    <h2>${lv.icon} Level ${S.i + 1} · ${lv.name}</h2>
+    <button class="btn" id="enter">ENTER LEVEL ${S.i + 1} ▸</button></section></div>`;
+  $('#enter').onclick = () => { sfx.tap(); level(); };
+  $('#enter').focus();
+}
+
+/* ---------- level ---------- */
+function level() {
+  const lv = Q.levels[S.i], vi = variantOf(lv), v = lv.variants[vi];
+  const r = rng(hash(`${S.roll}|${lv.id}|order`));
+  S.lt0 = Date.now(); S.tries = 0;
+  const codeBtn = v.ref ? '<button class="codebtn" id="codebtn">📜 Our code</button>' : '';
+  const refPanel = v.ref ? `<aside class="refpanel open" id="refp"><div class="rhead"><b>📜 Our code</b><small>my_claude_code.py · highlighted = what this question is about</small><span class="guide" id="guide"><i>👆</i><b>Tap here to close the code and play</b></span><button class="btn" id="refx">Got it ✕</button></div>${codeBlock(v.ref.code, '', v.ref.mark)}</aside>` : '';
+  view.innerHTML = ARENA ? `<div class="screen lv">
+    <section class="card mission">
+      <div class="mtop"><div class="mtab">Mission ${S.i + 1} / ${Q.levels.length}</div>
+        <div class="steps">${Q.levels.map((_, i) => `<i class="${i < S.i ? 'done' : i === S.i ? 'on' : ''}"></i>`).join('')}</div>
+        <div class="tag mchip">${lv.icon} ${lv.name} <span>· Set ${String.fromCharCode(65 + vi)}</span></div></div>
+      <div class="qrow"><div class="qicon">${Q.qicon || '🔊'}</div><div class="ask">${v.ask}</div>${codeBtn}</div>
+      <div class="play" id="play"></div>
+      ${refPanel}
+    </section>
+    <div class="banner" id="banner"><div class="bulb">🎮</div><div class="btxt"><b>How to play</b><span class="hint">${TYPES[lv.type].hint}</span></div><span class="toast" id="toast"></span><button class="btn" id="check">CHECK ▸</button></div>
+  </div>` : `<div class="screen lv classic">
+    <section class="card qcard">
+      <div class="lvhead"><div class="badge">${lv.icon}</div><div>
+        <div class="tag">Level ${S.i + 1} of ${Q.levels.length} · ${lv.name} <span>· Set ${String.fromCharCode(65 + vi)}</span></div>
+        <div class="ask">${v.ask}</div></div>${codeBtn}</div>
+      <div class="play" id="play"></div>
+    </section>
+    ${refPanel}
+    <div class="foot"><span class="hint">${TYPES[lv.type].hint}</span><span class="toast" id="toast"></span><button class="btn" id="check">CHECK ▸</button></div>
+  </div>`;
+  say(pick(['You got this!', 'Lock in 🔒', 'Read it twice 👀', 'Easy W incoming']));
+  if (v.ref) { const rp = $('#refp'); $('#refx').onclick = () => { rp.classList.remove('open'); $('#guide') && $('#guide').remove(); sfx.tap(); }; $('#codebtn').onclick = () => { rp.classList.toggle('open'); sfx.tap(); }; }
+  hud();
+  const play = $('#play'), checkBtn = $('#check');
+  const game = TYPES[lv.type].build(play, v, r, { onChange: ready => { checkBtn.disabled = !ready; }, submit: () => check() });
+  checkBtn.disabled = true;
+  if (game.noCheck) checkBtn.style.display = 'none';
+  checkBtn.onclick = () => check();
+  function check() {
+    const ok = game.check();
+    if (ok === null) return;
+    S.tries++;
+    if (DB) TRACK.answer(lv.id, vi, `Set ${String.fromCharCode(65 + vi)} · ${plain(v.ask)}`.slice(0, 480), !!ok, S.tries === 1, S.tries);
+    if (ok) return win(lv, v, vi);
+    sfx.bad(); S.streak = 0; hud(); say(pick(['Keep going!', 'Almost there!', 'Run it back 🔁']));
+    play.classList.remove('shake'); void play.offsetWidth; play.classList.add('shake');
+    const t = $('#toast'); t.className = 'toast bad show'; t.innerHTML = `<b>${pick(['not it 💀', 'so close fr 😭', 'nope, run it back 🔁', 'plot twist: no 🙃'])}</b> ${game.msg || 'Fix the red ones and check again.'}`;
+    setTimeout(() => t.classList.remove('show'), 2600);
+  }
+}
+
+function win(lv, v, vi) {
+  const secs = (Date.now() - S.lt0) / 1000, first = S.tries === 1;
+  let pts = 20, parts = [];
+  if (first) {
+    S.streak++;
+    const speed = Math.max(0, Math.round(50 - Math.max(0, secs - 25)));
+    const combo = (S.streak - 1) * 25;
+    pts = 100 + speed + combo; parts = [`100 first try`, speed ? `+${speed} speed` : '', combo ? `+${combo} streak` : ''].filter(Boolean);
+  } else { S.streak = 0; parts = [`cleared on try ${S.tries}`]; }
+  S.score += pts;
+  S.res[S.i] = { id: lv.id, name: lv.name, icon: lv.icon, set: String.fromCharCode(65 + vi), first, tries: S.tries, secs, pts, skill: lv.skill };
+  if (DB) TRACK.update(S.i + 1, (Q.levels[S.i + 1] || {}).id || null, secsNow());
+  sfx.good(); hud(); burst(innerWidth / 2, innerHeight / 2.4, first ? 110 : 50);
+  gain(`+${pts}`, $('#score'));
+  const last = S.i === Q.levels.length - 1;
+  const ov = h('div', 'win', `<div class="card box">
+      <div class="big ${first ? '' : 're'}">${first ? (S.streak >= 2 ? `🔥 ${S.streak}x COMBO` : pick(['W 🏆', 'ate that ✨', 'no notes 💯', 'big brain 🧠', 'slay 💅'])) : pick(['fixed it, W 🫡', 'comeback arc 📈', 'locked in now 🔒'])}</div>
+      <div class="pts">+${pts} XP <small>${parts.join(' · ')}</small></div>
+      <div class="why">${v.why}</div></div>`);
+  if (!ARENA) {
+    $('.box', ov).insertAdjacentHTML('beforeend', `${lv.learned ? `<div class="learned"><b>💡 Now you know</b>${lv.learned}</div>` : ''}<button class="btn" id="next">${last ? 'SEE YOUR RESULT 🏆' : 'NEXT LEVEL ▸'}</button>`);
+    ($('.qcard') || $('#play')).appendChild(ov); $('#check').disabled = true; $('#next').focus();
+    $('#next').onclick = () => { sfx.tap(); S.i++; last ? result() : map(); };
+    return;
+  }
+  $('#play').appendChild(ov);
+  $('#banner').className = 'banner won';
+  $('#banner').innerHTML = `<div class="bulb">💡</div><div class="btxt"><b>Now you know!</b><span>${lv.learned || lv.skill}</span></div><div class="mic">🎙️</div>
+    <button class="btn unlock" id="next">${last ? '🏆 See your result' : '🏆 Unlock the next mission →'}</button>`;
+  say(first ? pick(['Nailed it!', 'On fire 🔥', 'Too easy 😎']) : 'Nice comeback!');
+  $('#next').focus();
+  $('#next').onclick = () => { sfx.tap(); S.i++; last ? result() : map(); };
+}
+
+/* ---------- result ---------- */
+function result() {
+  clearInterval(S.timer);
+  const secs = (Date.now() - S.t0) / 1000, firsts = S.res.filter(r => r.first).length;
+  const rank = Q.ranks[Math.max(0, Q.levels.length - firsts)] || Q.ranks[Q.ranks.length - 1];
+  store.set(`${KEY}:result:${S.roll.toLowerCase()}`, { score: S.score, secs, firsts, at: new Date().toISOString(), sets: S.res.map(r => r.set).join('') });
+  hud(); sfx.level(); burst(innerWidth * .3, innerHeight * .4, 140); setTimeout(() => burst(innerWidth * .7, innerHeight * .4, 140), 450);
+  view.innerHTML = `<div class="screen"><div class="result">
+    <section class="card trophy">
+      <div class="disc">${rank.icon}</div>
+      <div class="rank">${firsts} of ${Q.levels.length} on the first try</div>
+      <h2>${rank.name}</h2>
+      <div class="stats"><div><b id="cnt">0</b><small>points</small></div><div><b>${fmt(secs)}</b><small>time</small></div><div><b>${Math.max(0, ...S.res.map((_, i) => streakAt(i)))}</b><small>best streak</small></div></div>
+      <div class="saved" id="saved">${DB ? (S.run && S.run.test ? '<span class="testtag">TEST ACCOUNT</span> not saved' : '⏳ Saving your result…') : 'Practice mode · not saved'}</div>
+      <button class="btn ghost" id="again">↺ Play again</button>
+    </section>
+    <section class="card board">
+      <div class="kicker">You can now</div>
+      ${S.res.map((r, i) => `<div class="row" style="--i:${i}"><span class="ic">${r.icon}</span><div><b>${r.skill}</b><small>${r.name} · Set ${r.set} · ${Math.round(r.secs)}s</small></div><span class="st" style="color:${r.first ? 'var(--good)' : 'var(--gold)'}">${r.first ? '✓ first try' : `↻ ${r.tries} tries`} · +${r.pts}</span></div>`).join('')}
+      <div class="who"><span>Player <b>${esc(S.name)}</b> · ${esc(S.roll)}</span><span>Sets <b>${S.res.map(r => r.set).join('')}</b> · ${new Date().toLocaleString()}</span></div>
+    </section></div></div>`;
+  let n = 0; const step = Math.max(1, Math.ceil(S.score / 40)), cnt = $('#cnt');
+  const iv = setInterval(() => { n = Math.min(S.score, n + step); cnt.textContent = n; if (n % 3 === 0) sfx.spark(); if (n >= S.score) clearInterval(iv); }, 30);
+  $('#again').onclick = () => intro();
+  if (DB && S.run && S.run.run_id) TRACK.finish(Math.round(secs)).then(fin => {
+    const el = $('#saved'); if (!el) return;
+    el.innerHTML = fin ? `✓ Saved · attempt #${fin.attempt_no} · ${fin.attempts_left} left · best ${fin.best_score}/${Q.levels.length} first try` : '⚠️ Couldn’t save. Keep this screen open and tell your instructor.';
+  });
+}
+function streakAt(i) { let s = 0; for (let j = i; j >= 0 && S.res[j].first; j--) s++; return s; }
+
+/* ---------- drag or tap a piece onto a target ----------
+   Pieces: elements with .chip inside root. Targets: [data-drop]. Tap a piece, then tap a target, also works. */
+function dnd(root, place) {
+  let sel = null;
+  const clear = () => { sel && sel.classList.remove('sel'); sel = null; root.querySelectorAll('[data-drop]').forEach(d => d.classList.remove('armed')); };
+  root.addEventListener('pointerdown', e => {
+    const chip = e.target.closest('.chip'); if (!chip || !root.contains(chip) || chip.dataset.lock) return;
+    e.preventDefault();
+    const sx = e.clientX, sy = e.clientY; let ghost = null, over = null;
+    const move = ev => {
+      if (!ghost && Math.hypot(ev.clientX - sx, ev.clientY - sy) > 6) {
+        const r = chip.getBoundingClientRect(); ghost = chip.cloneNode(true); ghost.classList.add('ghost-drag'); ghost.style.width = r.width + 'px';
+        ghost.dx = sx - r.left; ghost.dy = sy - r.top; document.body.appendChild(ghost); chip.style.opacity = .3;
+      }
+      if (ghost) {
+        ghost.style.left = (ev.clientX - ghost.dx) + 'px'; ghost.style.top = (ev.clientY - ghost.dy) + 'px';
+        const t = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('[data-drop]');
+        if (t !== over) { over && over.classList.remove('over'); over = t && root.contains(t) ? t : null; over && over.classList.add('over'); }
+      }
+    };
+    const up = () => {
+      removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+      if (ghost) { ghost.remove(); chip.style.opacity = ''; over && over.classList.remove('over'); if (over) { clear(); place(chip, over); sfx.drop(); } return; }
+      if (sel === chip) return clear();
+      if (chip.closest('[data-drop]') && chip.closest('[data-drop]').dataset.drop !== 'tray' && !sel) { place(chip, root.querySelector('[data-drop="tray"]') || chip.parentElement); sfx.tap(); return; }
+      clear(); sel = chip; chip.classList.add('sel'); sfx.tap();
+      root.querySelectorAll('[data-drop]').forEach(d => d !== chip.parentElement && d.classList.add('armed'));
+    };
+    addEventListener('pointermove', move); addEventListener('pointerup', up);
+  });
+  root.addEventListener('click', e => {
+    const t = e.target.closest('[data-drop]'); if (!t || !sel || e.target.closest('.chip')) return;
+    const c = sel; clear(); place(c, t); sfx.drop();
+  });
+}
+const chip = (html, i, cls = '') => { const c = h('div', `chip ${cls}`, `<span>${html}</span>`); c.style.setProperty('--i', i); c.tabIndex = 0; return c; };
+
+/* ================= QUESTION TYPES ================= */
+const TYPES = {};
+
+/* 1 SEQUENCE — drag cards into a numbered signal chain */
+TYPES.sequence = {
+  hint: 'Drag each card into its number, or tap a card, then tap a slot.',
+  build(play, v, r, api) {
+    play.innerHTML = `<div class="chain">${v.steps.map((_, i) => `<div class="slot" data-drop="${i}"><span class="n">${i + 1}</span></div>`).join('')}</div>
+      <div class="traytitle">Cards</div><div class="tray" data-drop="tray"></div>`;
+    const tray = $('.tray', play);
+    shuffleNotSame(v.steps.map((s, i) => ({ s, i })), r).forEach((o, k) => { const c = chip(o.s, k); c.dataset.k = o.i; tray.appendChild(c); });
+    const upd = () => api.onChange(!tray.querySelector('.chip'));
+    dnd(play, (c, t) => {
+      if (t.dataset.drop !== 'tray') { const old = t.querySelector('.chip'); if (old && old !== c) (c.parentElement.dataset.drop === 'tray' ? tray : c.parentElement).appendChild(old); }
+      t.appendChild(c); c.classList.remove('ok', 'no'); t.classList.remove('ok', 'no'); upd();
+    });
+    return {
+      check() {
+        let all = true;
+        play.querySelectorAll('.slot').forEach(s => { const c = s.querySelector('.chip'), ok = c && +c.dataset.k === +s.dataset.drop; s.classList.toggle('ok', ok); s.classList.toggle('no', !ok); if (!ok) all = false; });
+        if (all) play.querySelectorAll('.slot').forEach((s, i) => setTimeout(() => { s.classList.add('lit'); sfx.spark(); }, i * 90));
+        else setTimeout(() => { play.querySelectorAll('.slot.no').forEach(s => { const c = s.querySelector('.chip'); c && tray.appendChild(c); s.classList.remove('no'); }); upd(); }, 1000);
+        return all;
+      }
+    };
+  }
+};
+
+/* 2 SWIPE — true/false cards, swipe or press */
+TYPES.swipe = {
+  hint: 'Swipe the card right for TRUE, left for FALSE. Arrow keys work too.',
+  build(play, v, r, api) {
+    let queue = shuffle(v.cards.map((c, i) => ({ ...c, i })), r), cur = 0, answers = {};
+    play.innerHTML = `<div class="tally">${v.cards.map(() => '<i></i>').join('')}</div>
+      <div class="swipe"><div class="bin-side f">✗<br>FALSE<small>swipe left</small></div><div class="deck" id="deck"></div><div class="bin-side t">✓<br>TRUE<small>swipe right</small></div></div>
+      <div class="swipebtns"><button class="btn ghost" id="sf">✗ FALSE</button><button class="btn ghost" id="st">✓ TRUE</button></div>`;
+    const deck = $('#deck', play), tally = [...$('.tally', play).children];
+    const self = { noCheck: true };
+    function deal() {
+      deck.innerHTML = '';
+      if (cur >= queue.length) return finish();
+      tally.forEach((t, i) => t.classList.toggle('cur', i === queue[cur].i));
+      if (queue[cur + 1]) deck.appendChild(h('div', 'scard behind', `<small>STATEMENT</small><div>${queue[cur + 1].t}</div>`));
+      const c = h('div', 'scard', `<small>STATEMENT ${cur + 1} OF ${queue.length}</small><div>${queue[cur].t}</div>`); deck.appendChild(c);
+      c.animate([{ transform: 'translateY(30px) scale(.9)', opacity: 0 }, { transform: 'none', opacity: 1 }], { duration: 300, easing: 'cubic-bezier(.2,1.4,.4,1)' });
+      let sx = null;
+      c.onpointerdown = e => { sx = e.clientX; c.setPointerCapture(e.pointerId); c.style.transition = 'none'; };
+      c.onpointermove = e => { if (sx == null) return; const dx = e.clientX - sx; c.style.transform = `translateX(${dx}px) rotate(${dx / 18}deg)`; $('.bin-side.t', play).classList.toggle('hot', dx > 60); $('.bin-side.f', play).classList.toggle('hot', dx < -60); };
+      c.onpointerup = e => { const dx = e.clientX - sx; sx = null; c.style.transition = ''; play.querySelectorAll('.bin-side').forEach(b => b.classList.remove('hot')); if (Math.abs(dx) > 90) answer(dx > 0); else c.style.transform = ''; };
+    }
+    function answer(val) {
+      const c = deck.lastChild; if (!c || cur >= queue.length) return;
+      c.style.transform = `translateX(${val ? 140 : -140}%) rotate(${val ? 25 : -25}deg)`; c.style.opacity = 0;
+      answers[queue[cur].i] = val; sfx.drop(); cur++; setTimeout(deal, 260);
+    }
+    function finish() {
+      const wrong = v.cards.map((c, i) => i).filter(i => answers[i] !== v.cards[i].a);
+      tally.forEach((t, i) => { t.classList.remove('cur'); t.classList.toggle('ok', !wrong.includes(i)); t.classList.toggle('no', wrong.includes(i)); });
+      self.msg = `${wrong.length} card${wrong.length > 1 ? 's' : ''} wrong. They come back, try again.`;
+      api.submit();
+      if (wrong.length) setTimeout(() => { queue = shuffle(wrong.map(i => ({ ...v.cards[i], i })), r); cur = 0; deal(); }, 1300);
+    }
+    $('#st', play).onclick = () => answer(true); $('#sf', play).onclick = () => answer(false);
+    const key = e => { if (!document.body.contains(deck)) return removeEventListener('keydown', key); if (e.key === 'ArrowRight') answer(true); if (e.key === 'ArrowLeft') answer(false); };
+    addEventListener('keydown', key);
+    deal();
+    self.check = () => v.cards.every((c, i) => answers[i] === c.a);
+    return self;
+  }
+};
+
+/* 3 FILL — drag code pieces into the blanks */
+TYPES.fill = {
+  hint: 'Drag a piece into each blank, or tap a piece, then a blank. Some pieces are extra.',
+  build(play, v, r, api) {
+    const lines = v.code.map(l => l.split(/⟦(\d+)⟧/).map((seg, k) => k % 2 ? `<span class="blank" data-drop="${seg}" data-n="${seg}"></span>` : hl(seg)).join(''));
+    play.innerHTML = `<div class="fill"><div class="code">${lines.map((l, i) => `<div class="ln${/⟦/.test(v.code[i]) ? ' mark' : ''}"><span>${l}</span></div>`).join('')}</div>
+      <div><div class="traytitle">Pieces</div><div class="tray" data-drop="tray"></div></div></div>`;
+    const tray = $('.tray', play);
+    shuffle([...v.answers, ...v.extras], r).forEach((t, k) => { const c = chip(esc(t), k, 'code'); c.dataset.v = t; tray.appendChild(c); });
+    const n = v.answers.length, upd = () => api.onChange(play.querySelectorAll('.blank .chip').length === n);
+    dnd(play, (c, t) => {
+      if (t.dataset.drop !== 'tray') { const old = t.querySelector('.chip'); if (old && old !== c) tray.appendChild(old); }
+      t.appendChild(c); t.classList.remove('ok', 'no'); upd();
+    });
+    return {
+      check() {
+        let all = true;
+        play.querySelectorAll('.blank').forEach(b => { const c = b.querySelector('.chip'), ok = c && c.dataset.v === v.answers[+b.dataset.n]; b.classList.toggle('ok', ok); b.classList.toggle('no', !ok); if (!ok) all = false; });
+        if (!all) setTimeout(() => { play.querySelectorAll('.blank.no').forEach(b => { const c = b.querySelector('.chip'); c && tray.appendChild(c); b.classList.remove('no'); }); upd(); }, 1000);
+        return all;
+      }
+    };
+  }
+};
+
+/* 4 BUG — read the error report, tap the line that causes it */
+TYPES.bug = {
+  hint: 'Tap the one line that causes the problem.',
+  build(play, v, r, api) {
+    play.innerHTML = `<div class="bugwrap">${codeBlock(v.code, 'tap')}
+      <div class="card report"><h4>🔊 PROBLEM REPORT</h4><div class="meter">${'<i></i>'.repeat(18)}</div><div class="term">${v.report}</div><div style="color:var(--muted);font-size:14px">${v.note || 'Which line causes this?'}</div></div></div>`;
+    play.querySelectorAll('.meter i').forEach(i => i.style.animationDelay = `${-Math.random()}s`);
+    let picked = null; const self = { noCheck: true };
+    play.querySelectorAll('.ln').forEach(ln => ln.onclick = () => {
+      if (ln.classList.contains('miss') || ln.classList.contains('hit')) return;
+      picked = +ln.dataset.i; const ok = picked === v.bug;
+      ln.classList.add(ok ? 'hit' : 'miss'); self.msg = 'That line works as written. Look again.'; api.submit();
+    });
+    self.check = () => picked === v.bug;
+    return self;
+  }
+};
+
+/* 5 WIRE — drag a wire from each plug to its socket */
+TYPES.wire = {
+  hint: 'Drag a wire from each plug on the left to its socket on the right, or tap a plug, then a socket.',
+  build(play, v, r, api) {
+    const COLS = ['#FF4D5E', '#38D9F5', '#FFC93C', '#A78BFA', '#3DDC97'];
+    const right = shuffleNotSame(v.pairs.map((p, i) => ({ t: p[1], i })), r);
+    play.innerHTML = `<div class="wires"><svg></svg><div class="col">${v.pairs.map((p, i) => `<div class="plug" data-i="${i}" style="--i:${i};--c:${COLS[i]}"><span>${p[0]}</span></div>`).join('')}</div><div></div>
+      <div class="col">${right.map((o, k) => `<div class="sock" data-i="${o.i}" style="--i:${k}"><span>${o.t}</span></div>`).join('')}</div></div>`;
+    const wrap = $('.wires', play), svg = $('svg', wrap), link = {}; let sel = null, live = null;
+    const pt = (el, side) => { const a = el.getBoundingClientRect(), b = wrap.getBoundingClientRect(); return [side ? a.left - b.left : a.right - b.left, a.top - b.top + a.height / 2]; };
+    const path = ([x1, y1], [x2, y2]) => { const m = (x2 - x1) * .5; return `M${x1},${y1} C${x1 + m},${y1} ${x2 - m},${y2} ${x2},${y2}`; };
+    function draw(marks = {}) {
+      svg.innerHTML = '';
+      play.querySelectorAll('.plug,.sock').forEach(e => e.classList.remove('linked', 'no'));
+      for (const [p, s] of Object.entries(link)) {
+        const pe = $(`.plug[data-i="${p}"]`, wrap), se = $(`.sock[data-i="${s}"]`, wrap);
+        pe.classList.add('linked'); se.classList.add('linked'); se.style.setProperty('--c', COLS[p]);
+        const w = document.createElementNS('http://www.w3.org/2000/svg', 'path'); w.setAttribute('d', path(pt(pe, 0), pt(se, 1))); w.setAttribute('class', `wire ${marks[p] || ''}`); w.style.stroke = COLS[p]; svg.appendChild(w);
+        if (marks[p] === 'no') { pe.classList.add('no'); se.classList.add('no'); }
+      }
+      play.querySelectorAll('.sock').forEach(se => { if (!Object.values(link).includes(+se.dataset.i)) se.style.removeProperty('--c'); });
+      api.onChange(Object.keys(link).length === v.pairs.length);
+    }
+    function connect(p, s) { for (const k in link) if (link[k] === s) delete link[k]; link[p] = s; sfx.drop(); for (let i = 0; i < 4; i++) setTimeout(sfx.spark, i * 40); draw(); }
+    wrap.addEventListener('pointerdown', e => {
+      const pe = e.target.closest('.plug'); if (!pe) return; e.preventDefault();
+      const p = +pe.dataset.i; let moved = false; const sx = e.clientX, sy = e.clientY;
+      const move = ev => {
+        if (!moved && Math.hypot(ev.clientX - sx, ev.clientY - sy) < 6) return; moved = true;
+        const b = wrap.getBoundingClientRect();
+        if (!live) { live = document.createElementNS('http://www.w3.org/2000/svg', 'path'); live.setAttribute('class', 'wire'); live.style.stroke = COLS[p]; svg.appendChild(live); }
+        live.setAttribute('d', path(pt(pe, 0), [ev.clientX - b.left, ev.clientY - b.top]));
+      };
+      const up = ev => {
+        removeEventListener('pointermove', move); removeEventListener('pointerup', up);
+        if (live) { live.remove(); live = null; }
+        if (moved) { const se = document.elementFromPoint(ev.clientX, ev.clientY)?.closest('.sock'); if (se) connect(p, +se.dataset.i); return; }
+        play.querySelectorAll('.plug').forEach(x => x.classList.remove('sel')); sel = p; pe.classList.add('sel'); sfx.tap();
+      };
+      addEventListener('pointermove', move); addEventListener('pointerup', up);
+    });
+    wrap.addEventListener('click', e => { const se = e.target.closest('.sock'); if (se && sel != null) { connect(sel, +se.dataset.i); $(`.plug[data-i="${sel}"]`, wrap).classList.remove('sel'); sel = null; } });
+    const ro = new ResizeObserver(() => draw()); ro.observe(wrap);
+    draw();
+    return {
+      check() {
+        const marks = {}; let all = true;
+        for (const p in link) { const ok = link[p] === +p; marks[p] = ok ? 'ok' : 'no'; if (!ok) all = false; }
+        draw(marks);
+        if (!all) setTimeout(() => { for (const p in marks) if (marks[p] === 'no') delete link[p]; draw(); }, 1100);
+        return all;
+      }
+    };
+  }
+};
+
+/* 6 SORT — cards come down the belt, send each to a bin */
+TYPES.sort = {
+  hint: 'Drag the card into a bin, or press a bin button. Tap a card in a bin to send it back.',
+  build(play, v, r, api) {
+    let queue = shuffle(v.items.map((it, i) => ({ ...it, i })), r);
+    play.innerHTML = `<div class="sorter">
+      <div class="sbin" data-drop="0"><h3>${v.bins[0]} <small></small></h3></div>
+      <div class="belt"><div class="left"></div><div class="nowslot" style="width:100%"></div><div class="rail"></div>
+        <div class="arrows"><button class="btn ghost" data-b="0">◀ ${v.short ? v.short[0] : v.bins[0]}</button><button class="btn ghost" data-b="1">${v.short ? v.short[1] : v.bins[1]} ▶</button></div></div>
+      <div class="sbin" data-drop="1"><h3>${v.bins[1]} <small></small></h3></div></div>`;
+    const slot = $('.nowslot', play), bins = [...play.querySelectorAll('.sbin')];
+    function show() {
+      slot.innerHTML = ''; const left = queue.length;
+      $('.left', play).textContent = left ? `${left} card${left > 1 ? 's' : ''} left` : 'All sorted. Press CHECK.';
+      bins.forEach(b => $('small', b).textContent = b.querySelectorAll('.chip').length || '');
+      if (left) { const c = chip(queue[0].t, 0, 'now'); c.dataset.i = queue[0].i; slot.appendChild(c); }
+      api.onChange(!left);
+    }
+    function put(c, bin) {
+      const i = +c.dataset.i;
+      if (bin.dataset.drop === 'tray' || !bins.includes(bin)) return;
+      queue = queue.filter(q => q.i !== i);
+      const m = chip(v.items[i].t, 0); m.dataset.i = i; m.dataset.inbin = 1; bin.appendChild(m); c.remove(); show();
+    }
+    dnd(play, (c, t) => put(c, t));
+    play.querySelectorAll('[data-b]').forEach(b => b.onclick = () => { const c = $('.now', play); if (c) { put(c, bins[+b.dataset.b]); sfx.drop(); } });
+    play.addEventListener('click', e => { const c = e.target.closest('.sbin .chip'); if (!c) return; queue.unshift({ ...v.items[+c.dataset.i], i: +c.dataset.i }); c.remove(); sfx.tap(); show(); });
+    show();
+    return {
+      check() {
+        let all = true;
+        bins.forEach((b, bi) => b.querySelectorAll('.chip').forEach(c => { const ok = v.items[+c.dataset.i].b === bi; c.classList.toggle('ok', ok); c.classList.toggle('no', !ok); if (!ok) all = false; }));
+        if (!all) setTimeout(() => { play.querySelectorAll('.sbin .chip.no').forEach(c => { queue.push({ ...v.items[+c.dataset.i], i: +c.dataset.i }); c.remove(); }); show(); }, 1100);
+        return all;
+      }
+    };
+  }
+};
+
+/* 7 PREDICT — which terminal screen appears? */
+TYPES.predict = {
+  hint: 'Read the input, then tap the screen our CLI really shows.',
+  build(play, v, r, api) {
+    const opts = shuffle(v.screens.map((s, i) => ({ s, i })), r);
+    play.innerHTML = `<div class="predict"><div class="scene">${v.scene}</div>
+      ${opts.map((o, k) => `<button class="screenopt" data-i="${o.i}" style="--i:${k}"><div class="bar"><i></i><i></i><i></i><b>SCREEN ${'XYZ'[k]}</b></div><div class="term">${o.s}</div></button>`).join('')}</div>`;
+    let picked = null; const self = { noCheck: true, msg: 'Our CLI does not show that one. Try another screen.' };
+    play.querySelectorAll('.screenopt').forEach(b => b.onclick = () => { picked = +b.dataset.i; b.classList.add(picked === v.answer ? 'ok' : 'no'); api.submit(); });
+    self.check = () => picked === v.answer;
+    return self;
+  }
+};
+
+/* 8 PICK — push up the fader on every correct line */
+TYPES.pick = {
+  hint: 'Push up the fader on EVERY correct one, then press CHECK.',
+  build(play, v, r, api) {
+    const opts = shuffle(v.opts.map((o, i) => ({ ...o, i })), r);
+    play.innerHTML = `<div class="desk">${opts.map((o, k) => `<button class="fader" data-i="${o.i}" style="--i:${k}" aria-pressed="false"><span class="sw"></span><span>${o.t}</span></button>`).join('')}</div>`;
+    const fs = [...play.querySelectorAll('.fader')];
+    fs.forEach(f => f.onclick = () => { f.classList.toggle('on'); f.classList.remove('no', 'ok'); f.setAttribute('aria-pressed', f.classList.contains('on')); sfx.tap(); api.onChange(fs.some(x => x.classList.contains('on'))); });
+    return {
+      check() {
+        let all = true, wrong = 0;
+        fs.forEach(f => { const ok = f.classList.contains('on') === v.opts[+f.dataset.i].ok; if (!ok) { all = false; wrong++; } });
+        this.msg = `${wrong} fader${wrong > 1 ? 's are' : ' is'} in the wrong position. Change and check again.`;
+        if (all) fs.forEach((f, i) => f.classList.contains('on') && setTimeout(() => { f.classList.add('ok'); sfx.spark(); }, i * 80));
+        return all;
+      }
+    };
+  }
+};
+
+/* 9 DIAL — work the value out, then turn the knob to it */
+TYPES.dial = {
+  hint: 'Work it out, then turn the knob: drag it, tap a value, or use the arrow keys. Press CHECK.',
+  build(play, v, r, api) {
+    const n = v.opts.length, span = 220, a0 = -span / 2, step = span / (n - 1), ang = k => k < 0 ? -150 : a0 + k * step;
+    play.innerHTML = `<div class="dialwrap"><div class="dialscene">${v.code ? codeBlock(v.code, '', v.mark || []) : ''}${v.term ? `<div class="term">${v.term}</div>` : ''}</div>
+      <div class="dialbox"><div class="readout"><small>${v.unit || 'value'}</small><b id="dv">turn me</b></div>
+      <div class="knobring">${v.opts.map((o, k) => { const a = ang(k) * Math.PI / 180; return `<button class="tick" data-k="${k}" style="left:${50 + 47 * Math.sin(a)}%;top:${50 - 47 * Math.cos(a)}%;--i:${k}"><span>${o}</span></button>`; }).join('')}
+        <div class="knob" id="kb" tabindex="0" role="slider" aria-label="${v.unit || 'value'}" aria-valuemin="0" aria-valuemax="${n - 1}"><i></i></div></div></div></div>`;
+    const kb = $('#kb', play), dv = $('#dv', play), ticks = [...play.querySelectorAll('.tick')];
+    let sel = -1; const self = {};
+    const set = k => {
+      k = Math.max(0, Math.min(n - 1, k)); if (k === sel) return; sel = k;
+      kb.style.setProperty('--a', ang(k) + 'deg'); dv.innerHTML = v.opts[k]; kb.setAttribute('aria-valuenow', k);
+      ticks.forEach((t, j) => { t.classList.toggle('on', j === k); t.classList.remove('no'); });
+      sfx.tap(); api.onChange(true);
+    };
+    kb.style.setProperty('--a', ang(-1) + 'deg');
+    ticks.forEach(t => t.onclick = () => set(+t.dataset.k));
+    kb.onkeydown = e => { if (/Right|Up/.test(e.key)) { e.preventDefault(); set(sel + 1); } if (/Left|Down/.test(e.key)) { e.preventDefault(); set(sel < 0 ? 0 : sel - 1); } };
+    kb.onpointerdown = e => {
+      e.preventDefault(); kb.focus();
+      const move = ev => {
+        const b = kb.getBoundingClientRect(), a = Math.atan2(ev.clientX - (b.left + b.width / 2), -(ev.clientY - (b.top + b.height / 2))) * 180 / Math.PI;
+        set(Math.round((Math.max(a0, Math.min(-a0, a)) - a0) / step));
+      };
+      move(e); addEventListener('pointermove', move); addEventListener('pointerup', () => removeEventListener('pointermove', move), { once: true });
+    };
+    self.check = () => {
+      const ok = sel === v.answer;
+      if (ok) { ticks[sel].classList.add('ok'); kb.classList.add('ok'); }
+      else { ticks[sel].classList.add('no'); self.msg = v.msg || 'The knob is on the wrong value. Work it out again.'; }
+      return ok;
+    };
+    return self;
+  }
+};
+
+/* 10 BUZZ — quick-fire rounds: hit the library that does this job */
+TYPES.buzz = {
+  hint: 'Read the job, then hit the library that does it. Clear every round.',
+  build(play, v, r, api) {
+    let k = 0, lastOK = false; const self = { noCheck: true };
+    play.innerHTML = `<div class="buzz"><div class="rounds">${v.rounds.map((_, i) => `<i data-i="${i}"></i>`).join('')}</div>
+      <div class="jobcard" id="job"></div><div class="buzzers">${v.libs.map((l, i) => `<button class="buzzer" data-i="${i}" style="--i:${i}"><span class="cap"></span><b>${l}</b></button>`).join('')}</div></div>`;
+    const job = $('#job', play), dots = [...play.querySelectorAll('.rounds i')], bs = [...play.querySelectorAll('.buzzer')];
+    const show = () => { job.innerHTML = `<small>Round ${k + 1} of ${v.rounds.length}</small><div>${v.rounds[k].job}</div>`; job.classList.remove('in'); void job.offsetWidth; job.classList.add('in'); bs.forEach(b => b.classList.remove('no', 'ok')); dots.forEach((d, i) => d.classList.toggle('now', i === k)); };
+    bs.forEach(b => b.onclick = () => {
+      if (b.classList.contains('no') || job.dataset.busy) return;
+      const ok = +b.dataset.i === v.rounds[k].a;
+      if (!ok) { b.classList.add('no'); lastOK = false; self.msg = v.rounds[k].miss || 'That library does a different job. Hit another one.'; api.submit(); return; }
+      b.classList.add('ok'); dots[k].classList.add('ok'); sfx.drop(); job.dataset.busy = 1;
+      if (k === v.rounds.length - 1) { lastOK = true; return setTimeout(() => api.submit(), 350); }
+      setTimeout(() => { k++; delete job.dataset.busy; show(); }, 650);
+    });
+    show(); self.check = () => lastOK;
+    return self;
+  }
+};
+
+/* 11 TYPEFIX — read the error, type the one line that fixes it */
+TYPES.typefix = {
+  hint: 'Read the error, then type the one line that fixes it and press Enter.',
+  build(play, v, r, api) {
+    const norm = x => x.replace(/[‘’']/g, '"').replace(/\s+/g, '').toLowerCase();
+    play.innerHTML = `<div class="typefix"><div class="tfleft">${v.code ? codeBlock(v.code, '', v.mark || []) : ''}<div class="term">${v.term}</div></div>
+      <div class="card tfbox"><h4>${v.where || '⌨️ Type the fix'}</h4><label class="tfline"><span class="pr">${v.prompt || 'PS C:\\voice-agent&gt;'}</span><input id="tf" spellcheck="false" autocomplete="off" placeholder="${v.placeholder || 'type here'}"></label>
+      <div class="tfnote">${v.note || ''}</div></div></div>`;
+    const inp = $('#tf', play); const self = {};
+    inp.oninput = () => { api.onChange(inp.value.trim().length > 0); inp.classList.remove('no'); };
+    inp.onkeydown = e => { if (e.key === 'Enter' && inp.value.trim()) { e.preventDefault(); api.submit(); } };
+    setTimeout(() => inp.focus(), 300);
+    self.check = () => {
+      const val = norm(inp.value), ok = v.accept.some(a => norm(a) === val);
+      if (ok) { inp.classList.add('ok'); inp.readOnly = true; return true; }
+      inp.classList.add('no'); const h = (v.hints || []).find(([re]) => new RegExp(re, 'i').test(inp.value));
+      self.msg = h ? h[1] : 'That line does not fix this error. Read the last line of the error again.';
+      return false;
+    };
+    return self;
+  }
+};
+
+/* shared: drag answer chips into [data-n] bays; v.answers[n] is the right chip value */
+function bays(play, v, r, api, pool, label = x => x) {
+  const tray = $('.tray', play);
+  shuffle(pool, r).forEach((t, k) => { const c = chip(label(t), k, 'code'); c.dataset.v = t; tray.appendChild(c); });
+  const n = play.querySelectorAll('[data-n]').length, upd = () => api.onChange(play.querySelectorAll('[data-n] .chip').length === n);
+  dnd(play, (c, t) => {
+    if (t.dataset.drop !== 'tray') { const old = t.querySelector('.chip'); if (old && old !== c) tray.appendChild(old); }
+    t.appendChild(c); t.classList.remove('ok', 'no'); upd();
+  });
+  return {
+    check() {
+      let all = true;
+      play.querySelectorAll('[data-n]').forEach(b => { const c = b.querySelector('.chip'), ok = c && c.dataset.v === String(v.answers[+b.dataset.n]); b.classList.toggle('ok', ok); b.classList.toggle('no', !ok); if (!ok) all = false; });
+      if (!all) setTimeout(() => { play.querySelectorAll('[data-n].no').forEach(b => { const c = b.querySelector('.chip'); c && tray.appendChild(c); b.classList.remove('no'); }); upd(); }, 1000);
+      return all;
+    }
+  };
+}
+
+/* 12 CARTRIDGE — slot each library cartridge into the machine that does its job */
+TYPES.cartridge = {
+  hint: 'Drag a library cartridge into each machine, or tap a cartridge, then a machine. One cartridge is extra.',
+  build(play, v, r, api) {
+    play.innerHTML = `<div class="rig">${v.jobs.map((j, i) => `<div class="machine" style="--i:${i}"><div class="lamp"></div><div class="job">${j}</div><div class="bay" data-drop="${i}" data-n="${i}"></div></div>`).join('')}</div>
+      <div class="traytitle">Library cartridges</div><div class="tray carts" data-drop="tray"></div>`;
+    return bays(play, v, r, api, v.libs, l => `💾 ${l}`);
+  }
+};
+
+/* 13 KEYPAD — work the value out and type it in */
+TYPES.keypad = {
+  hint: 'Work it out, then type the number on the keypad (or your keyboard) and press CHECK.',
+  build(play, v, r, api) {
+    play.innerHTML = `<div class="padwrap"><div class="dialscene">${v.code ? codeBlock(v.code, '', v.mark || []) : ''}${v.term ? `<div class="term">${v.term}</div>` : ''}</div>
+      <div class="calc"><div class="lcd"><small>${v.unit}</small><b id="lcd">0</b></div>
+      <div class="keys">${['7', '8', '9', '4', '5', '6', '1', '2', '3', '.', '0', '⌫'].map(k => `<button class="key" data-k="${k}">${k}</button>`).join('')}</div></div></div>`;
+    let val = ''; const lcd = $('#lcd', play), self = {};
+    const press = k => {
+      if (k === '⌫') val = val.slice(0, -1); else if (val.length < 9 && !(k === '.' && val.includes('.'))) val += k;
+      lcd.textContent = val || '0'; lcd.classList.remove('no'); sfx.tap(); api.onChange(val !== '' && val !== '.');
+    };
+    play.querySelectorAll('.key').forEach(b => b.onclick = () => press(b.dataset.k));
+    self.onKey = e => { if (/^[0-9.]$/.test(e.key)) press(e.key); else if (e.key === 'Backspace') press('⌫'); else if (e.key === 'Enter' && val) api.submit(); };
+    addEventListener('keydown', self.onKey);
+    self.check = () => {
+      const ok = Math.abs(parseFloat(val) - v.answer) < 1e-9;
+      if (ok) { lcd.classList.add('ok'); removeEventListener('keydown', self.onKey); return true; }
+      lcd.classList.add('no'); self.msg = (v.traps || {})[String(parseFloat(val))] || 'Not that number. Work it out step by step.';
+      return false;
+    };
+    return self;
+  }
+};
+
+/* 14 SCREEN — complete the terminal screen our CLI shows */
+TYPES.screen = {
+  hint: 'Drag the right line into each gap of the screen, or tap a line, then a gap. Some lines are extra.',
+  build(play, v, r, api) {
+    const out = v.lines.map(l => l.split(/⟦(\d+)⟧/).map((seg, k) => k % 2 ? `<span class="gap" data-drop="${seg}" data-n="${seg}"></span>` : seg).join('')).join('\n');
+    play.innerHTML = `<div class="screenwrap"><div class="scene">${v.scene}</div>
+      <div class="monitor"><div class="bar"><i></i><i></i><i></i><b>TERMINAL · LIVE</b></div><div class="term">${out}</div></div>
+      <div><div class="traytitle">Lines</div><div class="tray" data-drop="tray"></div></div></div>`;
+    return bays(play, v, r, api, [...v.answers, ...v.extras]);
+  }
+};
+
+/* 15 REPAIR — complete each claim so it holds */
+TYPES.repair = {
+  hint: 'Drag a part into each gap so every claim is true, or tap a part, then a gap. Some parts are extra.',
+  build(play, v, r, api) {
+    play.innerHTML = `<div class="claims">${v.claims.map((c, i) => `<div class="claim" style="--i:${i}"><span class="stamp">🛠️</span><div>${c.replace(/⟦(\d+)⟧/, (_, n) => `<span class="gap" data-drop="${n}" data-n="${n}"></span>`)}</div></div>`).join('')}</div>
+      <div class="traytitle">Parts</div><div class="tray" data-drop="tray"></div>`;
+    return bays(play, v, r, api, [...v.answers, ...v.extras]);
+  }
+};
+
+/* 16 PATCH & RUN — edit the broken line inside our code, then run it */
+TYPES.patchrun = {
+  hint: 'Click the red line, type the whole fixed line, then press ▶ RUN to see the new terminal output.',
+  build(play, v, r, api) {
+    const norm = x => x.replace(/[‘’']/g, '"').replace(/\s+/g, '');
+    const L = v.code.findIndex(l => l.includes(v.broken.trim()));
+    const indent = v.code[L].match(/^\s*/)[0];
+    play.innerHTML = `<div class="patchwrap"><div class="code editor">${v.code.map((l, i) => i === L
+        ? `<div class="ln patch" data-i="${i}"><span>${indent.replace(/ /g, '&nbsp;')}</span><input id="patch" spellcheck="false" autocomplete="off" value="${esc(v.broken.trim())}"></div>`
+        : `<div class="ln" data-i="${i}"><span>${hl(l)}</span></div>`).join('')}</div>
+      <div class="runbox"><div class="runbar"><i></i><i></i><i></i><b>TERMINAL</b></div><div class="term" id="out">${v.bad}</div><div class="tfnote">⬆ This is what our CLI shows now.${v.note ? ' ' + v.note : ''}</div>
+        <div class="goal"><span class="gt">🎯 Goal</span>${v.goal}</div>
+        <div class="howto">✏️ Click the <span class="redtag">red line</span> (line ${L + 1}), type the whole fixed line, then press <b>▶ RUN</b>.</div></div></div>`;
+    const inp = $('#patch', play), out = $('#out', play), self = {};
+    const check = $('#check'); check.textContent = '▶ RUN';
+    inp.oninput = () => { inp.classList.remove('no'); api.onChange(norm(inp.value) !== norm(v.broken)); };
+    inp.onkeydown = e => { if (e.key === 'Enter') { e.preventDefault(); if (!check.disabled) api.submit(); } };
+    self.check = () => {
+      const ok = v.accept.some(a => norm(a) === norm(inp.value));
+      out.classList.remove('run'); void out.offsetWidth; out.classList.add('run');
+      if (ok) { out.innerHTML = v.good; inp.classList.add('ok'); inp.readOnly = true; return true; }
+      out.innerHTML = v.bad; inp.classList.add('no');
+      const h = (v.hints || []).find(([re]) => new RegExp(re, 'i').test(inp.value));
+      self.msg = h ? h[1] : 'Same problem. Read the terminal again and change the line.';
+      return false;
+    };
+    return self;
+  }
+};
+
+/* 17 DEBUGGER — step through our code and type what each watched value holds */
+TYPES.debugger = {
+  hint: 'Read the code like Python runs it. Answer each 👁 question with the value only (like voice.wav), then press CHECK.',
+  build(play, v, r, api) {
+    const norm = x => String(x).trim().replace(/^["'“”‘’]+|["'“”‘’.]+$/g, '').replace(/\s+/g, ' ').toLowerCase();
+    const at = v.watch.map(w => v.code.findIndex(l => l.includes(w.at)));
+    play.innerHTML = `<div class="dbgwrap"><div class="code">${v.code.map((l, i) => { const k = at.indexOf(i); return `<div class="ln${k >= 0 ? ' mark bp' : ''}" data-i="${i}"><span>${hl(l)}</span>${k >= 0 ? `<em class="bpn">👁 ${k + 1}</em>` : ''}</div>`; }).join('')}</div>
+      <div class="dbgside">${v.scene ? `<div class="term">${v.scene}</div>` : ''}
+      <div class="watch"><div class="wh">👁 WATCH · run the code in your head, top to bottom</div>${v.watch.map((w, k) => `<label class="wrow"><span class="wn">${k + 1}</span><span class="wq">${w.q || `What is in <code>${esc(w.expr)}</code> right after line ${at[k] + 1} runs?`}</span><input data-k="${k}" spellcheck="false" autocomplete="off" placeholder="type the value, no quotes"></label>`).join('')}</div></div></div>`;
+    const ins = [...play.querySelectorAll('.wrow input')];
+    ins.forEach(i => i.oninput = () => { i.classList.remove('no', 'ok'); api.onChange(ins.every(x => x.value.trim())); });
+    return {
+      check() {
+        let all = true;
+        ins.forEach(i => { const w = v.watch[+i.dataset.k], ok = w.accept.some(a => norm(a) === norm(i.value)); i.classList.toggle('ok', ok); i.classList.toggle('no', !ok); if (!ok) all = false; });
+        this.msg = 'The red values are off. Follow the run line by line.';
+        return all;
+      }
+    };
+  }
+};
+
+/* 18 CODE HUNT — tap the exact token in our code that does the job */
+TYPES.codehunt = {
+  hint: 'Read the job, then tap the exact word in our code that does it. Clear every round.',
+  build(play, v, r, api) {
+    const tokLine = (l, i) => l.replace(/(f?"[^"]*"|[A-Za-z_][A-Za-z0-9_]*|==|[^\sA-Za-z0-9_])/g, m => `<span class="tok" data-l="${i}" data-t="${esc(m).replace(/"/g, '&quot;')}">${esc(m)}</span>`);
+    play.innerHTML = `<div class="hunt"><div class="huntq"><div class="rounds">${v.rounds.map(() => '<i></i>').join('')}</div><div class="jobcard" id="job"></div></div>
+      <div class="code huntcode">${v.code.map((l, i) => `<div class="ln" data-i="${i}"><span>${tokLine(l, i)}</span></div>`).join('')}</div></div>`;
+    let k = 0, lastOK = false; const self = { noCheck: true }, job = $('#job', play), dots = [...play.querySelectorAll('.rounds i')];
+    const target = rd => ({ line: v.code.findIndex(l => l.includes(rd.find)), tok: rd.tok });
+    const show = () => { job.innerHTML = `<small>Round ${k + 1} of ${v.rounds.length} · 🔍 find it</small><div>${v.rounds[k].job}</div>`; job.classList.remove('in'); void job.offsetWidth; job.classList.add('in'); dots.forEach((d, i) => d.classList.toggle('now', i === k)); play.querySelectorAll('.tok.no').forEach(t => t.classList.remove('no')); };
+    play.querySelectorAll('.tok').forEach(t => t.onclick = () => {
+      if (job.dataset.busy) return;
+      const tg = target(v.rounds[k]), ok = +t.dataset.l === tg.line && t.dataset.t === tg.tok;
+      if (!ok) { t.classList.add('no'); lastOK = false; self.msg = v.rounds[k].miss || 'Not that word. Read the job again.'; api.submit(); return; }
+      t.classList.add('found'); dots[k].classList.add('ok'); sfx.drop(); job.dataset.busy = 1;
+      if (k === v.rounds.length - 1) { lastOK = true; return setTimeout(() => api.submit(), 350); }
+      setTimeout(() => { k++; delete job.dataset.busy; show(); }, 700);
+    });
+    show(); self.check = () => lastOK;
+    return self;
+  }
+};
+
+intro();
+})();
+</script>
+</body></html>
