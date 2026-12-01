@@ -245,6 +245,9 @@ table.at td em{font-style:normal;color:var(--mute)}
 details.rsp{text-align:left;margin:0 0 8px;border:1px solid var(--line);border-radius:14px;background:rgba(10,8,6,.45);overflow:hidden}
 details.rsp summary{cursor:pointer;display:flex;justify-content:space-between;gap:12px;padding:11px 16px;font-size:14px;color:var(--text2)}details.rsp summary b{color:var(--text)}details.rsp summary span{color:var(--mute);font-size:13px}
 details.rsp pre{margin:0;padding:12px 16px;max-height:360px;overflow:auto;font:400 13.5px/1.6 var(--mono);text-align:left;border-top:1px solid var(--line)}
+.tabs{display:inline-flex;gap:4px;padding:4px;margin-top:16px;border-radius:14px;background:rgba(22,16,13,.62);border:1px solid var(--line)}
+.tabs button{height:38px;padding:0 18px;border-radius:10px;font:600 14px var(--sans);color:var(--text2)}.tabs button.on{background:var(--amber);color:#2A1A08}
+.suf .note{margin:4px 0 0;font-size:13px;color:var(--mute);text-align:left}
 .suf{display:flex;flex-direction:column;gap:12px;max-width:460px;margin:18px auto 0;text-align:left}
 .suf label{display:flex;flex-direction:column;gap:5px;font:600 12.5px var(--sans);color:var(--text2)}
 .suf input{width:100%;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:rgba(10,8,6,.55);color:var(--text);font:500 15px var(--sans);outline:none}.suf input:focus{border-color:var(--amber)}
@@ -1082,7 +1085,7 @@ const TODO=[[
    that weren't written yet; lines already written keep their points. Kept in this browser only. ===== */
 const PKEY='voice_score_v3',HINT_CUT=.1,Q_PTS=100;
 const fmt=x=>String(Math.round(x*10)/10);
-const freshQ=q=>({step:0,done:q.steps.map(()=>false),tried:q.steps.map(()=>false),pts:q.steps.map(()=>null),lines:q.steps.map(()=>[]),code:q.steps.map(()=>null)});
+const freshQ=q=>({step:0,done:q.steps.map(()=>false),tried:q.steps.map(()=>false),pts:q.steps.map(()=>null),lines:q.steps.map(()=>[]),code:q.steps.map(()=>null),runs:q.steps.map(()=>0),fails:q.steps.map(()=>0)});
 let PROG=null;try{PROG=JSON.parse(localStorage.getItem(PKEY))}catch(e){}
 if(!Array.isArray(PROG)||PROG.length!==QS.length||PROG.some((p,i)=>!p||!Array.isArray(p.done)||p.done.length!==QS[i].steps.length||!Array.isArray(p.lines)))PROG=QS.map(freshQ);
 const saveProg=()=>{try{localStorage.setItem(PKEY,JSON.stringify(PROG))}catch(e){}};
@@ -1957,12 +1960,13 @@ function drawHUD(){drawScore();$('#dots').innerHTML=Q.steps.map((s,i)=>`<i class
 function focusEnd(){if(FAST)return;const ta=ED.ta,v=ta.value,m=/#[^\n]*\n( *)(?=\n|$)/.exec(v);ta.focus();if(m)ta.selectionStart=ta.selectionEnd=m.index+m[0].length}
 function loadStep(i){RUN++;ST.i=i;ST.hints=0;ST.busy=false;ST.info=null;const S=Q.steps[i];drawHUD();untagAll();W.reset();BAR.hide();document.body.classList.remove('typed');
  $('#sn').textContent=`Step ${i+1} of ${Q.steps.length} · ${S.short}`;$('#ctitle').textContent=S.title;$('#cjob').innerHTML=S.job;cardMsg('');outLine('');
- ED.set(S.code);drawPre();progress();stepBadge();$('#hint').innerHTML=ICO.bulb+'Hint';$('#run').disabled=false;W.gate(S.gate||'',!!S.gate);W.loomi(S.loomi??'sleep');W.tty.clear();W.tty.add('<span class="m">$ python '+Q.edFile+'</span>');
+ ED.set(S.code);drawPre();progress();stepBadge();logEv('open',{q:QI,s:i});$('#hint').innerHTML=ICO.bulb+'Hint';$('#run').disabled=false;W.gate(S.gate||'',!!S.gate);W.loomi(S.loomi??'sleep');W.tty.clear();W.tty.add('<span class="m">$ python '+Q.edFile+'</span>');
  cam(S.shot||'wide',FAST?0:1600).then(()=>{(S.tags||[]).forEach((g,k)=>setTimeout(()=>{if(ST.i===i&&!ST.busy&&document.body.classList.contains('card'))tag('t'+k,g[0],`<b>${g[1]}</b>${g[2]?`<span>${g[2]}</span>`:''}`,g[3]?'below':'')},FAST?0:k*220))});
  if(S.enter)S.enter();card(true);setTimeout(focusEnd,900)}
 async function runStep(){if(ST.busy)return;RUN++;const S=Q.steps[ST.i],t=RUN;ST.busy=true;
  if(codeLines(ED.get())>codeLines(S.code)&&!PROG[QI].tried[ST.i]){PROG[QI].tried[ST.i]=true;saveProg();stepBadge()}$('#run').disabled=true;untag('bad');cardMsg('');outLine('');ED.errLine=0;ED.paint();
- const info=S.check(ED.get());
+ const info=S.check(ED.get()),pr=PROG[QI];pr.runs=pr.runs||[];pr.fails=pr.fails||[];pr.runs[ST.i]=(pr.runs[ST.i]||0)+1;if(!info.ok)pr.fails[ST.i]=(pr.fails[ST.i]||0)+1;saveProg();
+ logEv('run',{q:QI,s:ST.i,ok:!!info.ok,detail:info.ok?'':info.msg});
  if(!info.ok){ED.errLine=info.line;ED.paint();cardMsg(info.msg,'bad');$('#card').classList.remove('shake');void $('#card').offsetWidth;$('#card').classList.add('shake');AU.buzz();ST.busy=false;$('#run').disabled=false;return}
  ST.info=info;card(false);untagAll(k=>k.startsWith('t'));W.reset();await sleep(FAST?0:650);if(t!==RUN)return;
  const r=await S.run(info);if(t!==RUN)return;ST.busy=false;$('#run').disabled=false;if(!r)return;
@@ -1990,7 +1994,7 @@ function hintTarget(){const S=Q.steps[ST.i],L=ED.get().split('\n').map(N).filter
  return (S.guide||[]).findIndex(m=>!(typeof m.ok==='function'?m.ok(L):L.some(n=>m.ok.test(n))))}
 function hint(){const p=PROG[QI],i=ST.i,k=hintTarget();
  if(p.done[i]||k<0||lineSt(QI,i)[k]){giveHint();return}
- const w=lineMax(QI,i)[k],cost=fmt(w*HINT_CUT),pay=()=>{lineSt(QI,i)[k]=1;saveProg();drawScore();drawTodo();giveHint(`<span class="hc">−${cost} pt</span>`)};
+ const w=lineMax(QI,i)[k],cost=fmt(w*HINT_CUT),pay=()=>{lineSt(QI,i)[k]=1;saveProg();logEv('hint',{q:QI,s:i,line:k,points:w*HINT_CUT});drawScore();drawTodo();giveHint(`<span class="hc">−${cost} pt</span>`)};
  if(ASKED.has(QI+'-'+i)){pay();return}AU.tick();
  cardMsg(`<b>A hint costs 10% of the line it helps with.</b> This one is worth ${w} pts, so the hint costs <b>${cost}</b>. Lines you write without help keep all their points.<div class="cfm"><button class="cy">Show a hint</button><button class="cn">Keep trying</button></div>`,'warn');
  $('#cmsg .cy').onclick=()=>{ASKED.add(QI+'-'+i);pay()};$('#cmsg .cn').onclick=()=>{cardMsg('');ED.ta.focus()}}
@@ -2001,7 +2005,7 @@ function showAnswer(){const p=PROG[QI],i=ST.i;if(ST.busy)return;
  if(p.done[i]||!miss.length){go();return}
  const lose=miss.reduce((a,k)=>a+lineNow(QI,i,k),0);AU.tick();
  cardMsg(`<b>The answer gives 0 for the ${plural(miss.length,'line')} you haven’t written yet</b> (you lose ${fmt(lose)} pts). Lines you already wrote keep their points.<div class="cfm"><button class="cy">Show the answer</button><button class="cn">Keep trying</button></div>`,'warn');
- $('#cmsg .cy').onclick=()=>{miss.forEach(k=>lineSt(QI,i)[k]=2);saveProg();drawScore();go();drawTodo()};$('#cmsg .cn').onclick=()=>{cardMsg('');ED.ta.focus()}}
+ $('#cmsg .cy').onclick=()=>{miss.forEach(k=>lineSt(QI,i)[k]=2);saveProg();logEv('answer',{q:QI,s:i,count:miss.length,points:lose});drawScore();go();drawTodo()};$('#cmsg .cn').onclick=()=>{cardMsg('');ED.ta.focus()}}
 function giveHint(tag=''){const S=Q.steps[ST.i],raw=ED.get().split('\n');
  const L=raw.map((r,i)=>({i,n:N(r)})).filter(x=>x.n&&!x.n.startsWith('#')),ns=L.map(x=>x.n);
  const below=k=>{while(k<raw.length-1&&raw[k].trim().startsWith('#'))k++;return Math.min(Math.max(k,0),raw.length-1)};
@@ -2054,31 +2058,41 @@ let HIST=[];try{HIST=JSON.parse(localStorage.getItem(HKEY))||[]}catch(e){}
 const saveHist=()=>{try{localStorage.setItem(HKEY,JSON.stringify(HIST))}catch(e){}};
 let SRV=null;                       // the server's copy: {runs, best, responses}
 // the database client (supabase-js + shared/config.js on the site; without them it's practice mode)
-const CP={on:false,sb:null,me:null,name:'',chain:Promise.resolve(),
- init(){const C=window.ESCAPE_DB||{};if(C.url&&C.anonKey&&window.supabase&&(!FAST||(location.protocol==='file:'&&/db/.test(location.hash)))){try{this.sb=window.supabase.createClient(C.url,C.anonKey,{auth:{persistSession:false,autoRefreshToken:false}});this.on=true}catch(e){}}},
+const CP={on:false,sb:null,me:null,name:'',chain:Promise.resolve(),MAIL:'@students.escape-rooms.app',
+ // same storage key as the escape rooms: a student logged in there is logged in here too
+ init(){const C=window.ESCAPE_DB||{};if(C.url&&C.anonKey&&window.supabase&&(!FAST||(location.protocol==='file:'&&/db/.test(location.hash)))){try{this.sb=window.supabase.createClient(C.url,C.anonKey,{auth:{storageKey:'escape-rooms-student',persistSession:true,autoRefreshToken:true}});this.on=true}catch(e){}}},
  async rpc(fn,a){const {data,error}=await this.sb.rpc(fn,a);if(error)throw new Error(error.message||'Server error');return data},
- saved(){try{return JSON.parse(localStorage.getItem('escape-student'))}catch(e){return null}},
- async begin(d){const a=await this.rpc('student_start',{p_niat:d.niat,p_name:d.name,p_email:d.email,p_batch:d.batch,p_section:d.section,p_room:'coding-practice-'+PRACTICE});
-  this.me=a.user_id;this.name=a.name;try{localStorage.setItem('escape-student',JSON.stringify({niat:a.user_id,name:a.name,email:a.email,batch:a.batch,section:a.section}))}catch(e){}return a},
+ async session(){if(!this.sb)return null;try{const {data}=await this.sb.auth.getSession();return data.session}catch(e){return null}},
+ authErr(m){m=m||'';if(/registered|already exists/i.test(m))return 'An account with this NIAT number already exists. Log in instead.';if(/database error|students_email_unique|already uses this email/i.test(m))return 'Another account already uses this email.';
+  if(/invalid login/i.test(m))return 'NIAT number or password is wrong.';if(/rate|too many/i.test(m))return 'Too many tries. Wait a minute and try again.';if(/fetch|network/i.test(m))return 'Can’t reach the server. Check your internet and try again.';return m.replace(/^.*?: /,'')},
+ async logIn(niat,pw){const r=await this.sb.auth.signInWithPassword({email:niat.trim().toLowerCase()+this.MAIL,password:pw});if(r.error)throw new Error(this.authErr(r.error.message));return r.data.session},
+ async signUp(niat,name,email,pw){const {error}=await this.sb.rpc('create_student_account',{p_niat:niat,p_name:name,p_email:email,p_password:pw});if(error)throw new Error(this.authErr(error.message));return this.logIn(niat,pw)},
+ async logOut(){try{await this.sb.auth.signOut({scope:'local'})}catch(e){}this.me=null;this.name='';SRV=null},
  // writes go one after another and retry, so a short network drop loses nothing
- queue(fn,a){if(!this.me)return;this.chain=this.chain.then(async()=>{for(let k=0;k<4;k++){try{return await this.rpc(fn,a)}catch(e){await sleep(1500*(k+1))}}});return this.chain}};
-const niceErr=m=>/fetch|network|failed to/i.test(m||'')?'Can’t reach the server. Check your internet and try again.':/coding_|schema cache|does not exist|could not find the function/i.test(m||'')?'Saving isn’t set up yet. Press “Practise without saving” to play now.':(m||'').replace(/^.*?: /,'');
+ queue(fn,a){if(!this.me)return;this.chain=this.chain.then(async()=>{const x=typeof a==='function'?a():a;if(!x)return;for(let k=0;k<4;k++){try{return await this.rpc(fn,x)}catch(e){await sleep(1500*(k+1))}}});return this.chain}};
+// one scoring action, saved in order after the attempt's run row exists
+const txt=h=>String(h||'').replace(/<[^>]+>/g,'').replace(/\s+/g,' ').trim();
+function logEv(kind,o={}){if(!CP.me||ATT.test)return;CP.queue('coding_log',()=>ATT.run?{p_run_id:ATT.run,p_kind:kind,p_question:o.q??null,p_step:o.s??null,p_line:o.line??null,p_count:o.count??null,
+ p_points:o.points==null?null:Math.round(o.points*10)/10,p_ok:o.ok??null,p_detail:o.detail?txt(o.detail).slice(0,500):null}:null)}
+const niceErr=m=>/log in first|jwt|not authenticated/i.test(m||'')?'Your login has expired. Log in again.':/fetch|network|failed to/i.test(m||'')?'Can’t reach the server. Check your internet and try again.':/coding_|schema cache|does not exist|could not find the function/i.test(m||'')?'Saving isn’t set up yet. Press “Practise without saving” to play now.':(m||'').replace(/^.*?: /,'');
 // this attempt as a history record
 function snapshot(){const qs={};let steps=[];QS.forEach((q,qi)=>{qs[qi]=qPts(qi);q.steps.forEach((st,i)=>{if(PROG[qi].done[i]){const L=lineSt(qi,i);
   steps.push({question:qi,step:i,title:`${q.short} · ${st.short}`,points:PROG[qi].pts[i],max_points:stepMax(qi,i),hints:L.filter(x=>x===1).length,answer_lines:L.filter(x=>x===2).length,code:(PROG[qi].code||[])[i]||''})}})});
  return {attempt_no:ATT.no,status:allDone()?'finished':'playing',score:Math.round(totPts()*10)/10,total:totMax(),q_scores:qs,started_at:new Date(ATT.started).toISOString(),finished_at:allDone()?new Date().toISOString():null,steps}}
 function keepLocal(){const r=snapshot();if(!r.steps.length&&!PROG.some(p=>p.tried.some(Boolean)))return;HIST=HIST.filter(h=>h.attempt_no!==r.attempt_no||h.user!==ATT.user);r.user=ATT.user;HIST.unshift(r);HIST=HIST.slice(0,50);saveHist()}
 // a run row for this attempt, made when the first question opens
-async function ensureRun(){if(!CP.me||ATT.run||ATT.test||ATT.asking)return;ATT.asking=true;
- try{const j=await CP.rpc('coding_start',{p_niat:CP.me,p_practice:PRACTICE,p_total:totMax()});if(j&&j.test)ATT.test=true;else if(j&&j.run_id){ATT.run=j.run_id;ATT.no=j.attempt_no;
-   QS.forEach((q,qi)=>q.steps.forEach((_,i)=>{if(PROG[qi].done[i])stepSaved(qi,i)}))}}catch(e){}
- ATT.asking=false;saveAtt();drawScore()}
-function stepSaved(qi,i){keepLocal();if(CP.me&&ATT.run){const L=lineSt(qi,i),q=QS[qi];
-  CP.queue('coding_save_step',{p_run_id:ATT.run,p_question:qi,p_step:i,p_title:`${q.short} · ${q.steps[i].short}`,p_points:PROG[qi].pts[i],p_max:stepMax(qi,i),
-   p_hints:L.filter(x=>x===1).length,p_answer_lines:L.filter(x=>x===2).length,p_code:(PROG[qi].code||[])[i]||''})}
- if(allDone()&&!ATT.finished){ATT.finished=true;saveAtt();if(CP.me&&ATT.run)CP.queue('coding_finish',{p_run_id:ATT.run})}}
-async function loadServer(strict){if(!CP.me){SRV=null;return}
- try{const [st,rs]=await Promise.all([CP.rpc('coding_status',{p_niat:CP.me,p_practice:PRACTICE}),CP.rpc('coding_responses',{p_niat:CP.me,p_practice:PRACTICE})]);SRV={runs:st.runs||[],best:st.best,test:st.is_test,responses:rs||[]}}catch(e){SRV=null;if(strict&&/coding_|schema cache|does not exist|could not find/i.test(e.message||''))throw e}}
+function ensureRun(){if(!CP.me||ATT.run||ATT.test)return;CP.chain=CP.chain.then(async()=>{if(ATT.run||ATT.test||!CP.me)return;
+ try{const j=await CP.rpc('coding_my_start',{p_practice:PRACTICE,p_total:totMax()});if(j&&j.test)ATT.test=true;else if(j&&j.run_id){ATT.run=j.run_id;ATT.no=j.attempt_no;
+   QS.forEach((q,qi)=>q.steps.forEach((_,i)=>{if(PROG[qi].done[i])stepSaved(qi,i,true)}))}}catch(e){}
+ saveAtt();drawScore()})}
+function stepSaved(qi,i,replay){if(!replay)keepLocal();if(CP.me&&!ATT.test){const L=lineSt(qi,i),q=QS[qi],mx=lineMax(qi,i),p=PROG[qi];
+  CP.queue('coding_save_step',()=>ATT.run?{p_run_id:ATT.run,p_question:qi,p_step:i,p_title:`${q.short} · ${q.steps[i].short}`,p_points:p.pts[i],p_max:stepMax(qi,i),
+   p_hints:L.filter(x=>x===1).length,p_answer_lines:L.filter(x=>x===2).length,p_code:(p.code||[])[i]||'',
+   p_lines:mx.map((m,k)=>({max:m,earned:Math.round(lineNow(qi,i,k)*10)/10,state:['own','hint','answer'][L[k]||0]})),
+   p_runs:(p.runs||[])[i]||0,p_failed_runs:(p.fails||[])[i]||0}:null)}
+ if(!replay&&allDone()&&!ATT.finished){ATT.finished=true;saveAtt();if(CP.me&&!ATT.test)CP.queue('coding_finish',()=>ATT.run?{p_run_id:ATT.run}:null)}}
+async function loadServer(strict){if(!CP.sb){SRV=null;return}
+ try{const [st,rs]=await Promise.all([CP.rpc('coding_my_status',{p_practice:PRACTICE}),CP.rpc('coding_my_responses',{p_practice:PRACTICE})]);CP.me=st.user_id;CP.name=st.name||st.user_id;SRV={runs:st.runs||[],best:st.best,test:st.is_test,responses:rs||[]}}catch(e){SRV=null;if(strict)throw e}}
 // every attempt (newest first) with its steps, from the server when signed in, else this browser
 function attempts(){if(SRV&&!SRV.test){const by={};SRV.responses.forEach(r=>(by[r.attempt_no]=by[r.attempt_no]||[]).push(r));
   return SRV.runs.map(r=>({...r,steps:by[r.attempt_no]||[]}))}
@@ -2091,30 +2105,36 @@ function newAttempt(){keepLocal();const was=ATT.no;
 function askNewAttempt(){const sc=fmt(totPts());AU.tick();
  modal(`<h3>Start attempt ${ATT.no+1}?</h3><p>Every question starts again from 0, and the solutions lock for ${LOCK_MS/60000} minutes again. This attempt (${sc} / ${totMax()}) stays in your history, and your best attempt is your score.</p>`,'Start a new attempt','Not now',newAttempt)}
 
-// sign-in: the same student details as the escape rooms (NIAT ID, name, email, batch, section), remembered in this browser
-function signIn(){const v=$('#ov');document.body.classList.add('lobby');v.hidden=false;v.className='ov gi su';const d=CP.saved();
- const form=(e)=>`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words('Your details',.1,.1)}</h1>
-  <p class="lead">So your attempts and best score are saved. Type them once; this browser remembers you.</p>
+// login: the escape-rooms account (NIAT number + password). Every attempt is saved under it.
+async function afterLogin(){const v=$('#ov');v.hidden=false;v.className='ov gi su';v.innerHTML='<div class="ob"><div class="kk">Loading your attempts…</div></div>';
+ try{await loadServer(true)}catch(x){const m=x.message||'';if(/log in first|jwt|expired/i.test(m)){await CP.logOut();login('in',niceErr(m));return}
+  v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words('Can’t save right now',.1,.1)}</h1><p class="lead">${esc(niceErr(m))}</p>
+   <div class="row"><button class="go" id="rt">Try again ${ICO.play}</button><button class="ghost" id="sun">Practise without saving</button></div></div>`;
+  $('#rt').onclick=afterLogin;$('#sun').onclick=()=>{CP.me=null;hub()};return}
+ if(ATT.user!==CP.me){keepLocal();const same=HIST.filter(h=>h.user===CP.me);ATT={no:1+Math.max(0,...same.map(h=>h.attempt_no)),run:null,user:CP.me,test:false,finished:false,started:Date.now()};PROG=QS.map(freshQ);saveProg();clearStart()}
+ ATT.test=!!(SRV&&SRV.test);
+ // continue the open attempt on the server, or number the next one after the last
+ if(SRV&&!ATT.run&&!ATT.test){const open=SRV.runs.find(r=>r.status==='playing'&&r.attempt_no>=ATT.no);if(open){ATT.run=open.id;ATT.no=open.attempt_no}else ATT.no=Math.max(ATT.no,1+Math.max(0,...SRV.runs.map(r=>r.attempt_no)))}
+ saveAtt();drawScore();drawQTabs();hub()}
+function login(mode='in',msg=''){const v=$('#ov');document.body.classList.add('lobby');v.hidden=false;v.className='ov gi su';const up=mode==='up';
+ v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words(up?'Create your account':'Log in',.1,.1)}</h1>
+  <p class="lead">${up?'Use your NIAT number. The same account works for the escape rooms.':'Use your escape-rooms account. Every attempt and your best score are saved to it.'}</p>
+  <div class="tabs"><button class="${up?'':'on'}" data-m="in">Log in</button><button class="${up?'on':''}" data-m="up">Create account</button></div>
   <form id="suf" class="suf" autocomplete="on">
-   <label>NIAT ID<input name="niat" required value="${esc(e?.niat||'')}" autocomplete="username"></label>
-   <label>Full name<input name="name" required value="${esc(e?.name||'')}" autocomplete="name"></label>
-   <label>Email<input name="email" type="email" required value="${esc(e?.email||'')}" autocomplete="email"></label>
-   <div class="two"><label>Batch<input name="batch" required value="${esc(e?.batch||'')}"></label><label>Section<input name="section" required value="${esc(e?.section||'')}"></label></div>
-   <div class="err" id="sue" hidden></div>
-   <div class="row"><button class="go" type="submit">Save and continue ${ICO.play}</button><button class="ghost" type="button" id="sun">Practise without saving</button></div></form></div>`;
- const go=async(det,btn)=>{const e=$('#sue');if(btn){btn.disabled=true;btn.dataset.t=btn.innerHTML;btn.textContent='Saving…'}
-  try{await CP.begin(det);if(ATT.user!==CP.me){keepLocal();const same=HIST.filter(h=>h.user===CP.me);ATT={no:1+Math.max(0,...same.map(h=>h.attempt_no)),run:null,user:CP.me,test:false,finished:false,started:Date.now()};PROG=QS.map(freshQ);saveProg();clearStart();saveAtt()}
-   await loadServer(true);if(SRV&&SRV.test)ATT.test=true;
-   // continue the attempt on the server, or start numbering after the last one
-   if(SRV&&!ATT.run&&!ATT.test){const open=SRV.runs.find(r=>r.status==='playing'&&r.attempt_no>=ATT.no);if(open){ATT.run=open.id;ATT.no=open.attempt_no}else ATT.no=Math.max(ATT.no,1+Math.max(0,...SRV.runs.map(r=>r.attempt_no)))}
-   saveAtt();drawScore();hub()}
-  catch(x){if(btn){btn.disabled=false;btn.innerHTML=btn.dataset.t}if(e){e.hidden=false;e.textContent=niceErr(x.message);if(!$('#sun')){e.insertAdjacentHTML('afterend','<div class="row"><button class="ghost" id="sun">Practise without saving</button></div>');$('#sun').onclick=()=>{CP.me=null;hub()}}}else{v.innerHTML=form(det);wire();const e2=$('#sue');e2.hidden=false;e2.textContent=niceErr(x.message)}}};
- const wire=()=>{$('#suf').onsubmit=ev=>{ev.preventDefault();const f=new FormData(ev.target),det=Object.fromEntries(f.entries());go(det,ev.target.querySelector('.go'))};$('#sun').onclick=()=>{CP.me=null;hub()}};
- if(d&&d.niat){v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words('Welcome back',.1,.1)}</h1>
-   <div class="who"><b>${esc(d.name)}</b><span>${esc(d.niat)} · ${esc(d.batch||'')} ${d.section?'· '+esc(d.section):''}</span></div>
-   <div class="row"><button class="go" id="suc">Continue as ${esc((d.name||'').split(' ')[0])} ${ICO.play}</button><button class="ghost" id="suo">Not you? Change details</button></div><div class="err" id="sue" hidden></div></div>`;
-  $('#suc').onclick=e=>go(d,e.currentTarget);$('#suo').onclick=()=>{v.innerHTML=form(d);wire()}}
- else{v.innerHTML=form(null);wire()}}
+   <label>NIAT number<input name="niat" required autocomplete="username" autocapitalize="characters"></label>
+   ${up?`<label>Full name<input name="name" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label>`:''}
+   <label>Password<input name="pw" type="password" required minlength="${up?8:1}" autocomplete="${up?'new-password':'current-password'}"></label>
+   ${up?'<label>Confirm password<input name="pw2" type="password" required minlength="8" autocomplete="new-password"></label>':''}
+   <div class="err" id="sue" ${msg?'':'hidden'}>${esc(msg)}</div>
+   <div class="row"><button class="go" type="submit">${up?'Create account':'Log in'} ${ICO.play}</button></div>
+   ${up?'':'<p class="note">Forgot your password? Ask your instructor to reset it.</p>'}</form></div>`;
+ $$('.tabs [data-m]').forEach(b=>b.onclick=()=>login(b.dataset.m));
+ $('#suf').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target).entries()),btn=ev.target.querySelector('.go'),e=$('#sue');
+  const fail=m=>{e.hidden=false;e.textContent=m;btn.disabled=false;btn.innerHTML=btn.dataset.t};
+  if(up&&f.pw!==f.pw2){e.hidden=false;e.textContent='The two passwords don’t match.';return}
+  btn.dataset.t=btn.innerHTML;btn.disabled=true;btn.textContent=up?'Creating…':'Logging in…';
+  try{if(up)await CP.signUp(f.niat,f.name,f.email,f.pw);else await CP.logIn(f.niat,f.pw);afterLogin()}catch(x){fail(x.message)}}}
+async function signIn(){if(await CP.session())afterLogin();else login()}
 
 // results: this attempt, the best one, and every attempt with the code written in it
 async function results(){const v=$('#ov');document.body.classList.add('lobby');card(false);BAR.hide();untagAll();v.hidden=false;v.className='ov res';
@@ -2151,7 +2171,7 @@ function hub(){RUN++;$$('.veil,.winc,.modal').forEach(e=>e.remove());card(false)
  const v=$('#ov'),all=allDone();v.hidden=false;v.className='ov hub';
  v.innerHTML=`<div class="ob"><div class="kk">Voice lab · pick a question</div><h1>${words(all?'All three done':'Three questions, one voice agent',.1,.07)}</h1>
  <div class="abar"><span class="an">Attempt <b>${ATT.no}</b></span><span>This attempt <b>${fmt(totPts())}</b> / ${totMax()}</span><span class="bs">Best <b>${(()=>{const b=bestOf(attempts());return b?fmt(+b.score):'–'})()}</b> / ${totMax()}</span>
-  <button class="lnk" id="hres">All attempts</button><button class="lnk" id="hnew">New attempt</button>${CP.me?`<span class="me">${esc(CP.name)}</span>`:''}</div>
+  <button class="lnk" id="hres">All attempts</button><button class="lnk" id="hnew">New attempt</button>${CP.me?`<span class="me">${esc(CP.name)} · ${esc(CP.me)}</span><button class="lnk" id="hout">Log out</button>`:CP.on?'<button class="lnk" id="hin">Log in to save</button>':''}</div>
  ${all?`<div class="allbar">Your Claude Code listens, wakes on its name and talks back. This attempt scored <b>${fmt(totPts())} / ${totMax()}</b>. <button class="lnk" id="hres2">See results</button></div>`:''}
  <div class="qgrid">${QS.map((q,i)=>{const p=PROG[i],dn=qDone(i),started=p.done.some(Boolean)||p.tried.some(Boolean);
   return `<article class="qc${dn?' dn':''}" style="animation-delay:${(.35+i*.12).toFixed(2)}s"><div class="qh"><span class="ix">${dn?'✓':i+1}</span>Question ${i+1}<span class="stt">${dn?'Done':started?'In progress':'Not started'}</span></div>
@@ -2161,7 +2181,7 @@ function hub(){RUN++;$$('.veil,.winc,.modal').forEach(e=>e.remove());card(false)
   <div class="qa"><button class="go" data-play="${i}">${dn?'Replay':started?'Continue':'Start'} ${ICO.play}</button>${!dn&&solLeft()>0?`<button class="ghost lk" data-sol="${i}" title="Solutions unlock 20 minutes after you start">${ICO.lock}<span class="cd">${mmss(solLeft())}</span></button>`:`<button class="ghost" data-sol="${i}">Solution</button>`}</div></article>`}).join('')}</div></div>`;
  if(all&&!FAST)setTimeout(()=>burst(),600);
  $$('#ov [data-play]').forEach(b=>b.onclick=()=>{AU.init();switchQ(+b.dataset.play)});
- $('#hres').onclick=results;$('#hnew').onclick=askNewAttempt;if($('#hres2'))$('#hres2').onclick=results;
+ $('#hres').onclick=results;$('#hnew').onclick=askNewAttempt;if($('#hout'))$('#hout').onclick=async()=>{await CP.logOut();login()};if($('#hin'))$('#hin').onclick=()=>login();if($('#hres2'))$('#hres2').onclick=results;
  $$('#ov [data-sol]').forEach(b=>b.onclick=()=>openSolution(+b.dataset.sol,b));
  clearInterval(hub.cd);hub.cd=setInterval(()=>{const v2=$('#ov');if(v2.hidden||!v2.classList.contains('hub')){clearInterval(hub.cd);return}const left=solLeft();
   $$('#ov .ghost.lk').forEach(b=>{if(left>0)b.querySelector('.cd').textContent=mmss(left);else{b.classList.remove('lk');b.removeAttribute('title');b.textContent='Solution'}});if(left<=0)clearInterval(hub.cd)},1000)}
@@ -2172,7 +2192,7 @@ function openSolution(i,btn){const p=PROG[i];if(qDone(i)){solution(i);return}
  if(solLeft()>0){AU.buzz();if(btn){btn.classList.remove('shake');void btn.offsetWidth;btn.classList.add('shake')}
   modal(`<h3>Solution locked</h3><p>Solutions open ${LOCK_MS/60000} minutes after you start, so you get a real try first. Question ${i+1}’s solution opens in <b>${mmss(solLeft())}</b>.</p><p>Stuck? A hint shows the next thing to write, and costs only 10% of that line.</p>`,'Keep coding','Close',()=>switchQ(i));return}
  const left=p.done.filter(d=>!d).length,lose=p.done.reduce((a,d,k)=>a+(d?0:stepNow(i,k)),0);AU.tick();
- modal(`<h3>Try it first?</h3><p>You haven’t finished Question ${i+1}. Opening its solution now makes its ${plural(left,'unfinished step')} 0 points${lose?` (you lose ${fmt(lose)})`:''}. Finish it, and the solution is free.</p>`,'Open the solution','Try it first',()=>{p.done.forEach((d,k)=>{if(!d)lineSt(i,k).fill(2)});saveProg();solution(i)})}
+ modal(`<h3>Try it first?</h3><p>You haven’t finished Question ${i+1}. Opening its solution now makes its ${plural(left,'unfinished step')} 0 points${lose?` (you lose ${fmt(lose)})`:''}. Finish it, and the solution is free.</p>`,'Open the solution','Try it first',()=>{const cnt=p.done.reduce((a,d,k)=>a+(d?0:lineSt(i,k).filter(x=>x!==2).length),0);ensureRun();logEv('solution',{q:i,count:cnt,points:lose});p.done.forEach((d,k)=>{if(!d)lineSt(i,k).fill(2)});saveProg();solution(i)})}
 function solution(i){const q=QS[i],v=$('#ov');document.body.classList.add('lobby');v.hidden=false;v.className='ov fin';
  v.innerHTML=`<div class="ob"><div class="kk">Question ${i+1} · solution</div><h1>${words(q.title,.1,.07)}</h1><p class="lead">${q.doneLead}</p><pre>${q.finalCode.split('\n').map(hl).join('\n')}</pre>
  <div class="row"><button class="go" id="list">All questions ${ICO.play}</button>${qDone(i)?'':`<button class="ghost" id="tryq">Code it now</button>`}<button class="ghost" id="copy">Copy code</button></div></div>`;
