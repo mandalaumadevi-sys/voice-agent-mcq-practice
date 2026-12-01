@@ -253,6 +253,9 @@ details.rsp pre{margin:0;padding:12px 16px;max-height:360px;overflow:auto;font:4
 .suf input{width:100%;min-width:0;height:44px;padding:0 14px;border-radius:12px;border:1px solid var(--line2);background:rgba(10,8,6,.55);color:var(--text);font:500 15px var(--sans);outline:none}.suf input:focus{border-color:var(--amber)}
 .suf .two{display:grid;grid-template-columns:1fr 1fr;gap:12px}.suf .row{justify-content:flex-start;margin-top:6px}
 .ov .err{color:#FFC2B6;font-size:14px;margin-top:10px}.who{display:flex;flex-direction:column;gap:4px;margin:18px 0 22px}.who b{font:700 24px var(--head);color:var(--text)}.who span{color:var(--mute)}
+#score .tm{margin-left:6px;padding-left:10px;border-left:1px solid var(--line2);font:600 13px var(--mono);color:var(--text2);font-variant-numeric:tabular-nums;white-space:nowrap}
+.tm.low{color:#FFC2B6!important}.tm.low{animation:blink 1s steps(2) infinite}@keyframes blink{50%{opacity:.55}}.tm.up{color:#FFC2B6!important}
+.abar .tm{font:700 18px var(--mono);color:var(--amber2)}.allbar.up{background:rgba(240,132,112,.1);border-color:rgba(240,132,112,.45)}
 #mus{position:fixed;right:62px;top:16px;z-index:22;width:38px;height:38px;border-radius:12px;display:grid;place-items:center;background:rgba(22,16,13,.6);border:1px solid var(--line);backdrop-filter:blur(8px);color:var(--text2);transition:right .4s,color .25s}
 #mus svg{width:18px;height:18px}#mus.on{color:var(--amber2)}body.card #mus{right:calc(var(--cw) + 44px);top:60px}body.lobby #mus{right:18px}
 #mus.on svg{animation:bob 1.4s ease-in-out infinite}@keyframes bob{50%{transform:translateY(-2px) rotate(-6deg)}}
@@ -1111,6 +1114,8 @@ const LOCK_MS=20*60*1000,TKEY='voice_start_v1';let T0=null;try{T0=+localStorage.
 const markStart=()=>{if(T0)return;T0=Date.now();try{localStorage.setItem(TKEY,T0)}catch(e){}};
 const clearStart=()=>{T0=null;try{localStorage.removeItem(TKEY)}catch(e){}};
 const solLeft=()=>T0?Math.max(0,T0+LOCK_MS-Date.now()):LOCK_MS;
+const LIMIT_MS=35*60*1000;                                     // each attempt: 35 minutes from the first question opened
+const timeLeft=()=>T0?Math.max(0,T0+LIMIT_MS-Date.now()):LIMIT_MS;
 const mmss=ms=>{const s=Math.ceil(ms/1000);return `${Math.floor(s/60)}:${String(s%60).padStart(2,'0')}`};
 /* ===== Hints that follow the student's own code.
    Each step has a list of things to write, in order. A hint finds the first one that isn't there yet,
@@ -1948,7 +1953,7 @@ function drawPre(){const P=prefill(QI,ST.i),box=(id,code,label)=>{const e=$(id);
  box('#preTop',P.top,`Initial code (Parts 1–3)${QI===1?' + Question 1':''}${prev}`);box('#preBot',P.bot,'chat(), below your code')}
 function outLine(h,e){const o=$('#outl');o.hidden=!h;o.className='outl'+(e?' e':'');o.innerHTML=h||''}
 function cardMsg(h,cls){const m=$('#cmsg');m.hidden=!h;m.className='hintbox'+(cls?' '+cls+'box':'');m.innerHTML=h||''}
-function drawScore(pop){const e=$('#score');e.innerHTML=`<i>Score</i><b>${fmt(totPts())}</b><i>/ ${totMax()}</i>`;if(pop){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}stepBadge()}
+function drawScore(pop){const e=$('#score');e.innerHTML=`<i>Score</i><b>${fmt(totPts())}</b><i>/ ${totMax()}</i><span class="tm" title="Time left in this attempt"></span>`;tickTimer();if(pop){e.classList.remove('pop');void e.offsetWidth;e.classList.add('pop')}stepBadge()}
 // the step's points badge and whether the answer is unlocked yet
 function stepBadge(){const p=PROG[QI],i=ST.i,b=$('#pv'),a=$('#ans');if(!b||!Q.steps[i])return;
  const mx=stepMax(QI,i),now=stepNow(QI,i);
@@ -1963,7 +1968,7 @@ function loadStep(i){RUN++;ST.i=i;ST.hints=0;ST.busy=false;ST.info=null;const S=
  ED.set(S.code);drawPre();progress();stepBadge();logEv('open',{q:QI,s:i});$('#hint').innerHTML=ICO.bulb+'Hint';$('#run').disabled=false;W.gate(S.gate||'',!!S.gate);W.loomi(S.loomi??'sleep');W.tty.clear();W.tty.add('<span class="m">$ python '+Q.edFile+'</span>');
  cam(S.shot||'wide',FAST?0:1600).then(()=>{(S.tags||[]).forEach((g,k)=>setTimeout(()=>{if(ST.i===i&&!ST.busy&&document.body.classList.contains('card'))tag('t'+k,g[0],`<b>${g[1]}</b>${g[2]?`<span>${g[2]}</span>`:''}`,g[3]?'below':'')},FAST?0:k*220))});
  if(S.enter)S.enter();card(true);setTimeout(focusEnd,900)}
-async function runStep(){if(ST.busy)return;RUN++;const S=Q.steps[ST.i],t=RUN;ST.busy=true;
+async function runStep(){if(ST.busy)return;if(ATT.timeout){timeUpModal();return}RUN++;const S=Q.steps[ST.i],t=RUN;ST.busy=true;
  if(codeLines(ED.get())>codeLines(S.code)&&!PROG[QI].tried[ST.i]){PROG[QI].tried[ST.i]=true;saveProg();stepBadge()}$('#run').disabled=true;untag('bad');cardMsg('');outLine('');ED.errLine=0;ED.paint();
  const info=S.check(ED.get()),pr=PROG[QI];pr.runs=pr.runs||[];pr.fails=pr.fails||[];pr.runs[ST.i]=(pr.runs[ST.i]||0)+1;if(!info.ok)pr.fails[ST.i]=(pr.fails[ST.i]||0)+1;saveProg();
  logEv('run',{q:QI,s:ST.i,ok:!!info.ok,detail:info.ok?'':info.msg});
@@ -2038,7 +2043,7 @@ const plural=(n,w)=>`${n} ${w}${n===1?'':'s'}`;
 function intro(){document.body.classList.remove('lobby');const v=$('#ov'),p=PROG[QI],done=qDone(QI),at=done?0:Math.min(p.step,Q.steps.length-1);v.hidden=false;v.className='ov';
  v.innerHTML=`<div class="ob"><div class="kk">${Q.kicker}</div><h1>${words(Q.title)}</h1><p class="lead">${Q.lead}</p>
  <div class="path">${Q.steps.map((s,i)=>`${i?'<i></i>':''}<span><b>${p.done[i]?'✓':i+1}</b>${s.short}</span>`).join('')}</div>
- <button class="go" id="start">${done?'Play it again':at?`Continue at step ${at+1}`:'Start coding'} ${ICO.play}</button><p class="note">${done?`You scored ${qPts(QI)} / ${qMax(QI)} here. Replaying won’t change it.`:`This question is worth ${qMax(QI)} points, split over every line you write. A hint costs 10% of its line. The answer gives 0 for lines you haven’t written.`}</p></div>`;
+ <button class="go" id="start">${done?'Play it again':at?`Continue at step ${at+1}`:'Start coding'} ${ICO.play}</button><p class="note">${done?`You scored ${qPts(QI)} / ${qMax(QI)} here. Replaying won’t change it.`:`${ST.fresh?`Your ${LIMIT_MS/60000}-minute clock has started. `:`${mmss(timeLeft())} left in this attempt. `}This question is worth ${qMax(QI)} points, split over every line you write. A hint costs 10% of its line. The answer gives 0 for lines you haven’t written.`}</p></div>`;
  $('#start').onclick=()=>{AU.init();AU.lamp();v.hidden=true;loadStep(at)}}
 function finish(){card(false);BAR.hide();untagAll();document.body.classList.add('lobby');cam('wide',1800);W.loomi('happy');const v=$('#ov');v.hidden=false;v.className='ov fin';
  const nx=QS.findIndex((_,i)=>i!==QI&&!qDone(i)),all=allDone();
@@ -2078,7 +2083,7 @@ const niceErr=m=>/log in first|jwt|not authenticated/i.test(m||'')?'Your login h
 // this attempt as a history record
 function snapshot(){const qs={};let steps=[];QS.forEach((q,qi)=>{qs[qi]=qPts(qi);q.steps.forEach((st,i)=>{if(PROG[qi].done[i]){const L=lineSt(qi,i);
   steps.push({question:qi,step:i,title:`${q.short} · ${st.short}`,points:PROG[qi].pts[i],max_points:stepMax(qi,i),hints:L.filter(x=>x===1).length,answer_lines:L.filter(x=>x===2).length,code:(PROG[qi].code||[])[i]||''})}})});
- return {attempt_no:ATT.no,status:allDone()?'finished':'playing',score:Math.round(totPts()*10)/10,total:totMax(),q_scores:qs,started_at:new Date(ATT.started).toISOString(),finished_at:allDone()?new Date().toISOString():null,steps}}
+ return {attempt_no:ATT.no,status:ATT.finished?'finished':'playing',score:Math.round(totPts()*10)/10,total:totMax(),q_scores:qs,started_at:new Date(ATT.started).toISOString(),finished_at:ATT.finished?new Date(ATT.doneAt||Date.now()).toISOString():null,elapsed_sec:T0?Math.round(((ATT.doneAt||Date.now())-T0)/1000):null,timed_out:!!ATT.timeout,steps}}
 function keepLocal(){const r=snapshot();if(!r.steps.length&&!PROG.some(p=>p.tried.some(Boolean)))return;HIST=HIST.filter(h=>h.attempt_no!==r.attempt_no||h.user!==ATT.user);r.user=ATT.user;HIST.unshift(r);HIST=HIST.slice(0,50);saveHist()}
 // a run row for this attempt, made when the first question opens
 function ensureRun(){if(!CP.me||ATT.run||ATT.test)return;CP.chain=CP.chain.then(async()=>{if(ATT.run||ATT.test||!CP.me)return;
@@ -2090,7 +2095,19 @@ function stepSaved(qi,i,replay){if(!replay)keepLocal();if(CP.me&&!ATT.test){cons
    p_hints:L.filter(x=>x===1).length,p_answer_lines:L.filter(x=>x===2).length,p_code:(p.code||[])[i]||'',
    p_lines:mx.map((m,k)=>({max:m,earned:Math.round(lineNow(qi,i,k)*10)/10,state:['own','hint','answer'][L[k]||0]})),
    p_runs:(p.runs||[])[i]||0,p_failed_runs:(p.fails||[])[i]||0}:null)}
- if(!replay&&allDone()&&!ATT.finished){ATT.finished=true;saveAtt();if(CP.me&&!ATT.test)CP.queue('coding_finish',()=>ATT.run?{p_run_id:ATT.run}:null)}}
+ if(!replay&&allDone()&&!ATT.finished){ATT.finished=true;ATT.doneAt=Date.now();saveAtt();keepLocal();const el=Math.round((ATT.doneAt-(T0||ATT.doneAt))/1000);
+  if(CP.me&&!ATT.test)CP.queue('coding_finish',()=>ATT.run?{p_run_id:ATT.run,p_elapsed_sec:el,p_timed_out:false}:null)}}
+// the attempt's clock: top bar + question list; at 0 the attempt ends with the points earned so far
+function timerText(){if(ATT.timeout)return 'Time up';if(ATT.finished&&ATT.doneAt&&T0)return 'Done in '+mmss(ATT.doneAt-T0);return mmss(timeLeft())}
+function tickTimer(){const t=timerText(),low=T0&&!ATT.finished&&timeLeft()<5*60*1000;$$('.tm').forEach(e=>{e.textContent=(ATT.finished||ATT.timeout?'':'⏱ ')+t;e.classList.toggle('low',!!low);e.classList.toggle('up',!!ATT.timeout)});
+ if(T0&&!ATT.finished&&timeLeft()<=0)endByTime()}
+function endByTime(){ATT.finished=true;ATT.timeout=true;ATT.doneAt=T0+LIMIT_MS;saveAtt();keepLocal();RUN++;ST.busy=false;
+ if(CP.me&&!ATT.test)CP.queue('coding_finish',()=>ATT.run?{p_run_id:ATT.run,p_elapsed_sec:LIMIT_MS/1000,p_timed_out:true}:null);
+ $$('.veil,.winc,.modal').forEach(e=>e.remove());card(false);BAR.hide();untagAll();AU.buzz();timeUpModal()}
+function timeUpModal(){$$('.modal').forEach(e=>e.remove());
+ modal(`<h3>Time’s up</h3><p>The ${LIMIT_MS/60000} minutes for attempt ${ATT.no} are over. You scored <b>${fmt(totPts())} / ${totMax()}</b>, and it’s saved. Start a new attempt any time for another ${LIMIT_MS/60000} minutes.</p>`,'See results','Question list',results);
+ const n=$('.modal .cn');if(n)n.onclick=()=>{$('.modal').remove();hub()}}
+setInterval(tickTimer,1000);
 async function loadServer(strict){if(!CP.sb){SRV=null;return}
  try{const [st,rs]=await Promise.all([CP.rpc('coding_my_status',{p_practice:PRACTICE}),CP.rpc('coding_my_responses',{p_practice:PRACTICE})]);CP.me=st.user_id;CP.name=st.name||st.user_id;SRV={runs:st.runs||[],best:st.best,test:st.is_test,responses:rs||[]}}catch(e){SRV=null;if(strict)throw e}}
 // every attempt (newest first) with its steps, from the server when signed in, else this browser
@@ -2115,6 +2132,9 @@ async function afterLogin(){const v=$('#ov');v.hidden=false;v.className='ov gi s
  ATT.test=!!(SRV&&SRV.test);
  // continue the open attempt on the server, or number the next one after the last
  if(SRV&&!ATT.run&&!ATT.test){const open=SRV.runs.find(r=>r.status==='playing'&&r.attempt_no>=ATT.no);if(open){ATT.run=open.id;ATT.no=open.attempt_no}else ATT.no=Math.max(ATT.no,1+Math.max(0,...SRV.runs.map(r=>r.attempt_no)))}
+ // an attempt that ended here (time up or all done) while logged out is closed on the server too
+ if(ATT.finished&&ATT.run&&SRV){const r=SRV.runs.find(x=>x.id===ATT.run);if(r&&r.status==='playing'){const end=ATT.doneAt||Date.now();
+  CP.queue('coding_finish',{p_run_id:ATT.run,p_elapsed_sec:Math.round((end-(T0||end))/1000),p_timed_out:!!ATT.timeout})}}
  saveAtt();drawScore();drawQTabs();hub()}
 function login(mode='in',msg=''){const v=$('#ov');document.body.classList.add('lobby');v.hidden=false;v.className='ov gi su';const up=mode==='up';
  v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words(up?'Create your account':'Log in',.1,.1)}</h1>
@@ -2141,14 +2161,14 @@ async function results(){const v=$('#ov');document.body.classList.add('lobby');c
  v.innerHTML='<div class="ob"><div class="kk">Loading your attempts…</div></div>';keepLocal();if(CP.me){await CP.chain;await loadServer()}
  const list=attempts(),best=bestOf(list),cur=list.find(a=>a.attempt_no===ATT.no)||snapshot(),done=allDone();
  const qcell=(a,qi)=>{const x=a.q_scores&&a.q_scores[qi];return x==null?'–':fmt(+x)};
- v.innerHTML=`<div class="ob"><div class="kk">Voice lab · results${CP.me?` · ${esc(CP.name)}`:''}</div><h1>${words(done?'All three done':'Your attempts',.1,.08)}</h1>
- <div class="rs"><div class="rc"><span>${done?'This attempt':'Attempt '+ATT.no+' so far'}</span><b>${fmt(+cur.score)}</b><em>/ ${totMax()}</em></div>
+ v.innerHTML=`<div class="ob"><div class="kk">Voice lab · results${CP.me?` · ${esc(CP.name)}`:''}</div><h1>${words(ATT.timeout?'Time’s up':done?'All three done':'Your attempts',.1,.08)}</h1>
+ <div class="rs"><div class="rc"><span>${ATT.timeout?'Attempt '+ATT.no+' · time up':done?'This attempt':'Attempt '+ATT.no+' so far'}</span><b>${fmt(+cur.score)}</b><em>/ ${totMax()}</em></div>
   <div class="rc best"><span>Best score${best?` · attempt ${best.attempt_no}`:''}</span><b>${best?fmt(+best.score):'–'}</b><em>/ ${totMax()}</em></div>
   <div class="rc"><span>Attempts</span><b>${list.length}</b><em>no limit</em></div></div>
  ${CP.me||!CP.on?'':'<p class="note">You’re practising without saving, so these attempts are kept only in this browser.</p>'}
- <table class="at"><thead><tr><th>#</th><th>Date</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Total</th><th></th></tr></thead><tbody>
+ <table class="at"><thead><tr><th>#</th><th>Date</th><th>Q1</th><th>Q2</th><th>Q3</th><th>Total</th><th>Time</th><th></th></tr></thead><tbody>
  ${list.map(a=>`<tr class="${best&&a.attempt_no===best.attempt_no?'bst':''}"><td>${a.attempt_no}${best&&a.attempt_no===best.attempt_no?' <i>Best</i>':''}</td><td>${new Date(a.started_at).toLocaleDateString(undefined,{day:'numeric',month:'short'})}${a.status==='finished'?'':' · <em>unfinished</em>'}</td>
-  ${QS.map((_,qi)=>`<td>${qcell(a,qi)}</td>`).join('')}<td><b>${fmt(+a.score)}</b> / ${a.total||totMax()}</td><td><button class="lnk" data-att="${a.attempt_no}">${a.steps&&a.steps.length?'Answers':'–'}</button></td></tr>`).join('')}</tbody></table>
+  ${QS.map((_,qi)=>`<td>${qcell(a,qi)}</td>`).join('')}<td><b>${fmt(+a.score)}</b> / ${a.total||totMax()}</td><td>${a.elapsed_sec!=null?mmss(a.elapsed_sec*1000):'–'}${a.timed_out?' <em>time up</em>':''}</td><td><button class="lnk" data-att="${a.attempt_no}">${a.steps&&a.steps.length?'Answers':'–'}</button></td></tr>`).join('')}</tbody></table>
  <div id="resp"></div>
  <div class="row"><button class="go" id="again">Start a new attempt ${ICO.play}</button><button class="ghost" id="list">All questions</button></div></div>`;
  if(done&&!FAST)setTimeout(()=>burst(),500);
@@ -2163,16 +2183,16 @@ function gameIntro(){document.body.classList.add('lobby');const v=$('#ov');v.hid
  <div class="wave">${Array.from({length:15},(_,i)=>`<i style="animation-delay:${(Math.abs(7-i)*.07).toFixed(2)}s"></i>`).join('')}</div>
  <button class="orb" id="orb" aria-label="Tap the mic to start"><span class="ring"></span><span class="ring"></span><span class="ring"></span>${ICO.mic}</button>
  <div class="tap" id="tap">Tap the mic to wake the lab</div>
- <div class="rules"><span><b>${QS.length}</b> questions · <b>${QS.reduce((a,q)=>a+q.steps.length,0)}</b> steps</span><span><b>100</b> points a question · every line counts</span><span>Attempt as many times as you like · <b>best score</b> counts</span><span class="zr">Hint → <b>−10%</b> of that line</span><span class="zr">Answer → <b>0</b> for unwritten lines</span><span>Solutions unlock after <b>${LOCK_MS/60000}</b> min</span></div></div>`;
- $('#orb').onclick=async()=>{if(v.classList.contains('wake'))return;markStart();AU.init();AU.lamp();AU.tone(220,.5,'sine',.15,660);v.classList.add('wake');$('#tap').textContent='Listening…';W.loomi('');
+ <div class="rules"><span><b>${QS.length}</b> questions · <b>${QS.reduce((a,q)=>a+q.steps.length,0)}</b> steps</span><span><b>100</b> points a question · every line counts</span><span><b>${LIMIT_MS/60000}</b> min an attempt · the clock starts at your first question</span><span>Attempt as many times as you like · <b>best score</b> counts</span><span class="zr">Hint → <b>−10%</b> of that line</span><span class="zr">Answer → <b>0</b> for unwritten lines</span><span>Solutions unlock after <b>${LOCK_MS/60000}</b> min</span></div></div>`;
+ $('#orb').onclick=async()=>{if(v.classList.contains('wake'))return;AU.init();AU.lamp();AU.tone(220,.5,'sine',.15,660);v.classList.add('wake');$('#tap').textContent='Listening…';W.loomi('');
   await sleep(FAST?0:700);AU.chime();W.loomi('happy');$('#tap').textContent='It’s awake. Pick a question';await sleep(FAST?0:1000);if(CP.on)signIn();else hub()}}
 // the question list: open any question, see the points, open a solution
 function hub(){RUN++;$$('.veil,.winc,.modal').forEach(e=>e.remove());card(false);BAR.hide();untagAll();SUB.clear();document.body.classList.add('lobby');cam('intro',FAST?0:1400);
  const v=$('#ov'),all=allDone();v.hidden=false;v.className='ov hub';
  v.innerHTML=`<div class="ob"><div class="kk">Voice lab · pick a question</div><h1>${words(all?'All three done':'Three questions, one voice agent',.1,.07)}</h1>
- <div class="abar"><span class="an">Attempt <b>${ATT.no}</b></span><span>This attempt <b>${fmt(totPts())}</b> / ${totMax()}</span><span class="bs">Best <b>${(()=>{const b=bestOf(attempts());return b?fmt(+b.score):'–'})()}</b> / ${totMax()}</span>
+ <div class="abar"><span class="an">Attempt <b>${ATT.no}</b></span><span>This attempt <b>${fmt(totPts())}</b> / ${totMax()}</span><span>Time <b class="tm"></b></span><span class="bs">Best <b>${(()=>{const b=bestOf(attempts());return b?fmt(+b.score):'–'})()}</b> / ${totMax()}</span>
   <button class="lnk" id="hres">All attempts</button><button class="lnk" id="hnew">New attempt</button>${CP.me?`<span class="me">${esc(CP.name)} · ${esc(CP.me)}</span><button class="lnk" id="hout">Log out</button>`:CP.on?'<button class="lnk" id="hin">Log in to save</button>':''}</div>
- ${all?`<div class="allbar">Your Claude Code listens, wakes on its name and talks back. This attempt scored <b>${fmt(totPts())} / ${totMax()}</b>. <button class="lnk" id="hres2">See results</button></div>`:''}
+ ${ATT.timeout?`<div class="allbar up">Time’s up for attempt ${ATT.no}: <b>${fmt(totPts())} / ${totMax()}</b> is saved. <button class="lnk" id="hres2">See results</button> <button class="lnk" id="hnew2">Start a new attempt</button></div>`:all?`<div class="allbar">Your Claude Code listens, wakes on its name and talks back. This attempt scored <b>${fmt(totPts())} / ${totMax()}</b>. <button class="lnk" id="hres2">See results</button></div>`:''}
  <div class="qgrid">${QS.map((q,i)=>{const p=PROG[i],dn=qDone(i),started=p.done.some(Boolean)||p.tried.some(Boolean);
   return `<article class="qc${dn?' dn':''}" style="animation-delay:${(.35+i*.12).toFixed(2)}s"><div class="qh"><span class="ix">${dn?'✓':i+1}</span>Question ${i+1}<span class="stt">${dn?'Done':started?'In progress':'Not started'}</span></div>
   <h3>${q.short}</h3><p>${q.lead}</p>
@@ -2181,7 +2201,7 @@ function hub(){RUN++;$$('.veil,.winc,.modal').forEach(e=>e.remove());card(false)
   <div class="qa"><button class="go" data-play="${i}">${dn?'Replay':started?'Continue':'Start'} ${ICO.play}</button>${!dn&&solLeft()>0?`<button class="ghost lk" data-sol="${i}" title="Solutions unlock 20 minutes after you start">${ICO.lock}<span class="cd">${mmss(solLeft())}</span></button>`:`<button class="ghost" data-sol="${i}">Solution</button>`}</div></article>`}).join('')}</div></div>`;
  if(all&&!FAST)setTimeout(()=>burst(),600);
  $$('#ov [data-play]').forEach(b=>b.onclick=()=>{AU.init();switchQ(+b.dataset.play)});
- $('#hres').onclick=results;$('#hnew').onclick=askNewAttempt;if($('#hout'))$('#hout').onclick=async()=>{await CP.logOut();login()};if($('#hin'))$('#hin').onclick=()=>login();if($('#hres2'))$('#hres2').onclick=results;
+ $('#hres').onclick=results;$('#hnew').onclick=askNewAttempt;if($('#hout'))$('#hout').onclick=async()=>{await CP.logOut();login()};if($('#hin'))$('#hin').onclick=()=>login();if($('#hres2'))$('#hres2').onclick=results;if($('#hnew2'))$('#hnew2').onclick=askNewAttempt;tickTimer();
  $$('#ov [data-sol]').forEach(b=>b.onclick=()=>openSolution(+b.dataset.sol,b));
  clearInterval(hub.cd);hub.cd=setInterval(()=>{const v2=$('#ov');if(v2.hidden||!v2.classList.contains('hub')){clearInterval(hub.cd);return}const left=solLeft();
   $$('#ov .ghost.lk').forEach(b=>{if(left>0)b.querySelector('.cd').textContent=mmss(left);else{b.classList.remove('lk');b.removeAttribute('title');b.textContent='Solution'}});if(left<=0)clearInterval(hub.cd)},1000)}
@@ -2203,7 +2223,7 @@ const SCN={};
 function mkScene(k,build,a,sh,bg){const s={S:new THREE.Scene(),UPD:[],G:{},A:a,SH:sh};s.S.background=new THREE.Color(bg);s.S.environment=ENV;SCN[k]=s;S=s.S;UPD=s.UPD;G=s.G;A=a;SH=sh;build()}
 function useScene(k){const s=SCN[k];S=s.S;UPD=s.UPD;G=s.G;A=s.A;SH=s.SH;if(RP)RP.scene=S;drawTTY()}
 function drawQTabs(){$('#qtabs').innerHTML=QS.map((q,i)=>`<button class="${i===QI?'on':''}${qDone(i)?' dn':''}" data-q="${i}"><b>${qDone(i)?'✓':i+1}</b><span>${q.tab}</span></button>`).join('')}
-function switchQ(i){markStart();ensureRun();RUN++;QI=i;Q=QS[i];GOOD=null;ST.busy=false;ST.info=null;$$('.veil,.winc,.modal').forEach(e=>e.remove());card(false);BAR.hide();untagAll();
+function switchQ(i){if(ATT.timeout){timeUpModal();return}ST.fresh=!T0;markStart();ensureRun();tickTimer();RUN++;QI=i;Q=QS[i];GOOD=null;ST.busy=false;ST.info=null;$$('.veil,.winc,.modal').forEach(e=>e.remove());card(false);BAR.hide();untagAll();
  W.reset();useScene(Q.scene);W.reset();W.loomi('sleep');CS=JSON.parse(JSON.stringify(SH.intro));TTY.items=[];drawTTY();$('#dots').innerHTML='';drawQTabs();drawScore();
  try{localStorage.setItem('voice_q',i)}catch(e){}intro()}
 

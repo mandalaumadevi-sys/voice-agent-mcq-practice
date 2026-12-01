@@ -53,6 +53,9 @@ alter table public.coding_runs add column if not exists runs_total       int not
 alter table public.coding_runs add column if not exists runs_failed      int not null default 0;
 alter table public.coding_runs add column if not exists current_question int;
 alter table public.coding_runs add column if not exists current_step     int;
+alter table public.coding_runs add column if not exists time_limit_sec   int not null default 2100;   -- 35 minutes an attempt
+alter table public.coding_runs add column if not exists elapsed_sec      int;                         -- from the first question to the end
+alter table public.coding_runs add column if not exists timed_out        boolean not null default false;
 alter table public.coding_steps add column if not exists lines       jsonb not null default '[]'::jsonb;  -- [{max, earned, state: own|hint|answer}]
 alter table public.coding_steps add column if not exists runs        int not null default 0;
 alter table public.coding_steps add column if not exists failed_runs int not null default 0;
@@ -94,6 +97,7 @@ returns json language sql stable security definer set search_path = public as $$
     'runs', coalesce((select json_agg(json_build_object('id', r.id, 'attempt_no', r.attempt_no, 'status', r.status,
                         'score', r.score, 'total', r.total, 'q_scores', r.q_scores, 'steps_done', r.steps_done, 'hints_used', r.hints_used,
                         'answer_lines', r.answer_lines, 'solutions_opened', r.solutions_opened, 'runs_total', r.runs_total,
+                        'elapsed_sec', r.elapsed_sec, 'timed_out', r.timed_out, 'time_limit_sec', r.time_limit_sec,
                         'started_at', r.started_at, 'finished_at', r.finished_at) order by r.attempt_no desc)
                       from coding_runs r where r.user_id = p_user and r.practice = p_practice), '[]'::json),
     'best', (select max(score) from coding_runs where user_id = p_user and practice = p_practice and status = 'finished'),
@@ -178,14 +182,17 @@ begin
   perform coding_recount(p_run_id);
 end $$;
 
--- all questions done
-create or replace function public.coding_finish(p_run_id uuid)
+-- the attempt ends: all questions done, or the 35 minutes ran out (timed_out)
+drop function if exists public.coding_finish(uuid);
+create or replace function public.coding_finish(p_run_id uuid, p_elapsed_sec int, p_timed_out boolean)
 returns json language plpgsql security definer set search_path = public as $$
 declare r coding_runs;
 begin
-  update coding_runs set status = 'finished', finished_at = now(), last_seen = now(), current_question = null, current_step = null
+  update coding_runs set status = 'finished', finished_at = now(), last_seen = now(), current_question = null, current_step = null,
+         elapsed_sec = least(greatest(coalesce(p_elapsed_sec, 0), 0), time_limit_sec), timed_out = coalesce(p_timed_out, false)
   where id = p_run_id and status = 'playing' and user_id = my_user_id() returning * into r;
-  if found then insert into coding_events (run_id, user_id, kind, points) values (r.id, r.user_id, 'finish', r.score); end if;
+  if found then insert into coding_events (run_id, user_id, kind, points, detail)
+                values (r.id, r.user_id, 'finish', r.score, case when r.timed_out then 'time up' else 'all questions done' end); end if;
   if not found then select * into r from coding_runs where id = p_run_id and user_id = my_user_id(); end if;
   if r.id is null then return null; end if;
   return coding_status_of(r.user_id, r.practice);
@@ -208,17 +215,18 @@ revoke execute on function public.coding_my_start(text, int)                    
 revoke execute on function public.coding_recount(uuid)                                            from public, anon, authenticated;
 revoke execute on function public.coding_log(uuid, text, int, int, int, int, numeric, boolean, text) from public, anon, authenticated;
 revoke execute on function public.coding_save_step(uuid, int, int, text, numeric, int, int, int, text, jsonb, int, int) from public, anon, authenticated;
-revoke execute on function public.coding_finish(uuid)                                              from public, anon, authenticated;
+revoke execute on function public.coding_finish(uuid, int, boolean)                                from public, anon, authenticated;
 revoke execute on function public.coding_my_responses(text)                                        from public, anon, authenticated;
 grant execute on function public.coding_my_status(text)                                           to authenticated;
 grant execute on function public.coding_my_start(text, int)                                       to authenticated;
 grant execute on function public.coding_log(uuid, text, int, int, int, int, numeric, boolean, text) to authenticated;
 grant execute on function public.coding_save_step(uuid, int, int, text, numeric, int, int, int, text, jsonb, int, int) to authenticated;
-grant execute on function public.coding_finish(uuid)                                              to authenticated;
+grant execute on function public.coding_finish(uuid, int, boolean)                                to authenticated;
 grant execute on function public.coding_my_responses(text)                                        to authenticated;
 
 -- one row per student: attempts, best total, best per question, latest attempt (dashboard admins; or the SQL Editor)
-create or replace view public.coding_summary with (security_invoker = true) as
+drop view if exists public.coding_summary;
+create view public.coding_summary with (security_invoker = true) as
 select s.user_id, s.name, s.email, r.practice,
        count(r.id)                                         as attempts,
        count(r.id) filter (where r.status = 'finished')    as finished_attempts,
@@ -230,6 +238,8 @@ select s.user_id, s.name, s.email, r.practice,
        sum(r.hints_used)                                   as hints_used,
        sum(r.answer_lines)                                 as answer_lines,
        sum(r.solutions_opened)                             as solutions_opened,
+       count(r.id) filter (where r.timed_out)              as timed_out_attempts,
+       min(r.elapsed_sec) filter (where r.status = 'finished' and not r.timed_out) as fastest_finish_sec,
        max(r.total)                                        as total,
        max(r.last_seen)                                    as last_seen
 from public.students s
