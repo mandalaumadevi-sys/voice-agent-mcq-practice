@@ -1,4 +1,4 @@
--- Module quiz (module-quiz/ on the site): LangGraph League module exam.
+-- Module quiz (module-quizzes/langgraph-league/ on the site): LangGraph League module exam.
 -- Same start as the escape rooms: NIAT ID, full name, email, batch and section once, remembered in the browser.
 -- Run AFTER schema.sql, accounts.sql and no-password.sql:
 -- Supabase → SQL Editor → New query → paste → Run. Safe to run again.
@@ -58,7 +58,8 @@ drop policy if exists admin_read on public.exam_runs;
 drop policy if exists admin_read on public.exam_answers;
 create policy admin_read on public.exam_runs    for select to authenticated using (public.is_dashboard_admin());
 create policy admin_read on public.exam_answers for select to authenticated using (public.is_dashboard_admin());
-revoke all on public.exam_runs, public.exam_answers from anon;
+revoke all on public.exam_runs, public.exam_answers from anon, authenticated;
+grant select on public.exam_runs, public.exam_answers to authenticated;        -- only dashboard admins see rows (policies above)
 
 -- a student's attempts at the exam (internal)
 create or replace function public.exam_status_of(p_user text, p_exam text)
@@ -167,3 +168,21 @@ select s.user_id as niat_id, s.name, s.email, s.batch, s.section, r.exam, r.atte
 from public.students s
 join public.exam_runs r on r.user_id = s.user_id;
 grant select on public.exam_summary to authenticated;
+
+-- dashboard button "Let them retake": removes one attempt (and its answers) so the student can start again.
+-- Only dashboard admins can call it.
+create or replace function public.exam_admin_remove_run(p_run_id uuid)
+returns void language plpgsql security definer set search_path = public as $$
+begin
+  if not is_dashboard_admin() then raise exception 'Dashboard admins only'; end if;
+  delete from exam_runs where id = p_run_id;
+end $$;
+revoke execute on function public.exam_admin_remove_run(uuid) from public, anon;
+grant execute on function public.exam_admin_remove_run(uuid) to authenticated;
+
+-- live updates on the dashboard (it also refreshes every 15 s without this)
+do $$ begin
+  if exists (select 1 from pg_publication where pubname = 'supabase_realtime') then
+    begin alter publication supabase_realtime add table public.exam_runs; exception when duplicate_object then null; end;
+  end if;
+end $$;
