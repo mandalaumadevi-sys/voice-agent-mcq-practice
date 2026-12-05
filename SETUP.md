@@ -47,3 +47,10 @@ Updates arrive instantly through Supabase Realtime; it also refreshes every 15 s
 - `tracking.js <outdir>` checks the start flow (form, remembered details, edit, Not you?), what reaches the database, the attempt limit, the test login and the offline error (`ROOM=coding-agent-cli` for the other room)
 - `dashboard.js <outdir>` opens the dashboard with sample data
 - `database/schema.sql` + `accounts.sql` + `no-password.sql` were tested in PGlite (Postgres in WebAssembly): limits, scoring, access rules
+
+## Module quiz (LangGraph League)
+- Page: `module-quiz/langgraph-league/` (also `module-quiz/`). Same start as the rooms: NIAT ID, full name, email, batch, section once; remembered on later visits (Welcome back card, Edit details, Not you?).
+- Database: run `database/add-module-quiz.sql` once in the SQL Editor (after `no-password.sql`). Safe to run again.
+- One attempt per student by default. To allow more: `update room_settings set max_attempts = 2 where room = 'module-quiz-langgraph-league';`
+- Results: `select * from exam_summary where exam = 'module-quiz-langgraph-league' order by score desc;` (every answer is in `exam_answers`, the full attempt in `exam_runs.state`).
+- `TEST-01` takes the exam with no limit and saves nothing.
