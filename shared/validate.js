@@ -5,7 +5,7 @@
 window.CHECK = (() => {
   const NIAT = /^NIAT\d{2}[A-Z0-9]{3,8}$/;            // NIAT + 2-digit year + 3–8 letters/digits, e.g. NIAT24A1234
   const TEST = /^TEST-\d{1,3}$/;                       // instructor test IDs (TEST-01)
-  const STAFF = /^NW\d{3,10}$/;                        // instructor employee IDs (NW + digits); accepted, never shown on the page
+  const STAFF = /^NW\d{7}$/;                           // instructor employee IDs (NW + 7 digits, e.g. NW0008628); accepted, never shown on the page
   const SEQ = '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ 9876543210 ZYXWVUTSRQPONMLKJIHGFEDCBA';
   const DUMMY = ['example', 'test', 'testing', 'tester', 'sample', 'demo', 'dummy', 'fake', 'abc', 'abcd', 'abcde', 'abcdef', 'xyz',
     'asdf', 'asdfg', 'asdfgh', 'qwerty', 'qwertyuiop', 'zxcv', 'zxcvbn', 'user', 'username', 'name', 'yourname', 'myname', 'firstname',

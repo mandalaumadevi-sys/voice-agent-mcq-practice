@@ -1,7 +1,7 @@
 -- Proper checks for every sign-in (escape rooms, module quizzes, classroom quizzes, coding practice).
 -- The pages run the same checks while the student types (shared/validate.js); these stop anything that skips the page.
 --   NIAT ID   NIAT + 2-digit year (18 to next year) + 3 to 8 letters/digits; no sample IDs (NIAT24A1234, NIAT25AAAA, NIAT2412345)
---             instructors may type their employee ID (NW + 3 to 10 digits); test IDs in test_accounts, like TEST-01, still work
+--             instructors may type their employee ID (NW + 7 digits, e.g. NW0008628); test IDs in test_accounts, like TEST-01, still work
 --   Name      letters, spaces and . ' - only, 3 to 60 characters
 --   Email     a well-formed address; no sample/throwaway domains (example.com, mailinator.com …) or typos like .con;
 --             no sample names (example@, test123@, abcd@, aaaa@); Gmail needs 6 to 30 letters/digits before the @
@@ -14,7 +14,7 @@
 create or replace function public.check_niat(p text) returns text language sql stable as $$
   select case
     when coalesce(p, '') = '' then 'Enter your NIAT ID.'
-    when p ~ '^NW[0-9]{3,10}$' then ''                     -- instructor employee IDs (never shown on the page)
+    when p ~ '^NW[0-9]{7}$' then ''                         -- instructor employee IDs (never shown on the page)
     when p !~ '^NIAT[0-9]{2}[A-Z0-9]{3,8}$' then 'Check your NIAT ID: NIAT, the 2-digit year, then 3 to 8 letters or digits (NIAT24A1234).'
     when substr(p, 5, 2)::int < 18 or substr(p, 5, 2)::int > extract(year from now())::int % 100 + 1
       then 'Check the year in your NIAT ID: ' || substr(p, 5, 2) || ' is not a joining year.'
