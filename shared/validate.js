@@ -5,6 +5,12 @@
 window.CHECK = (() => {
   const NIAT = /^NIAT\d{2}[A-Z0-9]{3,8}$/;            // NIAT + 2-digit year + 3–8 letters/digits, e.g. NIAT24A1234
   const TEST = /^TEST-\d{1,3}$/;                       // instructor test IDs (TEST-01)
+  const STAFF = /^NW\d{3,10}$/;                        // instructor employee IDs (NW + digits); accepted, never shown on the page
+  const SEQ = '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ 9876543210 ZYXWVUTSRQPONMLKJIHGFEDCBA';
+  const DUMMY = ['example', 'test', 'testing', 'tester', 'sample', 'demo', 'dummy', 'fake', 'abc', 'abcd', 'abcde', 'abcdef', 'xyz',
+    'asdf', 'asdfg', 'asdfgh', 'qwerty', 'qwertyuiop', 'zxcv', 'zxcvbn', 'user', 'username', 'name', 'yourname', 'myname', 'firstname',
+    'lastname', 'fullname', 'email', 'mail', 'youremail', 'myemail', 'student', 'admin', 'info', 'none', 'null', 'noreply', 'nil',
+    'johndoe', 'janedoe', 'foo', 'bar', 'foobar', 'niat'];
   const NAME = /^[A-Za-z][A-Za-z .'-]*[A-Za-z.]$/;
   const MAIL = /^[a-z0-9_%+-]+(\.[a-z0-9_%+-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}$/;
   const POPULAR = ['gmail.com', 'yahoo.com', 'yahoo.co.in', 'yahoo.in', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com',
@@ -33,12 +39,16 @@ window.CHECK = (() => {
   const niat = v => {
     v = String(v || '').trim().toUpperCase();
     if (!v) return 'Enter your NIAT ID.';
-    if (TEST.test(v)) return '';
+    if (TEST.test(v) || STAFF.test(v)) return '';
     if (/\s/.test(v)) return 'No spaces in the NIAT ID.';
     if (!v.startsWith('NIAT')) return 'Your NIAT ID starts with NIAT, like NIAT24A1234.';
     if (!/^NIAT\d{2}/.test(v)) return 'After NIAT comes your 2-digit year, like NIAT24A1234.';
     if (/[^A-Z0-9]/.test(v)) return 'Use only letters and digits, like NIAT24A1234.';
     if (!NIAT.test(v)) return 'Check your NIAT ID: NIAT, the 2-digit year, then 3 to 8 letters or digits (NIAT24A1234).';
+    const yy = +v.slice(4, 6), now = new Date().getFullYear() % 100, rest = v.slice(6);
+    if (yy < 18 || yy > now + 1) return `Check the year in your NIAT ID: ${v.slice(4, 6)} is not a joining year.`;
+    if (v === 'NIAT24A1234' || /^(.)\1+$/.test(rest) || SEQ.includes(rest) || /TEST|DUMMY|FAKE|SAMPLE|XXX/.test(rest))
+      return 'This looks like a sample NIAT ID. Enter your own NIAT ID.';
     return '';
   };
   const name = v => {
@@ -62,6 +72,13 @@ window.CHECK = (() => {
     if (!MAIL.test(v)) return 'Check the email: letters, digits and . _ + - only, like name@gmail.com.';
     if (BAD_TLD.includes(dom.split('.').pop())) return `Check the end of the email: did you mean ${user}@${dom.replace(/\.[a-z]+$/, '.com')}?`;
     if (FAKE.includes(dom)) return 'Use your own email, not a sample or throwaway address.';
+    const base = user.split('+')[0].replace(/\./g, '').replace(/[\d_-]+$/, '');
+    if (!/[a-z]/.test(user) || DUMMY.includes(base) || (base.length >= 3 && (/^(.)\1+$/.test(base) || SEQ.includes(base.toUpperCase()))))
+      return 'Use your own email, not a sample address like example@gmail.com.';
+    if (dom === 'gmail.com') {
+      const g = user.split('+')[0].replace(/\./g, '');
+      if (g.length < 6 || g.length > 30 || /[^a-z0-9]/.test(g)) return 'A Gmail address has 6 to 30 letters or digits before the @. Check your email.';
+    }
     const s = suggest(dom);
     if (s) return `Did you mean ${user}@${s}?`;
     return '';
