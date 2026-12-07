@@ -332,6 +332,7 @@ details.rsp pre{margin:0;padding:12px 16px;max-height:360px;overflow:auto;font:4
 <!-- attempts are saved in the escape rooms' Supabase project (on the site: ../../shared/config.js); without it, practice mode -->
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../../shared/config.js" onerror="void 0"></script>
+<script src="../../shared/validate.js" onerror="void 0"></script>
 <script type="importmap">{"imports":{"three":"https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js","three/addons/":"https://cdn.jsdelivr.net/npm/three@0.160.0/examples/jsm/"}}</script>
 <script type="module">
 import * as THREE from "three";
@@ -2140,18 +2141,20 @@ function login(mode='in',msg=''){const v=$('#ov');document.body.classList.add('l
  v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words(up?'Create your account':'Log in',.1,.1)}</h1>
   <p class="lead">${up?'Use your NIAT number. The same account works for the escape rooms.':'Use your escape-rooms account. Every attempt and your best score are saved to it.'}</p>
   <div class="tabs"><button class="${up?'':'on'}" data-m="in">Log in</button><button class="${up?'on':''}" data-m="up">Create account</button></div>
-  <form id="suf" class="suf" autocomplete="on">
-   <label>NIAT number<input name="niat" required autocomplete="username" autocapitalize="characters"></label>
-   ${up?`<label>Full name<input name="name" required autocomplete="name"></label><label>Email<input name="email" type="email" required autocomplete="email"></label>`:''}
-   <label>Password<input name="pw" type="password" required minlength="${up?8:1}" autocomplete="${up?'new-password':'current-password'}"></label>
-   ${up?'<label>Confirm password<input name="pw2" type="password" required minlength="8" autocomplete="new-password"></label>':''}
+  <form id="suf" class="suf" autocomplete="on" novalidate>
+   <label>NIAT number<input name="niat" required maxlength="16" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="e.g. NIAT24A1234"></label>
+   ${up?`<label>Full name<input name="name" required maxlength="60" autocomplete="name" placeholder="As on your NIAT ID"></label><label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="name@gmail.com"></label>`:''}
+   <label>Password<input name="pw" type="password" required maxlength="72" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'Create a strong password':'Your password'}"></label>
+   ${up?'<label>Confirm password<input name="pw2" type="password" required maxlength="72" autocomplete="new-password" placeholder="Type it again"></label>':''}
    <div class="err" id="sue" ${msg?'':'hidden'}>${esc(msg)}</div>
    <div class="row"><button class="go" type="submit">${up?'Create account':'Log in'} ${ICO.play}</button></div>
    ${up?'':'<p class="note">Forgot your password? Ask your instructor to reset it.</p>'}</form></div>`;
  $$('.tabs [data-m]').forEach(b=>b.onclick=()=>login(b.dataset.m));
- $('#suf').onsubmit=async ev=>{ev.preventDefault();const f=Object.fromEntries(new FormData(ev.target).entries()),btn=ev.target.querySelector('.go'),e=$('#sue');
+ const validate=!window.CHECK?async()=>true:CHECK.wire($('#suf'),up?{niat:'niat',name:'name',email:'email',pw:'newpw',pw2:'confirm'}:{niat:'niat',pw:'pw'});
+ $('#suf').onsubmit=async ev=>{ev.preventDefault();const btn=ev.target.querySelector('.go'),e=$('#sue');e.hidden=true;
+  if(!(await validate()))return;
+  const f=Object.fromEntries(new FormData(ev.target).entries());f.niat=f.niat.trim().toUpperCase();if(up){f.name=f.name.trim().replace(/\s+/g,' ');f.email=f.email.trim().toLowerCase()}
   const fail=m=>{e.hidden=false;e.textContent=m;btn.disabled=false;btn.innerHTML=btn.dataset.t};
-  if(up&&f.pw!==f.pw2){e.hidden=false;e.textContent='The two passwords don’t match.';return}
   btn.dataset.t=btn.innerHTML;btn.disabled=true;btn.textContent=up?'Creating…':'Logging in…';
   try{if(up)await CP.signUp(f.niat,f.name,f.email,f.pw);else await CP.logIn(f.niat,f.pw);afterLogin()}catch(x){fail(x.message)}}}
 async function signIn(){if(await CP.session())afterLogin();else login()}

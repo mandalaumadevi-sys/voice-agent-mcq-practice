@@ -15,7 +15,7 @@ const best = (u, room) => { const e = db.runs.filter(r => r.user_id === u && r.r
 const fns = {
   student_start: a => {
     const id = a.p_niat.trim().toUpperCase();
-    if (!/^[A-Z0-9_-]{3,30}$/.test(id)) throw 'Enter your NIAT ID (letters and digits only).';
+    if (!/^NIAT\d{2}[A-Z0-9]{3,8}$/.test(id) && id !== 'TEST-01') throw 'Check your NIAT ID';
     const s = db.students[id] = { name: a.p_name.trim().replace(/\s+/g, ' '), email: a.p_email.trim().toLowerCase(), batch: a.p_batch.trim(), section: a.p_section.trim().toUpperCase() };
     const test = id === 'TEST-01', used = db.runs.filter(r => r.user_id === id && r.room === a.p_room).length, max = test ? 100000 : MAX;
     return Object.assign({ user_id: id, name: s.name, email: s.email, batch: s.batch, section: s.section, is_test: test,
@@ -62,13 +62,14 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   ok(await p.isVisible('input[name="niat"]') && await p.isVisible('input[name="batch"]') && await p.isVisible('input[name="section"]'), 'first visit: NIAT ID, name, email, batch and section form');
   ok(!(await p.$('input[type="password"]')), 'no password field');
   await p.screenshot({ path: `${OUT}/a-form.png` });
-  await fill(p, { niat: 'niat24a1234', fullname: '  Asha   Rao ', mail: 'Asha@Example.com', batch: 'Batch 7', section: '' });
+  await fill(p, { niat: 'niat24a1234', fullname: '  Asha   Rao ', mail: 'Asha@Gmail.com', batch: 'Batch 7', section: '' });
   await p.click('#signGo');
-  ok(/section/.test(await p.textContent('#signErr')), 'missing section is caught: ' + await p.textContent('#signErr'));
+  const fe = await p.$$eval('.ferr', xs => xs.map(x => x.textContent).filter(Boolean).join(' | '));
+  ok(/section/.test(fe), 'missing section is caught under the field: ' + fe);
   await p.fill('input[name="section"]', 'b'); await p.click('#signGo');
   await p.waitForSelector('#introOv.on', { timeout: 8000 });
   const st = db.students.NIAT24A1234;
-  ok(st && st.name === 'Asha Rao' && st.email === 'asha@example.com' && st.batch === 'Batch 7' && st.section === 'B', 'details saved in the database: ' + JSON.stringify(st));
+  ok(st && st.name === 'Asha Rao' && st.email === 'asha@gmail.com' && st.batch === 'Batch 7' && st.section === 'B', 'details saved in the database: ' + JSON.stringify(st));
   const who = (await p.textContent('#whoLine')).replace(/\s+/g, ' ').trim();
   ok(who.includes('Asha Rao') && who.includes('NIAT24A1234') && who.includes('Batch 7') && who.includes('Section B'), 'intro shows the student: ' + who);
   ok((await p.textContent('#attLine')).includes('Attempt 1 of 2'), 'intro shows attempt 1 of 2');

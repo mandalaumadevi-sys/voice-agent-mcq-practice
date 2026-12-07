@@ -7,6 +7,7 @@ Everything runs on one free Supabase project. Do these steps once (about 10 minu
 2. Open **SQL Editor → New query**, paste all of `database/schema.sql`, press **Run**.
    It is safe to run again after an update.
 3. Then paste all of `database/accounts.sql` and press **Run**, then `database/no-password.sql` and **Run** (students start with their details, no password).
+4. Then `database/add-validation.sql` and **Run**: proper checks for every sign-in (NIAT ID like `NIAT24A1234`, a real email, strong passwords for new accounts). Run it again whenever you re-run `accounts.sql` or `no-password.sql`. The pages run the same checks from `shared/validate.js`; every sign-in page loads that file.
 
 ## 2. Connect the game and the dashboard
 1. Supabase → **Project Settings → API** (Data API).

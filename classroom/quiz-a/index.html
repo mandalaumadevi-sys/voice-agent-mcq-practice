@@ -762,6 +762,7 @@ body.theme-a .qcard{padding:20px 26px 20px} body.theme-a .qcard .play{padding:22
 </style></head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="../../shared/validate.js"></script>
 <script>/* Supabase project used by every room and the dashboard.
    Supabase → Project Settings → API (Data API): copy the Project URL and the "anon public" key here.
    The anon key is safe in the page: students can only call the game functions in database/schema.sql. */
@@ -1301,10 +1302,10 @@ function gate(msg) {
     </div>
     <form id="signForm" class="gpane" novalidate hidden>
       <h2 class="gh"></h2>
-      <label class="half">NIAT number<input name="niat" autocomplete="username" spellcheck="false" maxlength="30" placeholder="e.g. NIAT24A1234"></label>
+      <label class="half">NIAT number<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234"></label>
       <label class="su half">Full name<input name="fullname" autocomplete="name" maxlength="60" placeholder="As on your NIAT ID"></label>
-      <label class="su">Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="For password resets"></label>
-      ${pwField('pw', 'Password', 'At least 8 characters', 'half')}
+      <label class="su">Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com"></label>
+      ${pwField('pw', 'Password', 'Create a strong password', 'half')}
       ${pwField('pw2', 'Confirm password', 'Type it again', 'su half')}
       <div class="signerr" id="signErr" role="alert"></div>
       <button class="btn" id="signGo" type="submit"></button>
@@ -1313,6 +1314,8 @@ function gate(msg) {
     </form>`;
   const f = $('#signForm');
   let tab = '';
+  const validate = CHECK.wire(f, () => tab === 'signup' ? { niat: 'niat', fullname: 'name', mail: 'email', pw: 'newpw', pw2: 'confirm' }
+    : tab === 'login' ? { niat: 'niat', pw: 'pw' } : {}, { fields: ['niat', 'fullname', 'mail', 'pw', 'pw2'] });
   const setTab = t => {
     tab = t; box.dataset.tab = t;
     $('.gstart', box).hidden = !!t; f.hidden = !t;
@@ -1320,20 +1323,18 @@ function gate(msg) {
     $('.gswitch', f).innerHTML = t === 'signup' ? 'Already have an account? <button type="button" class="linkbtn" data-t="login">Log in</button>' : 'New here? <button type="button" class="linkbtn" data-t="signup">Create an account</button>';
     $('#signGo').textContent = t === 'signup' ? 'Create account →' : 'Log in →';
     f.pw.autocomplete = t === 'signup' ? 'new-password' : 'current-password';
-    $('#signErr').textContent = '';
+    f.pw.placeholder = t === 'signup' ? 'Create a strong password' : 'Your password';
+    $('#signErr').textContent = ''; validate.reset();
   };
   box.onclick = e => { const b = e.target.closest('[data-t]'); if (!b) return; setTab(b.dataset.t); f.niat.focus(); };
   setTab(msg ? 'login' : '');
   if (msg) $('#signErr').textContent = msg;
   f.onsubmit = async e => {
     e.preventDefault();
-    const niat = f.niat.value.trim(), name = f.fullname.value.trim().replace(/\s+/g, ' '), mail = f.mail.value.trim().toLowerCase(), pw = f.pw.value;
+    const niat = f.niat.value.trim().toUpperCase(), name = f.fullname.value.trim().replace(/\s+/g, ' '), mail = f.mail.value.trim().toLowerCase(), pw = f.pw.value;
     const err = m => { $('#signErr').textContent = m; shake(box); };
-    if (!/^[A-Za-z0-9_-]{3,30}$/.test(niat)) return err('Enter your NIAT number (letters and digits only).');
-    if (tab === 'signup' && name.length < 2) return err('Enter your full name.');
-    if (tab === 'signup' && !/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(mail)) return err('Enter your email. We use it only to help you reset your password.');
-    if (pw.length < 8) return err('Passwords are at least 8 characters.');
-    if (tab === 'signup' && pw !== f.pw2.value) return err('The two passwords don’t match.');
+    $('#signErr').textContent = '';
+    if (!(await validate())) return shake(box);
     const go = $('#signGo'); go.disabled = true; go.textContent = tab === 'signup' ? 'Creating your account…' : 'Logging in…';
     try { if (tab === 'signup') await TRACK.signUp(niat, name, mail, pw); else await TRACK.signIn(niat, pw); }
     catch (er) { go.disabled = false; setTab(tab); return err(er.message); }
@@ -1384,18 +1385,20 @@ function logOut() { $('#sbox').innerHTML = '<p class="signsub">Logging out…</p
 function changePassword() {
   const ov = h('div', 'acctov', `<form class="card acctbox" novalidate><h2 class="gh">Change password</h2>
       ${pwField('cur', 'Current password', '')}
-      ${pwField('pw', 'New password', 'At least 8 characters')}
+      ${pwField('pw', 'New password', 'Create a strong password')}
       ${pwField('pw2', 'Confirm new password', 'Type it again')}
       <div class="signerr" id="acctErr" role="alert"></div>
       <div class="introacts"><button type="button" class="btn ghost" id="acctCancel">Cancel</button><button class="btn" id="acctGo" type="submit">Save password</button></div></form>`);
   document.body.appendChild(ov);
   const f = $('form', ov); f.cur.focus();
+  const validate = CHECK.wire(f, { cur: 'pw', pw: 'newpw', pw2: 'confirm' }, { niat: () => S.roll || '' });
   $('#acctCancel').onclick = () => ov.remove();
   f.onsubmit = async e => {
     e.preventDefault();
     const err = m => { $('#acctErr').textContent = m; shake(f); };
-    if (f.pw.value.length < 8) return err('The new password needs at least 8 characters.');
-    if (f.pw.value !== f.pw2.value) return err('The new passwords don’t match.');
+    $('#acctErr').textContent = '';
+    if (!(await validate())) return shake(f);
+    if (f.pw.value === f.cur.value) return err('The new password must be different from the current one.');
     $('#acctGo').disabled = true; $('#acctGo').textContent = 'Saving…';
     try { await TRACK.changePassword(f.cur.value, f.pw.value); }
     catch (er) { $('#acctGo').disabled = false; $('#acctGo').textContent = 'Save password'; return err(er.message); }

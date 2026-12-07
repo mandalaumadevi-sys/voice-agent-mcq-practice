@@ -486,7 +486,7 @@ b{font-weight:650}
 </style></head>
 <body>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
-<script src="../../shared/config.js"></script>
+<script src="../../shared/config.js"></script><script src="../../shared/validate.js"></script>
 <script>/* ===== LangGraph League: the question bank (30 questions from the 5 decks, asked in one mixed run) =====
    For every type, the data lists the correct answer as written; the app shuffles what the student sees.
    bg names the moving picture behind the question: graph, branch, loop, pause, memory, term, wave or state. */
@@ -816,22 +816,18 @@ function landing(){setHue('#D97757');host(false);
    <div class="float-node" style="left:10%;bottom:16%;animation-delay:-3s"><i style="background:#2F9E8F"></i>add_edge</div>
    <div class="float-node" style="right:8%;bottom:10%;animation-delay:-2.2s"><i style="background:#E36A8C"></i>/voice</div></div></div>`,'');
  const box=s.querySelector('#who'),shake=()=>box.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:300});
- const fld=(n,l,v,ph,cls='',type='text',ac='off')=>`<div class="field ${cls}"><label>${l}</label><input name="${n}" type="${type}" maxlength="${n==='mail'?120:n==='fullname'?80:40}" autocomplete="${ac}" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}"></div>`;
+ const fld=(n,l,v,ph,cls='',type='text',ac='off')=>`<div class="field ${cls}"><label>${l}</label><input name="${n}" type="${type}" maxlength="${n==='mail'?120:n==='fullname'?60:n==='niat'?16:n==='section'?3:30}" autocomplete="${ac}" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}"></div>`;
  // first visit (or Edit details / Not you?): one short form
  function form(d={},msg=''){
 s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<form class="sign" id="sf" novalidate><p class="signsub">Enter your details once. Next time you just tap Continue.</p>
-   <div class="form">${fld('niat','NIAT ID',d.niat,'e.g. NIAT24A1234','','text','username')}${fld('fullname','Full name',d.name,'As on your NIAT ID','','text','name')}${fld('mail','Email',d.email,'you@example.com','full','email','email')}${fld('batch','Batch',d.batch,'e.g. Batch 7')}${fld('section','Section',d.section,'e.g. B')}</div>
+   <div class="form">${fld('niat','NIAT ID',d.niat,'e.g. NIAT24A1234','','text','username')}${fld('fullname','Full name',d.name,'As on your NIAT ID','','text','name')}${fld('mail','Email',d.email,'name@gmail.com','full','email','email')}${fld('batch','Batch',d.batch,'e.g. Batch 7')}${fld('section','Section',d.section,'e.g. B')}</div>
    <div class="signerr" id="se" role="alert">${esc(msg)}</div>
    <div class="cta"><button class="btn pri" id="sgo" type="submit">Continue ${IC.arrow}</button><small>${EXAM.on?'Your score is saved to your NIAT ID.':'Practice copy: nothing is saved.'}</small></div></form>`;
   const f=box.querySelector('#sf');setTimeout(()=>(d.niat?f.fullname:f.niat).focus(),400);
-  f.onsubmit=e=>{e.preventDefault();
-   const det={niat:f.niat.value.trim(),name:f.fullname.value.trim().replace(/\s+/g,' '),email:f.mail.value.trim().toLowerCase(),batch:f.batch.value.trim(),section:f.section.value.trim()};
-   const err=m=>{box.querySelector('#se').textContent=m;shake()};
-   if(!/^[A-Za-z0-9_-]{3,30}$/.test(det.niat))return err('Enter your NIAT ID (letters and digits only).');
-   if(det.name.length<2)return err('Enter your full name.');
-   if(!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(det.email))return err('Enter your email.');
-   if(!det.batch)return err('Enter your batch.');
-   if(!det.section)return err('Enter your section.');
+  const validate=CHECK.wire(f,{niat:'niat',fullname:'name',mail:'email',batch:'batch',section:'section'});
+  f.onsubmit=async e=>{e.preventDefault();box.querySelector('#se').textContent='';
+   if(!(await validate()))return shake();
+   const det={niat:f.niat.value.trim().toUpperCase(),name:f.fullname.value.trim().replace(/\s+/g,' '),email:f.mail.value.trim().toLowerCase(),batch:f.batch.value.trim().replace(/\s+/g,' '),section:f.section.value.trim().toUpperCase()};
    begin(det,f.querySelector('#sgo'),()=>form(det))}}
  // next visits: the saved details, one tap to go on
  function card(d){
@@ -871,7 +867,7 @@ s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<div class=
    S.runId=j&&j.run_id||null;S.test=S.test||!!(j&&j.test);S.started=Date.now();S.phase='q';save();EXAM.sync();question()}}
  if(S.student)ready();
  else if(EXAM.on&&!EXAM.ready)box.innerHTML='<p class="signsub">Couldn’t load the exam. Check your internet and reload the page.</p>';
- else{const d=EXAM.on&&EXAM.saved();if(d&&d.niat)card(d);else form()}}
+ else{const d=EXAM.on&&EXAM.saved();if(d&&d.niat&&!CHECK.details(d))card(d);else if(d&&d.niat)form(d,'Please check your details: '+CHECK.details(d));else form()}}
 
 /* ---------- full screen guard ---------- */
 async function enterFS(){if(FAST||!LOCK)return true;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});return !!document.fullscreenElement}catch(e){return false}}

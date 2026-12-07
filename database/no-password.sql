@@ -1,6 +1,7 @@
 -- No-password start: students type their NIAT ID, name, email, batch and section once; the game remembers them
 -- on that device and next time they only confirm and start. Run AFTER schema.sql and accounts.sql:
 -- Supabase → SQL Editor → New query → paste → Run. Safe to run again.
+-- Then run add-validation.sql (again): it replaces the sign-in checks in this file with stricter ones.
 --
 -- Students already in the database keep their runs (matched by NIAT ID = user_id).
 -- The password functions in accounts.sql keep working for pages that still use them.

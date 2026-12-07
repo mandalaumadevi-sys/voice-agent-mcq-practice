@@ -1,5 +1,6 @@
 -- Student accounts: NIAT number + password (Supabase Auth), like the course app.
 -- Run this file once AFTER schema.sql: Supabase → SQL Editor → New query → paste → Run.
+-- Then run add-validation.sql (again): it replaces the sign-in checks in this file with stricter ones.
 -- Students create accounts through create_student_account() below (the login is created already confirmed),
 -- so the "Confirm email" setting in Supabase does not matter. Logins look like niat24a1234@students.escape-rooms.app.
 --

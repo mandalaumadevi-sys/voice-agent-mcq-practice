@@ -215,26 +215,23 @@
     signBox.innerHTML = signHead + `
       <form id="signForm" class="gpane" novalidate>
         <p class="signsub">Enter your details once. Next time you just tap Start.</p>
-        <label class="half">NIAT ID<input name="niat" autocomplete="username" spellcheck="false" maxlength="30" placeholder="e.g. NIAT24A1234" value="${v('niat')}"></label>
+        <label class="half">NIAT ID<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234" value="${v('niat')}"></label>
         <label class="half">Full name<input name="fullname" autocomplete="name" maxlength="80" placeholder="As on your NIAT ID" value="${v('name')}"></label>
-        <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="you@example.com" value="${v('email')}"></label>
-        <label class="half">Batch<input name="batch" maxlength="40" placeholder="e.g. Batch 7" value="${v('batch')}"></label>
-        <label class="half">Section<input name="section" maxlength="20" placeholder="e.g. B" value="${v('section')}"></label>
+        <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" value="${v('email')}"></label>
+        <label class="half">Batch<input name="batch" maxlength="30" placeholder="e.g. Batch 7" value="${v('batch')}"></label>
+        <label class="half">Section<input name="section" maxlength="3" placeholder="e.g. B" value="${v('section')}"></label>
         <div class="signerr" id="signErr" role="alert">${QR.esc(msg)}</div>
         <button class="btn" id="signGo" type="submit">▶ Start game</button>
       </form>`;
     const f = $('#signForm');
     (d.niat ? f.fullname : f.niat).focus();
-    f.onsubmit = e => {
+    const validate = CHECK.wire(f, { niat: 'niat', fullname: 'name', mail: 'email', batch: 'batch', section: 'section' });
+    f.onsubmit = async e => {
       e.preventDefault();
-      const det = { niat: f.niat.value.trim(), name: f.fullname.value.trim().replace(/\s+/g, ' '), email: f.mail.value.trim().toLowerCase(),
-                    batch: f.batch.value.trim(), section: f.section.value.trim() };
-      const err = m => { $('#signErr').textContent = m; nope(signBox); };
-      if (!/^[A-Za-z0-9_-]{3,30}$/.test(det.niat)) return err('Enter your NIAT ID (letters and digits only).');
-      if (det.name.length < 2) return err('Enter your full name.');
-      if (!/^[^@\s]+@[^@\s]+\.[^@\s]+$/.test(det.email)) return err('Enter your email.');
-      if (!det.batch) return err('Enter your batch.');
-      if (!det.section) return err('Enter your section.');
+      $('#signErr').textContent = '';
+      if (!(await validate())) return nope(signBox);
+      const det = { niat: f.niat.value.trim().toUpperCase(), name: f.fullname.value.trim().replace(/\s+/g, ' '), email: f.mail.value.trim().toLowerCase(),
+                    batch: f.batch.value.trim().replace(/\s+/g, ' '), section: f.section.value.trim().toUpperCase() };
       begin(det, $('#signGo'), () => detailsForm(det));
     };
   }
@@ -272,7 +269,7 @@
 
   if (!TRACK.on) practiceForm();
   else if (!TRACK.ready) signBox.innerHTML = signHead + '<p class="signsub">Couldn’t load the game. Check your internet and reload the page.</p>';
-  else { const d = TRACK.saved(); if (d && d.niat) confirmCard(d); else detailsForm(); }
+  else { const d = TRACK.saved(); if (d && d.niat && !CHECK.details(d)) confirmCard(d); else if (d && d.niat) detailsForm(d, 'Please check your details: ' + CHECK.details(d)); else detailsForm(); }
 
   /* "Not you?": back to an empty form */
   function switchStudent() {
