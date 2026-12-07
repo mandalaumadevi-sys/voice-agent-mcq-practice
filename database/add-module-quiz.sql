@@ -1,10 +1,12 @@
 -- Module quiz (module-quizzes/langgraph-league/ on the site): LangGraph League module exam.
--- Same start as the escape rooms: NIAT ID, full name, email, batch and section once, remembered in the browser.
--- Run AFTER schema.sql, accounts.sql and no-password.sql:
+-- Same start as the escape rooms: NIAT ID, full name, email, university and section once, remembered in the browser.
+-- Run AFTER schema.sql, accounts.sql, no-password.sql and add-validation.sql:
 -- Supabase → SQL Editor → New query → paste → Run. Safe to run again.
 --
 -- The page writes only through the functions below (security definer). Nobody reads the tables directly
 -- except dashboard admins. Test IDs such as TEST-01 take the exam with no limit and save nothing.
+
+alter table public.students add column if not exists university text;
 
 -- one attempt allowed per student; change it here or in the table (test accounts have no limit)
 insert into public.room_settings (room, title, max_attempts)
@@ -75,13 +77,14 @@ returns json language sql stable security definer set search_path = public as $$
 $$;
 
 -- save (or update) the student's details (same checks as the escape rooms) and return their exam attempts
-create or replace function public.exam_student_start(p_niat text, p_name text, p_email text, p_batch text, p_section text, p_exam text)
+drop function if exists public.exam_student_start(text, text, text, text, text, text);   -- the parameter was p_batch
+create function public.exam_student_start(p_niat text, p_name text, p_email text, p_university text, p_section text, p_exam text)
 returns json language plpgsql security definer set search_path = public as $$
 declare d json;
 begin
-  d := student_start(p_niat, p_name, p_email, p_batch, p_section, p_exam);   -- checks the details and saves the student
+  d := student_start(p_niat, p_name, p_email, p_university, p_section, p_exam);   -- checks the details and saves the student
   return json_build_object('user_id', d->>'user_id', 'name', d->>'name', 'email', d->>'email',
-                           'batch', d->>'batch', 'section', d->>'section')::jsonb
+                           'university', coalesce(d->>'university', d->>'batch'), 'section', d->>'section')::jsonb
          || exam_status_of(d->>'user_id', p_exam)::jsonb;
 end $$;
 
@@ -160,7 +163,7 @@ grant execute on function public.exam_finish(uuid, jsonb, boolean)              
 --   select * from exam_summary where exam = 'module-quiz-langgraph-league' order by score desc;
 drop view if exists public.exam_summary;
 create view public.exam_summary with (security_invoker = true) as
-select s.user_id as niat_id, s.name, s.email, s.batch, s.section, r.exam, r.attempt_no, r.status,
+select s.user_id as niat_id, s.name, s.email, coalesce(s.university, s.batch) as university, s.section, r.exam, r.attempt_no, r.status,
        r.score, r.max_score, r.rank, r.correct, r.total_qs, r.coding_score, r.warnings,
        r.started_at, r.finished_at,
        extract(epoch from (coalesce(r.finished_at, r.last_seen) - r.started_at))::int / 60 as minutes,

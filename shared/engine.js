@@ -218,20 +218,20 @@
         <label class="half">NIAT ID<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234" value="${v('niat')}"></label>
         <label class="half">Full name<input name="fullname" autocomplete="name" maxlength="80" placeholder="As on your NIAT ID" value="${v('name')}"></label>
         <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" value="${v('email')}"></label>
-        <label class="half">Batch<input name="batch" maxlength="30" placeholder="e.g. Batch 7" value="${v('batch')}"></label>
+        <label class="half">University<input name="university" maxlength="100" autocomplete="organization" placeholder="Your university" value="${v('university')}"></label>
         <label class="half">Section<input name="section" maxlength="3" placeholder="e.g. B" value="${v('section')}"></label>
         <div class="signerr" id="signErr" role="alert">${QR.esc(msg)}</div>
         <button class="btn" id="signGo" type="submit">▶ Start game</button>
       </form>`;
     const f = $('#signForm');
     (d.niat ? f.fullname : f.niat).focus();
-    const validate = CHECK.wire(f, { niat: 'niat', fullname: 'name', mail: 'email', batch: 'batch', section: 'section' });
+    const validate = CHECK.wire(f, { niat: 'niat', fullname: 'name', mail: 'email', university: 'university', section: 'section' });
     f.onsubmit = async e => {
       e.preventDefault();
       $('#signErr').textContent = '';
       if (!(await validate())) return nope(signBox);
       const det = { niat: f.niat.value.trim().toUpperCase(), name: f.fullname.value.trim().replace(/\s+/g, ' '), email: f.mail.value.trim().toLowerCase(),
-                    batch: f.batch.value.trim().replace(/\s+/g, ' '), section: f.section.value.trim().toUpperCase() };
+                    university: f.university.value.trim().replace(/\s+/g, ' '), section: f.section.value.trim().toUpperCase() };
       begin(det, $('#signGo'), () => detailsForm(det));
     };
   }
@@ -244,7 +244,7 @@
         <div class="cdet">
           <b>${QR.esc(d.name)}</b>
           <span>NIAT ID <i>${QR.esc(d.niat)}</i></span>
-          <span>Batch <i>${QR.esc(d.batch)}</i> · Section <i>${QR.esc(d.section)}</i></span>
+          <span><i>${QR.esc(d.university)}</i> · Section <i>${QR.esc(d.section)}</i></span>
           <span>${QR.esc(d.email)}</span>
         </div>
         <div class="signerr" id="signErr" role="alert"></div>
@@ -262,7 +262,7 @@
     let a;
     try { a = await TRACK.begin(d, R.id); }
     catch (er) { back(); $('#signErr').textContent = er.message; nope(signBox); return; }
-    S.student = { user_id: a.user_id, roll_no: a.user_id, name: a.name, email: a.email, batch: a.batch, section: a.section }; S.att = a;
+    S.student = { user_id: a.user_id, roll_no: a.user_id, name: a.name, email: a.email, university: a.university, section: a.section }; S.att = a;
     if (a.attempts_left <= 0) return showBlocked(a);
     $('#signOv').classList.remove('on'); intro();
   }
@@ -304,7 +304,7 @@
   function intro() {
     const a = S.att, runs = a && !a.is_test ? a.runs : localRuns();   // test logins keep their runs on this device only
     const st = S.student;
-    $('#whoLine').innerHTML = `<b>${QR.esc(st.name)}</b> · ${QR.esc(st.roll_no)}` + (st.batch ? ` · ${QR.esc(st.batch)} · Section ${QR.esc(st.section)}` : '') + (TRACK.on
+    $('#whoLine').innerHTML = `<b>${QR.esc(st.name)}</b> · ${QR.esc(st.roll_no)}` + (st.university ? ` · ${QR.esc(st.university)} · Section ${QR.esc(st.section)}` : '') + (TRACK.on
       ? ` <button class="linkbtn" id="editBtn">Edit details</button> <button class="linkbtn" id="switchBtn">Not you?</button>`
       : ` <button class="linkbtn" id="switchBtn">Not you?</button>`);
     $('#switchBtn').onclick = switchStudent;

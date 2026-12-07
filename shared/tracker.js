@@ -1,7 +1,7 @@
 /* Student details + progress tracking with Supabase (database/schema.sql + database/no-password.sql).
    Needs window.ESCAPE_DB = { url, anonKey } from shared/config.js and supabase-js loaded before this file.
    Without the config TRACK.on is false (practice mode: nothing is saved).
-   No password: the student types NIAT ID, name, email, batch and section once; this browser remembers them. */
+   No password: the student types NIAT ID, name, email, university and section once; this browser remembers them. */
 window.TRACK = (function () {
   const C = window.ESCAPE_DB || {};
   const on = !!(C.url && C.anonKey && !/YOUR[-_]/i.test(C.url + C.anonKey));
@@ -47,10 +47,17 @@ window.TRACK = (function () {
     /* save the details (database + this browser) and get this student's attempts for the room */
     async begin(d, room) {
       let a;
-      try { a = await rpc('student_start', { p_niat: d.niat, p_name: d.name, p_email: d.email, p_batch: d.batch, p_section: d.section, p_room: room }); }
-      catch (e) { e.message = niceError(e.message); throw e; }
+      const args = { p_niat: d.niat, p_name: d.name, p_email: d.email, p_university: d.university, p_section: d.section, p_room: room };
+      try { a = await rpc('student_start', args); }
+      catch (e) {
+        /* database not updated yet (add-validation.sql not run): the older function takes the university as p_batch */
+        if (/PGRST202|could not find the function/i.test((e.code || '') + ' ' + e.message)) {
+          try { const { p_university, ...old } = args; a = await rpc('student_start', { ...old, p_batch: p_university }); a.university = a.university || a.batch; }
+          catch (e2) { e2.message = niceError(e2.message); throw e2; }
+        } else { e.message = niceError(e.message); throw e; }
+      }
       me = a.user_id;
-      try { localStorage.setItem(KEY, JSON.stringify({ niat: a.user_id, name: a.name, email: a.email, batch: a.batch, section: a.section })); } catch (e) { }
+      try { localStorage.setItem(KEY, JSON.stringify({ niat: a.user_id, name: a.name, email: a.email, university: a.university, section: a.section })); } catch (e) { }
       return a;
     },
     async start(room, total, locksTotal) {

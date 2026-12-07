@@ -1,7 +1,7 @@
 /* Sign-in checks shared by every page (escape rooms, classroom quizzes, coding practice, module quizzes).
    The database runs the same checks (database/add-validation.sql), so a page can't skip them.
    CHECK.wire(form, {field: kind}) shows a message under each field while the student types,
-   and returns an async validate() for the submit button. Kinds: niat, name, email, batch, section, newpw, pw, confirm. */
+   and returns an async validate() for the submit button. Kinds: niat, name, email, university, section, newpw, pw, confirm. */
 window.CHECK = (() => {
   const NIAT = /^NIAT\d{2}[A-Z0-9]{3,8}$/;            // NIAT + 2-digit year + 3–8 letters/digits, e.g. NIAT24A1234
   const TEST = /^TEST-\d{1,3}$/;                       // instructor test IDs (TEST-01)
@@ -66,10 +66,12 @@ window.CHECK = (() => {
     if (s) return `Did you mean ${user}@${s}?`;
     return '';
   };
-  const batch = v => {
+  const university = v => {
     v = String(v || '').trim().replace(/\s+/g, ' ');
-    if (!v) return 'Enter your batch.';
-    if (v.length > 30 || !/^[A-Za-z0-9][A-Za-z0-9 ./-]*$/.test(v)) return 'Use letters, digits and spaces for the batch, like Batch 7.';
+    if (!v) return 'Enter your university.';
+    if (v.replace(/[^A-Za-z]/g, '').length < 3) return 'Enter your university’s name.';
+    if (v.length > 100) return 'Keep the university name under 100 characters.';
+    if (!/^[A-Za-z][A-Za-z0-9 .,&'()-]*[A-Za-z0-9.)]$/.test(v)) return 'Use letters, digits, spaces and . , & ( ) - for the university.';
     return '';
   };
   const section = v => {
@@ -114,7 +116,7 @@ window.CHECK = (() => {
   };
 
   /* all five details at once (for remembered details): '' or the first problem */
-  const details = d => niat(d.niat) || name(d.name) || email(d.email) || batch(d.batch) || section(d.section);
+  const details = d => niat(d.niat) || name(d.name) || email(d.email) || university(d.university) || section(d.section);
 
   if (!document.getElementById('check-css')) {
     const st = document.createElement('style'); st.id = 'check-css';
@@ -127,7 +129,7 @@ input.vok{border-color:#1e9b6a!important}
     document.head.appendChild(st);
   }
 
-  const FN = { niat, name, email, batch, section };
+  const FN = { niat, name, email, university, section };
   const DOMAIN_MSG = 'This email domain doesn’t exist. Check the spelling after the @.';
   /* map = {field: kind}, or a function that returns it (forms with Create account / Log in tabs) */
   function wire(form, map, opt = {}) {
@@ -213,5 +215,5 @@ input.vok{border-color:#1e9b6a!important}
     return validate;
   }
 
-  return { niat, name, email, batch, section, newpw, rules, details, domainLive, wire };
+  return { niat, name, email, university, section, newpw, rules, details, domainLive, wire };
 })();

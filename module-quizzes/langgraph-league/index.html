@@ -764,9 +764,9 @@ const EXAM=(function(){
   saved(){try{return JSON.parse(localStorage.getItem(ME))}catch(e){return null}},
   forget(){try{localStorage.removeItem(ME)}catch(e){}},
   async begin(d){
-   if(!sb)return {user_id:d.niat.toUpperCase(),name:d.name,email:d.email,batch:d.batch,section:d.section.toUpperCase(),attempts_left:1};
-   let a;try{a=await rpc('exam_student_start',{p_niat:d.niat,p_name:d.name,p_email:d.email,p_batch:d.batch,p_section:d.section,p_exam:ID})}catch(e){e.message=nice(e.message);throw e}
-   try{localStorage.setItem(ME,JSON.stringify({niat:a.user_id,name:a.name,email:a.email,batch:a.batch,section:a.section}))}catch(e){}
+   if(!sb)return {user_id:d.niat.toUpperCase(),name:d.name,email:d.email,university:d.university,section:d.section.toUpperCase(),attempts_left:1};
+   let a;try{a=await rpc('exam_student_start',{p_niat:d.niat,p_name:d.name,p_email:d.email,p_university:d.university,p_section:d.section,p_exam:ID})}catch(e){e.message=nice(e.message);throw e}
+   try{localStorage.setItem(ME,JSON.stringify({niat:a.user_id,name:a.name,email:a.email,university:a.university,section:a.section}))}catch(e){}
    return a},
   async start(){if(!sb)return {};try{return await rpc('exam_start',{p_niat:S.student.niat,p_exam:ID,p_max_score:MAXPTS,p_total_qs:QS.length})}catch(e){e.message=nice(e.message);throw e}},
   sync(){if(!sb||!S.runId)return;pending={p_run_id:S.runId,p_state:snap()};pump()},
@@ -800,7 +800,7 @@ function say(text,m){const h=$('.host');if(!h)return;h.querySelector('.bubble')?
 const LINES={ok:['Nice one.','Clean.','That’s it.','Sharp.','Yes!','Spot on.'],hot:['Three in a row!','You’re on fire.','Streak ×{n}!','Unstoppable.'],no:['Not this one.','Close, but no.','Shake it off.','Next one’s yours.']};
 const pickLine=(k,n)=>LINES[k][Math.floor(Math.random()*LINES[k].length)].replace('{n}',n);
 
-/* ---------- landing + sign in (NIAT ID, name, email, batch, section once; the browser remembers them, like the escape rooms) ---------- */
+/* ---------- landing + sign in (NIAT ID, name, email, university, section once; the browser remembers them, like the escape rooms) ---------- */
 function landing(){setHue('#D97757');host(false);
  const s=show(`<div class="land">
   <div>
@@ -816,23 +816,23 @@ function landing(){setHue('#D97757');host(false);
    <div class="float-node" style="left:10%;bottom:16%;animation-delay:-3s"><i style="background:#2F9E8F"></i>add_edge</div>
    <div class="float-node" style="right:8%;bottom:10%;animation-delay:-2.2s"><i style="background:#E36A8C"></i>/voice</div></div></div>`,'');
  const box=s.querySelector('#who'),shake=()=>box.animate([{transform:'translateX(-6px)'},{transform:'translateX(6px)'},{transform:'none'}],{duration:300});
- const fld=(n,l,v,ph,cls='',type='text',ac='off')=>`<div class="field ${cls}"><label>${l}</label><input name="${n}" type="${type}" maxlength="${n==='mail'?120:n==='fullname'?60:n==='niat'?16:n==='section'?3:30}" autocomplete="${ac}" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}"></div>`;
+ const fld=(n,l,v,ph,cls='',type='text',ac='off')=>`<div class="field ${cls}"><label>${l}</label><input name="${n}" type="${type}" maxlength="${n==='mail'?120:n==='fullname'?60:n==='niat'?16:n==='section'?3:100}" autocomplete="${ac}" spellcheck="false" placeholder="${ph}" value="${esc(v||'')}"></div>`;
  // first visit (or Edit details / Not you?): one short form
  function form(d={},msg=''){
 s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<form class="sign" id="sf" novalidate><p class="signsub">Enter your details once. Next time you just tap Continue.</p>
-   <div class="form">${fld('niat','NIAT ID',d.niat,'e.g. NIAT24A1234','','text','username')}${fld('fullname','Full name',d.name,'As on your NIAT ID','','text','name')}${fld('mail','Email',d.email,'name@gmail.com','full','email','email')}${fld('batch','Batch',d.batch,'e.g. Batch 7')}${fld('section','Section',d.section,'e.g. B')}</div>
+   <div class="form">${fld('niat','NIAT ID',d.niat,'e.g. NIAT24A1234','','text','username')}${fld('fullname','Full name',d.name,'As on your NIAT ID','','text','name')}${fld('mail','Email',d.email,'name@gmail.com','full','email','email')}${fld('university','University',d.university,'Your university','','text','organization')}${fld('section','Section',d.section,'e.g. B')}</div>
    <div class="signerr" id="se" role="alert">${esc(msg)}</div>
    <div class="cta"><button class="btn pri" id="sgo" type="submit">Continue ${IC.arrow}</button><small>${EXAM.on?'Your score is saved to your NIAT ID.':'Practice copy: nothing is saved.'}</small></div></form>`;
   const f=box.querySelector('#sf');setTimeout(()=>(d.niat?f.fullname:f.niat).focus(),400);
-  const validate=CHECK.wire(f,{niat:'niat',fullname:'name',mail:'email',batch:'batch',section:'section'});
+  const validate=CHECK.wire(f,{niat:'niat',fullname:'name',mail:'email',university:'university',section:'section'});
   f.onsubmit=async e=>{e.preventDefault();box.querySelector('#se').textContent='';
    if(!(await validate()))return shake();
-   const det={niat:f.niat.value.trim().toUpperCase(),name:f.fullname.value.trim().replace(/\s+/g,' '),email:f.mail.value.trim().toLowerCase(),batch:f.batch.value.trim().replace(/\s+/g,' '),section:f.section.value.trim().toUpperCase()};
+   const det={niat:f.niat.value.trim().toUpperCase(),name:f.fullname.value.trim().replace(/\s+/g,' '),email:f.mail.value.trim().toLowerCase(),university:f.university.value.trim().replace(/\s+/g,' '),section:f.section.value.trim().toUpperCase()};
    begin(det,f.querySelector('#sgo'),()=>form(det))}}
  // next visits: the saved details, one tap to go on
  function card(d){
 s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<div class="sign"><p class="signsub">Welcome back! Are these your details?</p>
-   <div class="cdet"><b>${esc(d.name)}</b><span>NIAT ID <i>${esc(d.niat)}</i></span><span>Batch <i>${esc(d.batch)}</i> · Section <i>${esc(d.section)}</i></span><span>${esc(d.email)}</span></div>
+   <div class="cdet"><b>${esc(d.name)}</b><span>NIAT ID <i>${esc(d.niat)}</i></span><span><i>${esc(d.university)}</i> · Section <i>${esc(d.section)}</i></span><span>${esc(d.email)}</span></div>
    <div class="signerr" id="se" role="alert"></div>
    <div class="cta"><button class="btn pri" id="sgo">Yes, continue ${IC.arrow}</button><span class="galt"><button class="lnk" id="ced">Edit details</button> · <button class="lnk" id="cno">Not you?</button></span></div></div>`;
   box.querySelector('#ced').onclick=()=>form(d);box.querySelector('#cno').onclick=notYou;
@@ -841,7 +841,7 @@ s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<div class=
  // save the details and check the attempts left
  async function begin(d,btn,back){btn.disabled=true;btn.textContent='Checking your attempts…';let a;
   try{a=await EXAM.begin(d)}catch(e){back();box.querySelector('#se').textContent=e.message;shake();return}
-  S.student={niat:a.user_id,name:a.name,email:a.email,batch:a.batch,section:a.section};S.name=a.name;S.roll=a.user_id;S.test=!!a.is_test;save();
+  S.student={niat:a.user_id,name:a.name,email:a.email,university:a.university,section:a.section};S.name=a.name;S.roll=a.user_id;S.test=!!a.is_test;save();
   if(!a.is_test&&a.attempts_left<=0)return blocked(a);ready()}
  function blocked(a){s.querySelector('.land').classList.remove('signed');const last=(a.runs||[]).filter(r=>r.status!=='playing').slice(-1)[0];
   box.innerHTML=`<div class="sign"><div class="blk">${IC.lock}<div><b>You have already taken this exam</b><span>${esc(S.student.name)} · ${esc(S.student.niat)}${last?` · scored <b style="display:inline;font:inherit;font-weight:700">${last.score} / ${last.max_score}</b>${last.rank?' · '+esc(last.rank)+' league':''}`:''}</span></div></div>
@@ -849,7 +849,7 @@ s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<div class=
   box.querySelector('#cno').onclick=notYou}
  // signed in: who, the rules and the start button
  function ready(){const st=S.student;s.querySelector('.land').classList.add('signed');
-  box.innerHTML=`<div class="whochip"><div class="av">${esc((st.name||'?').trim()[0].toUpperCase())}</div><div class="wd"><b>${esc(st.name)}</b><span>${esc(st.niat)} · ${esc(st.batch)} · Section ${esc(st.section)}${S.test?'<em class="testtag">TEST · nothing saved</em>':''}</span></div><button class="lnk" id="ced">Edit details</button><button class="lnk" id="cno">Not you?</button></div>
+  box.innerHTML=`<div class="whochip"><div class="av">${esc((st.name||'?').trim()[0].toUpperCase())}</div><div class="wd"><b>${esc(st.name)}</b><span>${esc(st.niat)} · ${esc(st.university||st.batch||"")} · Section ${esc(st.section)}${S.test?'<em class="testtag">TEST · nothing saved</em>':''}</span></div><button class="lnk" id="ced">Edit details</button><button class="lnk" id="cno">Not you?</button></div>
    <div class="rules">
     <div class="rule"><i>${IC.full}</i><div><b>Full screen only</b>Leaving it is a warning. The 4th exit ends the exam.</div></div>
     <div class="rule"><i>${IC.lock}</i><div><b>Answers lock in</b>No going back. Think, then lock it in.</div></div>
@@ -1127,7 +1127,7 @@ async function reveal(t){if(FAST||S.revealed)return;S.revealed=true;save();SFX.r
  await new Promise(r=>{const end=()=>{o.remove();r()};o.onclick=end;setTimeout(end,2800)})}
 function results(){host(false);setHue('#D97757');const {ok,lab,mins}=stats(),t=tierFor(S.score);S.tier=Math.max(S.tier,t);reveal(t);
  const rounds=ROUNDS.map(R=>{const ids=QS.map((q,i)=>i).filter(i=>QS[i].r===R.id),c=ids.filter(i=>S.answers[i]&&S.answers[i].ok).length;return {R,c,n:ids.length}});
- const s=show(`<div class="res"><div class="rhero">${badge(t)}<div><div class="eyebrow">LangGraph League · final result</div><h1>${TIERS[t].n} league</h1><p>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}${S.student?' · '+esc(S.student.batch)+' · Section '+esc(S.student.section):''}</p><span class="rsave" id="rsave"></span>${S.terminated?'<span class="ended">Exam ended: left full screen more than 3 times</span>':''}</div>
+ const s=show(`<div class="res"><div class="rhero">${badge(t)}<div><div class="eyebrow">LangGraph League · final result</div><h1>${TIERS[t].n} league</h1><p>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}${S.student?' · '+esc(S.student.university||S.student.batch||'')+' · Section '+esc(S.student.section):''}</p><span class="rsave" id="rsave"></span>${S.terminated?'<span class="ended">Exam ended: left full screen more than 3 times</span>':''}</div>
   <div class="tot"><b id="tot">0</b><small>points out of ${MAXPTS}</small></div></div>
   <div class="kpis"><div class="kpi"><small>Correct</small><b>${ok}/${QS.length}</b></div><div class="kpi"><small>Accuracy</small><b>${Math.round(ok/QS.length*100)}%</b></div><div class="kpi"><small>Best streak</small><b>${S.best}</b></div><div class="kpi"><small>Coding</small><b>${lab}/${LAB_MAX}</b></div><div class="kpi"><small>Warnings</small><b>${S.warn}/3</b></div></div>
   <div class="rgrid"><div class="panel"><h4>By deck</h4>${rounds.map(x=>`<div class="bar" style="--c:${x.R.hue}"><span>${x.R.n}. ${esc(x.R.short)}</span><div class="tr"><i data-w="${x.c/x.n*100}"></i></div><b>${x.c}/${x.n}</b></div>`).join('')}

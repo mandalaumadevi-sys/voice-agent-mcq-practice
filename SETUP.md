@@ -7,7 +7,7 @@ Everything runs on one free Supabase project. Do these steps once (about 10 minu
 2. Open **SQL Editor → New query**, paste all of `database/schema.sql`, press **Run**.
    It is safe to run again after an update.
 3. Then paste all of `database/accounts.sql` and press **Run**, then `database/no-password.sql` and **Run** (students start with their details, no password).
-4. Then `database/add-validation.sql` and **Run**: proper checks for every sign-in (NIAT ID like `NIAT24A1234`, a real email, strong passwords for new accounts). Run it again whenever you re-run `accounts.sql` or `no-password.sql`. The pages run the same checks from `shared/validate.js`; every sign-in page loads that file.
+4. Then `database/add-validation.sql` and **Run**: proper checks for every sign-in (NIAT ID like `NIAT24A1234`, a real email, strong passwords for new accounts). The start form asks for University and Section (Batch is no longer asked; it is saved in `students.university`). Run it again whenever you re-run `accounts.sql` or `no-password.sql`. The pages run the same checks from `shared/validate.js`; every sign-in page loads that file.
 
 ## 2. Connect the game and the dashboard
 1. Supabase → **Project Settings → API** (Data API).
@@ -51,7 +51,7 @@ Updates arrive instantly through Supabase Realtime; it also refreshes every 15 s
 
 ## Module quiz (LangGraph League)
 - Every module quiz lives in `module-quizzes/<quiz>/`; `module-quizzes/` lists them. Page: `module-quizzes/langgraph-league/`. Same start as the rooms: NIAT ID, full name, email, batch, section once; remembered on later visits (Welcome back card, Edit details, Not you?).
-- Database: run `database/add-module-quiz.sql` once in the SQL Editor (after `no-password.sql`). Safe to run again.
+- Database: run `database/add-module-quiz.sql` once in the SQL Editor (after `add-validation.sql`). Safe to run again.
 - One attempt per student by default. To allow more: `update room_settings set max_attempts = 2 where room = 'module-quiz-langgraph-league';`
 - Results: `select * from exam_summary where exam = 'module-quiz-langgraph-league' order by score desc;` (every answer is in `exam_answers`, the full attempt in `exam_runs.state`).
 - `TEST-01` takes the exam with no limit and saves nothing.

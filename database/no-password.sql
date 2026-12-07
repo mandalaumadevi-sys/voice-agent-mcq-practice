@@ -11,6 +11,7 @@ alter table public.students add column if not exists section text;
 drop index if exists public.students_email_unique;     -- no checks: two NIAT IDs may share an email
 
 -- save (or update) the student's details and return their attempts for this room
+drop function if exists public.student_start(text, text, text, text, text, text);   -- add-validation.sql replaces it again (university)
 create or replace function public.student_start(p_niat text, p_name text, p_email text, p_batch text, p_section text, p_room text)
 returns json language plpgsql security definer set search_path = public as $$
 declare
@@ -107,6 +108,7 @@ begin
 end $$;
 
 -- dashboard list: batch and section next to each student
+drop view if exists public.student_summary;
 create or replace view public.student_summary with (security_invoker = true) as
 select s.user_id, s.roll_no, s.name, r.room,
        count(r.id)                                           as attempts_used,

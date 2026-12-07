@@ -3,7 +3,7 @@
 --   NIAT ID   NIAT + 2-digit year + 3 to 8 letters/digits, e.g. NIAT24A1234 (test IDs in test_accounts, like TEST-01, still work)
 --   Name      letters, spaces and . ' - only, 3 to 60 characters
 --   Email     a well-formed address; no sample/throwaway domains (example.com, mailinator.com …) or typos like .con
---   Batch     letters, digits, spaces, up to 30 · Section 1 to 3 letters/digits
+--   University  letters, digits, spaces and . , & ( ) -, up to 100 (replaces Batch) · Section 1 to 3 letters/digits
 --   Password  (new accounts) 8 to 72 characters with A-Z, a-z, 0-9 and a symbol; no spaces; not the NIAT ID
 -- Run AFTER schema.sql, accounts.sql and no-password.sql (and again if you re-run either of those):
 -- Supabase → SQL Editor → New query → paste → Run. Safe to run again.
@@ -47,10 +47,16 @@ create or replace function public.check_email(p text) returns text language sql 
     else '' end
 $$;
 
-create or replace function public.check_batch(p text) returns text language sql immutable as $$
+-- University replaces Batch on the start form (the old batch column stays for students saved before)
+alter table public.students add column if not exists university text;
+drop function if exists public.check_batch(text);
+
+create or replace function public.check_university(p text) returns text language sql immutable as $$
   select case
-    when coalesce(p, '') = '' then 'Enter your batch.'
-    when length(p) > 30 or p !~ '^[A-Za-z0-9][A-Za-z0-9 ./-]*$' then 'Use letters, digits and spaces for the batch, like Batch 7.'
+    when coalesce(p, '') = '' then 'Enter your university.'
+    when length(regexp_replace(p, '[^A-Za-z]', '', 'g')) < 3 then 'Enter your university’s name.'
+    when length(p) > 100 then 'Keep the university name under 100 characters.'
+    when p !~ '^[A-Za-z][A-Za-z0-9 .,&''()-]*[A-Za-z0-9.)]$' then 'Use letters, digits, spaces and . , & ( ) - for the university.'
     else '' end
 $$;
 
@@ -74,37 +80,57 @@ create or replace function public.check_password(p text, p_niat text) returns te
     else '' end
 $$;
 
-revoke execute on function public.check_niat(text), public.check_name(text), public.check_email(text), public.check_batch(text),
+revoke execute on function public.check_niat(text), public.check_name(text), public.check_email(text), public.check_university(text),
                            public.check_section(text), public.check_password(text, text) from public, anon, authenticated;
 
--- no-password start (escape rooms, module quizzes): same as no-password.sql, with the checks above
-create or replace function public.student_start(p_niat text, p_name text, p_email text, p_batch text, p_section text, p_room text)
+-- no-password start (escape rooms, module quizzes): NIAT ID, name, email, university, section
+drop function if exists public.student_start(text, text, text, text, text, text);   -- the parameter was p_batch
+create function public.student_start(p_niat text, p_name text, p_email text, p_university text, p_section text, p_room text)
 returns json language plpgsql security definer set search_path = public as $$
 declare
   v_niat text := upper(trim(coalesce(p_niat, '')));
   v_name text := regexp_replace(trim(coalesce(p_name, '')), '\s+', ' ', 'g');
   v_mail text := lower(trim(coalesce(p_email, '')));
-  v_batch text := regexp_replace(trim(coalesce(p_batch, '')), '\s+', ' ', 'g');
+  v_uni  text := regexp_replace(trim(coalesce(p_university, '')), '\s+', ' ', 'g');
   v_sec  text := upper(regexp_replace(trim(coalesce(p_section, '')), '\s+', '', 'g'));
   v_err text; v_used int; v_max int;
 begin
   v_err := case when is_test_account(v_niat) then '' else check_niat(v_niat) end;
   if v_err = '' then v_err := check_name(v_name); end if;
   if v_err = '' then v_err := check_email(v_mail); end if;
-  if v_err = '' then v_err := check_batch(v_batch); end if;
+  if v_err = '' then v_err := check_university(v_uni); end if;
   if v_err = '' then v_err := check_section(v_sec); end if;
   if v_err <> '' then raise exception '%', v_err; end if;
-  insert into students (user_id, roll_no, name, email, batch, section)
-  values (v_niat, v_niat, v_name, v_mail, v_batch, v_sec)
-  on conflict (user_id) do update set name = excluded.name, email = excluded.email, batch = excluded.batch,
+  insert into students (user_id, roll_no, name, email, university, section)
+  values (v_niat, v_niat, v_name, v_mail, v_uni, v_sec)
+  on conflict (user_id) do update set name = excluded.name, email = excluded.email, university = excluded.university,
                                       section = excluded.section, updated_at = now();
   select count(*) into v_used from runs where user_id = v_niat and room = p_room;
   v_max := attempts_limit(v_niat, p_room);
-  return json_build_object('user_id', v_niat, 'name', v_name, 'email', v_mail, 'batch', v_batch, 'section', v_sec,
+  return json_build_object('user_id', v_niat, 'name', v_name, 'email', v_mail, 'university', v_uni, 'section', v_sec,
                            'attempts_used', v_used, 'max_attempts', v_max, 'attempts_left', greatest(v_max - v_used, 0),
                            'is_test', is_test_account(v_niat), 'runs', runs_of(v_niat, p_room))
          ::jsonb || best_of(v_niat, p_room)::jsonb;
 end $$;
+revoke execute on function public.student_start(text, text, text, text, text, text) from public;
+grant execute on function public.student_start(text, text, text, text, text, text) to anon, authenticated;
+
+-- dashboard list: same as no-password.sql, plus the university
+create or replace view public.student_summary with (security_invoker = true) as
+select s.user_id, s.roll_no, s.name, r.room,
+       count(r.id)                                           as attempts_used,
+       count(r.id) filter (where r.status = 'escaped')        as escapes,
+       max(r.score) filter (where r.status = 'escaped')       as best_score,
+       min(r.elapsed_sec) filter (where r.status = 'escaped') as best_time,
+       max(r.total)                                          as total,
+       max(r.last_seen)                                      as last_seen,
+       bool_or(r.status = 'playing' and r.last_seen > now() - interval '60 seconds') as playing_now,
+       exists (select 1 from public.test_accounts t where t.user_id = s.user_id) as is_test,
+       s.batch, s.section, s.university
+from public.students s
+join public.runs r on r.user_id = s.user_id
+group by s.user_id, s.roll_no, s.name, s.batch, s.section, s.university, r.room;
+grant select on public.student_summary to authenticated;
 
 -- create account (classroom quizzes, coding practice): same as accounts.sql, with the checks above
 create or replace function public.create_student_account(p_niat text, p_name text, p_email text, p_password text) returns void

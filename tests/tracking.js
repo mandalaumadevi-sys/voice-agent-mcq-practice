@@ -16,9 +16,9 @@ const fns = {
   student_start: a => {
     const id = a.p_niat.trim().toUpperCase();
     if (!/^NIAT\d{2}[A-Z0-9]{3,8}$/.test(id) && id !== 'TEST-01') throw 'Check your NIAT ID';
-    const s = db.students[id] = { name: a.p_name.trim().replace(/\s+/g, ' '), email: a.p_email.trim().toLowerCase(), batch: a.p_batch.trim(), section: a.p_section.trim().toUpperCase() };
+    const s = db.students[id] = { name: a.p_name.trim().replace(/\s+/g, ' '), email: a.p_email.trim().toLowerCase(), university: a.p_university.trim(), section: a.p_section.trim().toUpperCase() };
     const test = id === 'TEST-01', used = db.runs.filter(r => r.user_id === id && r.room === a.p_room).length, max = test ? 100000 : MAX;
-    return Object.assign({ user_id: id, name: s.name, email: s.email, batch: s.batch, section: s.section, is_test: test,
+    return Object.assign({ user_id: id, name: s.name, email: s.email, university: s.university, section: s.section, is_test: test,
       attempts_used: used, max_attempts: max, attempts_left: Math.max(max - used, 0), runs: db.runs.filter(r => r.user_id === id && r.room === a.p_room) }, best(id, a.p_room));
   },
   student_run: a => {
@@ -59,19 +59,19 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
 
   /* 1. first visit: one form, no password */
   let { p, errs } = await open();
-  ok(await p.isVisible('input[name="niat"]') && await p.isVisible('input[name="batch"]') && await p.isVisible('input[name="section"]'), 'first visit: NIAT ID, name, email, batch and section form');
+  ok(await p.isVisible('input[name="niat"]') && await p.isVisible('input[name="university"]') && await p.isVisible('input[name="section"]'), 'first visit: NIAT ID, name, email, university and section form');
   ok(!(await p.$('input[type="password"]')), 'no password field');
   await p.screenshot({ path: `${OUT}/a-form.png` });
-  await fill(p, { niat: 'niat24a1234', fullname: '  Asha   Rao ', mail: 'Asha@Gmail.com', batch: 'Batch 7', section: '' });
+  await fill(p, { niat: 'niat24a1234', fullname: '  Asha   Rao ', mail: 'Asha@Gmail.com', university: 'NIAT Hyderabad University', section: '' });
   await p.click('#signGo');
   const fe = await p.$$eval('.ferr', xs => xs.map(x => x.textContent).filter(Boolean).join(' | '));
   ok(/section/.test(fe), 'missing section is caught under the field: ' + fe);
   await p.fill('input[name="section"]', 'b'); await p.click('#signGo');
   await p.waitForSelector('#introOv.on', { timeout: 8000 });
   const st = db.students.NIAT24A1234;
-  ok(st && st.name === 'Asha Rao' && st.email === 'asha@gmail.com' && st.batch === 'Batch 7' && st.section === 'B', 'details saved in the database: ' + JSON.stringify(st));
+  ok(st && st.name === 'Asha Rao' && st.email === 'asha@gmail.com' && st.university === 'NIAT Hyderabad University' && st.section === 'B', 'details saved in the database: ' + JSON.stringify(st));
   const who = (await p.textContent('#whoLine')).replace(/\s+/g, ' ').trim();
-  ok(who.includes('Asha Rao') && who.includes('NIAT24A1234') && who.includes('Batch 7') && who.includes('Section B'), 'intro shows the student: ' + who);
+  ok(who.includes('Asha Rao') && who.includes('NIAT24A1234') && who.includes('NIAT Hyderabad University') && who.includes('Section B'), 'intro shows the student: ' + who);
   ok((await p.textContent('#attLine')).includes('Attempt 1 of 2'), 'intro shows attempt 1 of 2');
   await enter(p);
   ok(db.runs.length === 1 && db.runs[0].user_id === 'NIAT24A1234', 'run 1 started for NIAT24A1234');
@@ -85,16 +85,16 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
   /* 2. next visit: saved details, one tap to start */
   db.runs[0].status = 'escaped'; db.runs[0].elapsed_sec = 300; db.runs[0].score = 15;
   ({ p, errs } = await open());
-  ok(await p.isVisible('.confirm') && (await p.textContent('.cdet')).includes('Asha Rao') && (await p.textContent('.cdet')).includes('Batch 7'), 'next visit: confirm card with the saved details');
+  ok(await p.isVisible('.confirm') && (await p.textContent('.cdet')).includes('Asha Rao') && (await p.textContent('.cdet')).includes('NIAT Hyderabad University'), 'next visit: confirm card with the saved details');
   await p.screenshot({ path: `${OUT}/b-confirm.png` });
   await p.click('#signGo'); await p.waitForSelector('#introOv.on', { timeout: 8000 });
   ok((await p.textContent('#attLine')).includes('Attempt 2 of 2') && (await p.locator('.runchip.best').count()) === 1, 'confirmed: attempt 2 of 2, best marked');
 
   /* 3. edit details from the intro page */
   await p.click('#editBtn');
-  ok(await p.inputValue('input[name="niat"]') === 'NIAT24A1234' && await p.inputValue('input[name="batch"]') === 'Batch 7', 'edit details: form filled with the saved details');
-  await p.fill('input[name="batch"]', 'Batch 8'); await p.click('#signGo'); await p.waitForSelector('#introOv.on', { timeout: 8000 });
-  ok(db.students.NIAT24A1234.batch === 'Batch 8' && (await p.textContent('#whoLine')).includes('Batch 8'), 'edited batch saved and shown');
+  ok(await p.inputValue('input[name="niat"]') === 'NIAT24A1234' && await p.inputValue('input[name="university"]') === 'NIAT Hyderabad University', 'edit details: form filled with the saved details');
+  await p.fill('input[name="university"]', 'Malla Reddy University'); await p.click('#signGo'); await p.waitForSelector('#introOv.on', { timeout: 8000 });
+  ok(db.students.NIAT24A1234.university === 'Malla Reddy University' && (await p.textContent('#whoLine')).includes('Malla Reddy University'), 'edited university saved and shown');
   await p.click('#introSkip'); await p.waitForTimeout(800);
   ok(db.runs.length === 2, 'run 2 started');
   await p.close();
@@ -110,7 +110,7 @@ const json = (route, status, body) => route.fulfill({ status, contentType: 'appl
 
   /* 5. test login: nothing saved */
   ({ p, errs } = await open());
-  await fill(p, { niat: 'TEST-01', fullname: 'Tester', mail: 'test@x.co', batch: 'Staff', section: 'T' });
+  await fill(p, { niat: 'TEST-01', fullname: 'Tester', mail: 'test@x.co', university: 'Staff', section: 'T' });
   await p.click('#signGo'); await p.waitForSelector('#introOv.on', { timeout: 8000 });
   ok(/TEST ACCOUNT.*nothing is saved/.test(await p.textContent('#attLine')), 'test login: intro says ' + (await p.textContent('#attLine')).trim());
   const before = db.runs.length;
