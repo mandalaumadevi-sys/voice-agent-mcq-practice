@@ -897,8 +897,8 @@ function hubScreen(){RUN++;closeRef();setHue('#D97757');host(false);
 /* ---------- full screen guard ---------- */
 async function enterFS(){if(FAST||!LOCK)return true;try{if(!document.fullscreenElement)await document.documentElement.requestFullscreen({navigationUI:'hide'});return !!document.fullscreenElement}catch(e){return false}}
 const LIVE=()=>S&&!['land','done'].includes(S.phase);
-let GUARD=false,lastV=0;
-function violation(why){if(FAST||!LOCK||!LIVE()||GUARD)return;const now=Date.now();if(now-lastV<1500)return;lastV=now;
+let GUARD=false,lastV=0,LEAVING=false;
+function violation(why){if(FAST||!LOCK||!LIVE()||GUARD||LEAVING)return;const now=Date.now();if(now-lastV<1500)return;lastV=now;
  S.warn++;S.log.push({t:now,why});save();EXAM.sync();SFX.warn();
  if(S.warn>3){S.terminated=true;finishExam();return}guard(why)}
 function guard(why){GUARD=true;const last=S.warn===3,g=document.createElement('div');g.className='guard';
@@ -907,6 +907,8 @@ function guard(why){GUARD=true;const last=S.warn===3,g=document.createElement('d
   <div class="pips">${[1,2,3].map(i=>`<i class="${i<=S.warn?'on':''}"></i>`).join('')}</div><button class="btn pri" id="back">${IC.full}Back to full screen</button></div>`;
  document.body.append(g);g.querySelector('#back').onclick=async()=>{if(await enterFS()){g.remove();GUARD=false}}}
 document.addEventListener('fullscreenchange',()=>{if(!document.fullscreenElement)violation('You left full screen')});
+// a reload or close also hides the page: count it once, as a reload, on the next load
+addEventListener('beforeunload',()=>{LEAVING=true;setTimeout(()=>{LEAVING=false},1000)});addEventListener('pageshow',()=>{LEAVING=false});
 document.addEventListener('visibilitychange',()=>{if(document.hidden)violation('You switched to another tab or window')});
 addEventListener('blur',()=>setTimeout(()=>{if(!document.hasFocus())violation('You left the exam window')},300));
 ['copy','cut','contextmenu'].forEach(ev=>document.addEventListener(ev,e=>{if(!e.target.closest('textarea,input'))e.preventDefault()}));
