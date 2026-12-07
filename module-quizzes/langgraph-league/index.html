@@ -765,7 +765,12 @@ const EXAM=(function(){
   forget(){try{localStorage.removeItem(ME)}catch(e){}},
   async begin(d){
    if(!sb)return {user_id:d.niat.toUpperCase(),name:d.name,email:d.email,university:d.university,section:d.section.toUpperCase(),attempts_left:1};
-   let a;try{a=await rpc('exam_student_start',{p_niat:d.niat,p_name:d.name,p_email:d.email,p_university:d.university,p_section:d.section,p_exam:ID})}catch(e){e.message=nice(e.message);throw e}
+   const args={p_niat:d.niat,p_name:d.name,p_email:d.email,p_university:d.university,p_section:d.section,p_exam:ID};
+   let a;try{a=await rpc('exam_student_start',args)}catch(e){
+    // database not updated yet: the older function takes p_batch
+    if(!/could not find the function/i.test(e.message)){e.message=nice(e.message);throw e}
+    const {p_university,...old}=args;
+    try{a=await rpc('exam_student_start',{...old,p_batch:p_university});a.university=a.university||a.batch}catch(e2){e2.message=nice(e2.message);throw e2}}
    try{localStorage.setItem(ME,JSON.stringify({niat:a.user_id,name:a.name,email:a.email,university:a.university,section:a.section}))}catch(e){}
    return a},
   async start(){if(!sb)return {};try{return await rpc('exam_start',{p_niat:S.student.niat,p_exam:ID,p_max_score:MAXPTS,p_total_qs:QS.length})}catch(e){e.message=nice(e.message);throw e}},
