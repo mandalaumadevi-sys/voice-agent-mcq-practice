@@ -1143,7 +1143,8 @@ const TOUR_LAB=[
  {el:'#lhint',text:'Stuck? A hint shows where to look, but it takes '+HINT_COST+' points off this step.'},
  {el:'.lbtns .pts',text:'The points this step is still worth.',done:'Start coding'}];
 let TI=-1,TOURS=TOUR,TFLAG='seenTour';
-function startTour(steps,flag){if(FAST||$('#tour'))return;TOURS=Array.isArray(steps)?steps:TOUR;TFLAG=flag||'seenTour';const t=document.createElement('div');t.id='tour';
+function startTour(steps,flag){if(FAST||$('#tour'))return;if(GUARD)return void setTimeout(()=>startTour(steps,flag),700);   // wait until the student is back in full screen
+ TOURS=Array.isArray(steps)?steps:TOUR;TFLAG=flag||'seenTour';const t=document.createElement('div');t.id='tour';
  t.innerHTML='<div class="tour-block"></div><div class="tour-spot" id="tSpot"></div><div class="tour-arrow" id="tArrow"></div><div class="tour-tip" id="tTip"><div class="tour-count" id="tCount"></div><p id="tText"></p><div class="tour-btns"><button id="tSkip">Skip tour</button><button class="btn pri" id="tNext">Next</button></div></div>';
  document.body.append(t);TI=0;$('#tNext').onclick=tourNext;$('#tSkip').onclick=endTour;t.querySelector('.tour-block').onclick=tourNext;showTour()}
 function tourNext(){if(TI<TOURS.length-1){TI++;SFX.tap();showTour()}else endTour()}
