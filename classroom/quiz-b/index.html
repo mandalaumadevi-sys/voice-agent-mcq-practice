@@ -1331,11 +1331,15 @@ function practiceForm() {
   box.innerHTML = `<form id="sf" class="pform"><h2 style="font-size:26px">Sign in to start</h2>
       <p class="signsub">Practice mode: this run is not saved.</p>
       <label for="nm">Name</label><input id="nm" required autocomplete="name" value="${esc(name)}" placeholder="Your name">
-      <label for="rl">Roll no / User ID</label><input id="rl" required value="${esc(roll)}" placeholder="Your roll number">
+      <label for="rl">Roll no / User ID</label><input id="rl" required autocapitalize="characters" spellcheck="false" maxlength="16" value="${esc(roll)}" placeholder="e.g. NIAT24A1234">
       <button class="btn" type="submit" id="go">let’s go ▶</button></form>`;
-  $('#sf').onsubmit = e => {
-    e.preventDefault(); sfx.good();
-    S.name = $('#nm').value.trim(); S.roll = $('#rl').value.trim(); S.att = null;
+  // same checks as every sign-in: NIAT ID (or NW staff ID) in capitals, a real name
+  const validate = window.CHECK ? CHECK.wire($('#sf'), { nm: 'name', rl: 'niat' }) : async () => true;
+  $('#sf').onsubmit = async e => {
+    e.preventDefault();
+    if (!await validate()) return;
+    sfx.good();
+    S.name = $('#nm').value.trim().replace(/\s+/g, ' '); S.roll = $('#rl').value.trim().toUpperCase(); S.att = null;
     store.set(`${KEY}:me`, { name: S.name, roll: S.roll });
     begin();
   };
