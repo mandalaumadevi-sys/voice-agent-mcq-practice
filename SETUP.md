@@ -46,7 +46,7 @@ Everything runs on one free Supabase project. Do these steps once (about 10 minu
 - **Time spent**: all time / 7 days / today, per-day chart, by-student table. One attempt counts at most 60 min.
 - **Practice**: every practice grouped by session, hardest questions, lowest pass rates. Click a practice for its own view (live progress, answers, question difficulty, attempts limit).
 - **Module quizzes** and **Feedback**.
-Pass = best finished attempt at 80%+ (`PASS` at the top of the script; module quizzes keep 70%, `QUIZ_PASS`). Every practice page shows the same 80% pass mark to students. Test accounts never count.
+Pass = best finished attempt at 80%+ (`PASS` at the top of the script), the same mark every practice page and the module quiz show to students. Test accounts never count.
 **Add every new practice to `shared/rooms.js`** (`ESCAPE_ROOMS`, `CODING_PRACTICES` or `MODULE_QUIZZES`) so it gets its name and session. A practice with data that is not listed still shows, under "Not in the practice list".
 No extra SQL: the dashboard reads the tables the other scripts already create. Updates arrive through Supabase Realtime; everything also refreshes every 60 s.
 

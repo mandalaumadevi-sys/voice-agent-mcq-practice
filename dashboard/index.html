@@ -309,9 +309,7 @@ td.wrap{white-space:normal;min-width:260px}
   const dateTime = t => t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
 
   /* what the numbers mean: one place to change them */
-  const PASS = 80;          // a practice is passed when the best finished attempt scores this % or more (20 points → 16)
-  const QUIZ_PASS = 80;     // module quizzes: same 80% pass mark as the quiz page (Silver/Gold/Platinum leagues)
-  const passMark = key => String(key).startsWith('exam:') ? QUIZ_PASS : PASS;
+  const PASS = 80;          // every practice and module quiz is passed when the best finished attempt scores this % or more (20 points → 16)
   const LOW = 50;           // "low scores": average best under this %
   const CAP = 60 * 60;      // one attempt counts at most 60 min of practice time (some are left open for hours)
   const ONLINE_MIN = 3, RECENT_MIN = 15, AWAY_DAYS = 7;
@@ -681,7 +679,7 @@ td.wrap{white-space:normal;min-width:260px}
       u.atts.sort((a, b) => new Date(a.start) - new Date(b.start));
       const bests = [...u.P.values()].filter(p => p.best != null).map(p => p.best);
       u.avgBest = avg(bests); u.doneN = [...u.P.values()].filter(p => p.done).length; u.startedN = u.P.size;
-      u.passN = [...u.P.values()].filter(p => p.best != null && p.best >= passMark(p.key)).length; u.attN = u.atts.length;
+      u.passN = [...u.P.values()].filter(p => p.best != null && p.best >= PASS).length; u.attN = u.atts.length;
       u.lastT = u.last ? new Date(u.last).getTime() : null;
       const ex = u.atts.filter(a => a.type === 'exam' && a.done); u.quiz = ex.length ? Math.max(...ex.map(a => a.pct)) : null;
       u.why = u.is_test ? [] : reasons(u);
@@ -691,7 +689,7 @@ td.wrap{white-space:normal;min-width:260px}
     const PS = CAT.map(p => {
       const atts = ra.filter(a => a.key === p.key), us = real.filter(u => u.P.has(p.key)), bests = us.map(u => u.P.get(p.key).best).filter(b => b != null);
       const done = atts.filter(a => a.done);
-      return { p, atts, users: us.length, bests: bests.length, avgBest: avg(bests), passN: bests.filter(b => b >= passMark(p.key)).length, finishedUsers: us.filter(u => u.P.get(p.key).done).length,
+      return { p, atts, users: us.length, bests: bests.length, avgBest: avg(bests), passN: bests.filter(b => b >= PASS).length, finishedUsers: us.filter(u => u.P.get(p.key).done).length,
         avgScore: avg(done.map(a => a.pct).filter(v => v != null)), avgTime: avg(done.map(a => a.secs)), last: atts.reduce((m, a) => !m || a.seen > m ? a.seen : m, null),
         secs: atts.reduce((s, a) => s + a.secs, 0), qn: questionsIn(p, atts) };
     });
@@ -957,7 +955,7 @@ td.wrap{white-space:normal;min-width:260px}
         ['Time practising', hm(all.reduce((s, a) => s + a.secs, 0)), `every attempt, each counted up to ${CAP / 60} min`],
         ['Practices practised', nf(withData), `of ${CAT.length} practices`]
       ])}</div>
-      <section class="card" style="margin-bottom:16px"><h2>Practice by session</h2><p class="hint">Pass rate = students whose best finished attempt is ${PASS}% or more (module quiz ${QUIZ_PASS}%) · Avg score and time count finished attempts · Questions = locks or questions in the practice</p>
+      <section class="card" style="margin-bottom:16px"><h2>Practice by session</h2><p class="hint">Pass rate = students whose best finished attempt is ${PASS}% or more · Avg score and time count finished attempts · Questions = locks or questions in the practice</p>
         <div class="tablewrap"><table><thead><tr><th>Practice</th><th class="r">Questions</th><th class="r">Students</th><th class="r">Attempts</th><th class="r">Avg best</th><th class="r">Pass rate (${PASS}%+)</th><th class="r">Avg score</th><th class="r">Avg time</th><th>Last</th></tr></thead>
         <tbody>${groups.map(g => `<tr class="grp"><td colspan="9">${esc(g.s)}<span>${plural(g.ps.length, 'practice')}</span></td></tr>${g.ps.map(cell).join('')}`).join('')}</tbody></table></div></section>
       <div class="grid2w">
@@ -990,7 +988,7 @@ td.wrap{white-space:normal;min-width:260px}
     const R = M.real.filter(u => u.P.has(p.key));
     return R.map(u => { const x = u.P.get(p.key), done = x.atts.filter(a => a.done), latest = x.atts[x.atts.length - 1];
       return { u, name: u.name, best: x.best, latest: latest.done ? latest.pct : null, n: x.atts.length, secs: x.atts.reduce((s, a) => s + a.secs, 0), lastT: new Date(latest.seen).getTime(), last: latest.seen,
-        res: !done.length ? (latest.raw.status === 'playing' ? 'Taking it' : 'Not finished') : x.best >= QUIZ_PASS ? 'Passed' : done.some(a => a.raw.status === 'terminated') && x.best < QUIZ_PASS ? 'Ended early' : 'Not passed', bestId: (done.sort((a, b) => b.pct - a.pct)[0] || latest).id }; });
+        res: !done.length ? (latest.raw.status === 'playing' ? 'Taking it' : 'Not finished') : x.best >= PASS ? 'Passed' : done.some(a => a.raw.status === 'terminated') && x.best < PASS ? 'Ended early' : 'Not passed', bestId: (done.sort((a, b) => b.pct - a.pct)[0] || latest).id }; });
   }
   const QZ = { sort: { key: 'best', asc: false } };
   function renderQuizzes() {
@@ -999,7 +997,7 @@ td.wrap{white-space:normal;min-width:260px}
     $('pgQuizzes').innerHTML = ex.length ? ex.map(p => {
       const rows = sortRows(quizRows(p), QZ.sort), x = M.PS.find(s => s.p.key === p.key), took = rows.length, passed = rows.filter(r => r.res === 'Passed').length;
       const q = x.atts[0] && x.atts[0].raw;
-      return `<section style="margin-bottom:26px"><div class="sect" style="margin-top:0"><h3>🏆 ${esc(p.title)}</h3><span>${q ? `${q.total_qs} questions + coding missions · ${q.max_score} points` : ''} · pass mark ${QUIZ_PASS}%</span><div class="grow"></div><a class="btn sm" href="${pHref(p)}">Open the quiz view</a></div>
+      return `<section style="margin-bottom:26px"><div class="sect" style="margin-top:0"><h3>🏆 ${esc(p.title)}</h3><span>${q ? `${q.total_qs} questions + coding missions · ${q.max_score} points` : ''} · pass mark ${PASS}%</span><div class="grow"></div><a class="btn sm" href="${pHref(p)}">Open the quiz view</a></div>
         <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${tilesHtml([
           ['Students who took it', nf(took), `of ${nf(M.real.length)} students`],
           ['Passed', nf(passed), took ? `${pc(100 * passed / took)} of those who took it` : '—'],
@@ -1085,7 +1083,7 @@ td.wrap{white-space:normal;min-width:260px}
         <div><small>Joined</small><b style="font-size:14px">${shortDate(u.joined)}</b></div><div><small>Attempts</small><b>${u.attN}</b></div><div><small>Passed</small><b>${u.passN}</b></div><div><small>Days practised</small><b>${u.days.size}</b></div></div>
       <h3>Every practice · click an attempt for its answers</h3>
       ${started.length ? started.map(p => { const x = u.P.get(p.key), max = p.type === 'room' ? (D.settings[p.id] || 10) : p.type === 'exam' ? (D.settings[p.id] || 1) : null;
-        return `<div class="pblock"><div class="ph"><div class="grow"><b>${esc(p.title)}</b> <span class="kind">· ${esc(p.kind)} · ${esc(p.session)}</span></div>${x.best != null ? `<span class="chip ${x.best >= passMark(p.key) ? 'ok' : 'warn'}">best ${pc(x.best)}</span>` : '<span class="chip mute">not finished</span>'}<a class="btn sm" href="${pHref(p)}">Open</a></div>
+        return `<div class="pblock"><div class="ph"><div class="grow"><b>${esc(p.title)}</b> <span class="kind">· ${esc(p.kind)} · ${esc(p.session)}</span></div>${x.best != null ? `<span class="chip ${x.best >= PASS ? 'ok' : 'warn'}">best ${pc(x.best)}</span>` : '<span class="chip mute">not finished</span>'}<a class="btn sm" href="${pHref(p)}">Open</a></div>
           <table><thead><tr><th>#</th><th>Status</th><th class="r">Score</th><th>Progress</th><th class="r">Time</th><th>Started</th></tr></thead><tbody>
           ${x.atts.map(a => `<tr class="clk" data-t="${a.type}" data-id="${esc(a.id)}" data-key="${esc(a.key)}"><td>${a.no}</td><td><span class="status st-${a.done ? (a.raw.status === 'terminated' ? 'end' : 'fin') : Date.now() - new Date(a.seen) < ONLINE_MIN * 60000 ? 'play' : 'wait'}"><i></i>${a.done ? a.status : Date.now() - new Date(a.seen) < ONLINE_MIN * 60000 ? 'Playing now' : 'Left early'}</span>${a.done && a.pct === x.best ? ' <span class="besttag">★</span>' : ''}</td>
             <td class="num">${a.score}/${a.total}</td><td style="white-space:normal;font-size:12px;color:var(--ink-2)">${esc(a.where)}</td><td class="num">${fmt(Math.round(a.secs))}</td><td>${dateTime(a.start)}</td></tr>`).join('')}
