@@ -140,6 +140,7 @@ b{font-weight:650}
 .stat.streak.hot .ic{animation:flame .5s ease-in-out infinite alternate}@keyframes flame{to{transform:scale(1.15) rotate(-6deg)}}
 .stat.score .ic{background:var(--claybg);color:var(--clay2)}
 .stat.rank .bdg{width:30px;height:30px}
+.stat.clock .ic{background:var(--goldbg);color:var(--gold)}.stat.clock.low .ic{background:var(--badbg);color:var(--bad)}.stat.clock.low b{color:var(--bad)}
 .stat.shield .ic{background:var(--goodbg);color:var(--good)}.stat.shield.w1 .ic,.stat.shield.w2 .ic{background:var(--goldbg);color:var(--gold)}.stat.shield.w3 .ic{background:var(--badbg);color:var(--bad)}
 .iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.82);border:1px solid var(--line);box-shadow:var(--sh1);color:var(--ink2)}.iconbtn svg{width:18px;height:18px}
 .fly{position:fixed;z-index:30;font:800 24px var(--head);color:var(--good);pointer-events:none;text-shadow:0 6px 16px rgba(30,155,106,.3)}
@@ -640,6 +641,7 @@ function hash(str){let h=2166136261;for(let i=0;i<str.length;i++){h^=str.charCod
 /* ---------- icons ---------- */
 const I=(p,o='')=>`<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" ${o}>${p}</svg>`;
 const IC={
+ clock:I('<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>'),
  graph:I('<circle cx="5" cy="6" r="2.4"/><circle cx="19" cy="6" r="2.4"/><circle cx="12" cy="18" r="2.4"/><path d="M7 7.5l3.5 8.5M17 7.5l-3.5 8.5M7.4 6h9.2"/>'),
  tools:I('<path d="M14.7 6.3a4 4 0 0 0-5.4 5.4L3 18l3 3 6.3-6.3a4 4 0 0 0 5.4-5.4l-2.5 2.5-2.4-.6-.6-2.4z"/>'),
  shield:I('<path d="M12 3l7 3v5c0 5-3.4 8.6-7 10-3.6-1.4-7-5-7-10V6z"/><path d="M9 12l2 2 4-4"/>'),
@@ -790,7 +792,7 @@ const EXAM=(function(){
    for(let i=0;i<5;i++){try{return await rpc('exam_finish',{p_run_id:S.runId,p_state:snap(),p_terminated:!!S.terminated})}catch(e){if(!offline(e))return null;await pause(3000)}}return null}}})();
 // everything the database keeps about this attempt
 function snap(){const lab=S.lab.steps.filter(Boolean);
- return {phase:S.phase,score:S.score,percent:pctOf(S.score),passed:passed(S.score),pass_mark:PASS_PCT,rank:TIERS[tierFor(S.score)].n,warnings:S.warn,terminated:!!S.terminated,
+ return {phase:S.phase,score:S.score,percent:pctOf(S.score),passed:passed(S.score),pass_mark:PASS_PCT,rank:TIERS[tierFor(S.score)].n,warnings:S.warn,terminated:!!S.terminated,time_up:!!S.timeUp,
   correct:QS.filter((q,i)=>S.answers[i]&&S.answers[i].ok).length,answered:Object.keys(S.answers).length,
   coding_score:lab.reduce((a,x)=>a+(x.pts||0),0),coding_steps:lab.length,best_streak:S.best,
   exits:S.log.map(l=>({at:new Date(l.t).toISOString(),why:l.why})),
@@ -866,7 +868,7 @@ s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<div class=
  // signed in: who, and the two parts. Coding opens after the MCQ.
  function ready(){const st=S.student;s.querySelector('.land').classList.add('signed');
   box.innerHTML=`<div class="whochip"><div class="av">${esc((st.name||'?').trim()[0].toUpperCase())}</div><div class="wd"><b>${esc(st.name)}</b><span>${esc(st.niat)} · ${esc(st.university||st.batch||"")} · Section ${esc(st.section)}${S.test?'<em class="testtag">TEST · nothing saved</em>':''}</span></div><button class="lnk" id="ced">Edit details</button><button class="lnk" id="cno">Not you?</button></div>
-   ${tasksHTML()}<p class="tnote">No timer. Take your time on each question.</p>`;
+   ${tasksHTML()}<p class="tnote">50 minutes for the whole exam, MCQ and coding. When the time is up, the exam closes and your answers are submitted.</p>`;
   box.querySelector('#ced').onclick=()=>form(st);box.querySelector('#cno').onclick=notYou;
   box.querySelector('#goMcq').onclick=()=>{SFX.init();conduct()}}
  if(S.student){if(opt.blocked)blocked(opt.blocked);else ready()}
@@ -929,6 +931,7 @@ addEventListener('keydown',e=>{if((e.ctrlKey||e.metaKey)&&['p','s','u'].includes
 function hud(R){const n=Object.keys(S.answers).length;return `<div class="hud"><div class="rd"><div class="mk">${IC[R.icon]||IC.code}</div><div><small>${R.sub||'Module exam'}</small><b>${esc(R.head||'LangGraph League')}</b></div></div>
  <div class="track" id="track"></div>
  <div class="stats"><div class="stat prog"><div class="ic">${IC.check}</div><div><small>Answered</small><b id="ansv">${n}/${QS.length}</b></div></div>
+  <div class="stat clock${timeLeft()<=WARN_MS?' low':''}" title="Time left for the whole exam"><div class="ic">${IC.clock}</div><div><small>Time left</small><b id="tleft">${clock(timeLeft())}</b></div></div>
   <div class="stat shield w${S.warn}" title="Full-screen warnings"><div class="ic">${IC.shield}</div><div><small>Warnings</small><b>${S.warn}/3</b></div></div>
   ${R.ref&&CODEREF[R.ref]?`<button class="btn ghost refbtn" id="ref" title="Code reference for this round">${IC.code}Code</button>`:''}<button class="iconbtn" id="snd" aria-label="Sound on or off">${SFX.on?IC.snd:IC.mute}</button></div></div>`}
 function wireHud(){const b=$('#snd');if(b)b.onclick=()=>{SFX.on=!SFX.on;b.innerHTML=SFX.on?IC.snd:IC.mute};const rf=$('#ref');if(rf)rf.onclick=codeRef;drawTrack()}
@@ -1195,6 +1198,12 @@ function motif(kind){const n=(x,y,r=14)=>`<circle cx="${x}" cy="${y}" r="${r}" c
  return `<div class="motif"><svg viewBox="0 0 1440 900" preserveAspectRatio="xMidYMid slice">${g}</svg></div>`}
 
 /* ---------- the end ---------- */
+/* 50 minutes for the whole exam, counted from Start Assessment. A reload does not stop the clock. */
+const LIMIT_MS=50*60*1000,WARN_MS=5*60*1000;
+const timeLeft=()=>S.started?Math.max(0,S.started+LIMIT_MS-Date.now()):LIMIT_MS;
+const clock=ms=>{const t=Math.ceil(ms/1000);return Math.floor(t/60)+':'+String(t%60).padStart(2,'0')};
+function timeUp(){if(!LIVE()||!S.started||timeLeft()>0)return false;S.timeUp=true;save();finishExam();return true}
+setInterval(()=>{if(!LIVE()||!S.started)return;if(timeUp())return;const b=$('#tleft');if(!b)return;const ms=timeLeft();b.textContent=clock(ms);b.closest('.stat').classList.toggle('low',ms<=WARN_MS)},1000);
 function finishExam(){if(S.phase==='done'&&S.ended)return results();RUN++;S.phase='done';S.ended=Date.now();save();document.querySelectorAll('.guard,.rankup,#tour').forEach(x=>x.remove());GUARD=false;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});results()}
 function stats(){const ok=QS.filter((q,i)=>S.answers[i]&&S.answers[i].ok).length,lab=S.lab.steps.reduce((a,s)=>a+(s&&s.pts||0),0),mins=Math.max(1,Math.round(((S.ended||Date.now())-S.started)/60000));return {ok,lab,mins}}
@@ -1203,7 +1212,7 @@ async function reveal(t){if(FAST||S.revealed)return;if(TIERS[t].none){S.revealed
  await new Promise(r=>{const end=()=>{o.remove();r()};o.onclick=end;setTimeout(end,2800)})}
 function results(){host(false);setHue('#D97757');const {ok,lab,mins}=stats(),t=tierFor(S.score);S.tier=t;reveal(t);
  const rounds=ROUNDS.map(R=>{const ids=QS.map((q,i)=>i).filter(i=>QS[i].r===R.id),c=ids.filter(i=>S.answers[i]&&S.answers[i].ok).length;return {R,c,n:ids.length}});
- const s=show(`<div class="res"><div class="rhero${TIERS[t].none?' nb':''}">${badge(t)}<div><div class="eyebrow">LangGraph League · final result</div><h1>${TIERS[t].none?'No league':TIERS[t].n+' league'}</h1><p>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}${S.student?' · '+esc(S.student.university||S.student.batch||'')+' · Section '+esc(S.student.section):''}</p><span class="pverdict ${passed(S.score)?'ok':'no'}">${passed(S.score)?'Passed':'Not passed'} <small>· ${pctOf(S.score)}% · pass mark ${PASS_PCT}%</small></span><span class="rsave" id="rsave"></span>${S.terminated?'<span class="ended">Exam ended: left full screen more than 3 times</span>':''}</div>
+ const s=show(`<div class="res"><div class="rhero${TIERS[t].none?' nb':''}">${badge(t)}<div><div class="eyebrow">LangGraph League · final result</div><h1>${TIERS[t].none?'No league':TIERS[t].n+' league'}</h1><p>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}${S.student?' · '+esc(S.student.university||S.student.batch||'')+' · Section '+esc(S.student.section):''}</p><span class="pverdict ${passed(S.score)?'ok':'no'}">${passed(S.score)?'Passed':'Not passed'} <small>· ${pctOf(S.score)}% · pass mark ${PASS_PCT}%</small></span><span class="rsave" id="rsave"></span>${S.terminated?'<span class="ended">Exam ended: left full screen more than 3 times</span>':S.timeUp?'<span class="ended">Exam ended: the 50 minutes were up</span>':''}</div>
   <div class="tot"><b id="tot">0</b><small>points out of ${MAXPTS}</small><span class="pct">${pctOf(S.score)}%</span></div></div>
   <div class="kpis"><div class="kpi"><small>Score</small><b style="color:var(--${passed(S.score)?'good':'bad'})">${pctOf(S.score)}%</b></div><div class="kpi"><small>Correct</small><b>${ok}/${QS.length}</b></div><div class="kpi"><small>Accuracy</small><b>${Math.round(ok/QS.length*100)}%</b></div><div class="kpi"><small>Best streak</small><b>${S.best}</b></div><div class="kpi"><small>Coding</small><b>${lab}/${LAB_MAX}</b></div><div class="kpi"><small>Warnings</small><b>${S.warn}/3</b></div></div>
   <div class="rgrid"><div class="panel"><h4>By deck</h4>${rounds.map(x=>`<div class="bar" style="--c:${x.R.hue}"><span>${x.R.n}. ${esc(x.R.short)}</span><div class="tr"><i data-w="${x.c/x.n*100}"></i></div><b>${x.c}/${x.n}</b></div>`).join('')}
@@ -1237,6 +1246,7 @@ function downloadReport(){const {ok,lab,mins}=stats(),t=tierFor(S.score),data={n
 document.body.insertAdjacentHTML('afterbegin','<div id="bg"><i></i><i></i><i></i><i></i></div><div id="app"></div>');
 S=load();
 function resume(){const p=S.phase;if(p==='land')return landing();if(p==='done')return results();
+ if(timeUp())return;
  const go=()=>{if(p==='labIntro')labIntro();else if(p==='lab')labMission();else if(Object.keys(S.answers).length>=QS.length){S.phase='hub';hubScreen()}else{S.phase='q';question()}};
  if(FAST||!LOCK)return go();
  // a reload during the exam counts as leaving it; the student must go back to full screen to continue
