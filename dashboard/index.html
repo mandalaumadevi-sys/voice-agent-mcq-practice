@@ -310,7 +310,7 @@ td.wrap{white-space:normal;min-width:260px}
 
   /* what the numbers mean: one place to change them */
   const PASS = 80;          // a practice is passed when the best finished attempt scores this % or more (20 points → 16)
-  const QUIZ_PASS = 70;     // module quizzes keep their own pass mark
+  const QUIZ_PASS = 80;     // module quizzes: same 80% pass mark as the quiz page (Silver/Gold/Platinum leagues)
   const passMark = key => String(key).startsWith('exam:') ? QUIZ_PASS : PASS;
   const LOW = 50;           // "low scores": average best under this %
   const CAP = 60 * 60;      // one attempt counts at most 60 min of practice time (some are left open for hours)
