@@ -151,11 +151,11 @@ window.ROOM = {
       gives: 'chip',
       clue: 'Behind the vent: a memory chip labelled DRONE. The repair drone on the floor near the pod is switched off.',
       q: [
-        { t: 'pickmany', p: '`already_shown` is 2. Tap every message `show_messages()` prints.',
+        { t: 'pickmany', p: '`already_shown` counts the messages already on the screen. Here it is 2, so messages 0 and 1 are already on the screen. Which of the messages below does `show_messages()` print now? Tap every one.',
           head: '`show_messages(result["messages"], 2)`',
           items: [{ tag: 'human', text: 'Which file prints the sum?' }, { tag: 'ai', text: 'add.py prints the sum, on line 3.' }, { tag: 'human', text: 'Fix the bug in add.py.' }, { tag: 'ai', text: 'tool call: `read_file`' }, { tag: 'tool', text: 'a = 2' }, { tag: 'ai', text: 'Fixed. It now prints Sum: 5.' }],
           a: [3, 4, 5],
-          why: '`messages[2:]` starts at index 2, but our own task is never printed. We typed it, so we already see it.', hint: 'Count from 0. Does show_messages() print a human message?' },
+          why: '`messages[2:]` starts at index 2. Message 2 is a human message, and `show_messages()` prints only `ai` and `tool` messages, so it is skipped. We typed it, so we already see it.', hint: 'Count from 0. Does show_messages() print a human message?' },
         { t: 'fill', p: 'Complete `show_messages()`.',
           code: SHOW_MESSAGES.join('\n').replace('m.type == "ai"', 'm.type == [[0]]').replace('m.tool_calls', 'm.[[1]]').replace('split("\\n")[0]', 'split("\\n")[[[2]]]'),
           ans: ['"ai"', 'tool_calls', '0'], tok: ['"ai"', '"human"', 'tool_calls', 'text', '0', '-1'],

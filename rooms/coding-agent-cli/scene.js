@@ -217,7 +217,7 @@ ${rivets(20, 540, 54)}${rivets(1060, 1580, 54)}
 </g>
 
 <!-- ============ REPAIR DRONE (chip) ============ -->
-<g data-obj="drone" class="drone" transform="translate(1118 0)">
+<g data-obj="drone" class="drone"><g transform="translate(1118 0)">
   <ellipse class="dshadow" cx="282" cy="842" rx="78" ry="12" fill="#000" opacity=".45"/>
   <g class="dbody">
     <path class="thrust" d="M256 812 L282 870 L308 812Z" fill="#3fd6ff" opacity="0"/>
@@ -231,7 +231,7 @@ ${rivets(20, 540, 54)}${rivets(1060, 1580, 54)}
   </g>
   <g class="uchip">${chip(282, 690)}</g>
   <g class="gift">${glow(124, 800, 32)}${cutter(124, 800)}</g>
-</g>
+</g></g>
 
 <!-- decor: a spare helmet on the floor -->
 <g data-dec="helmet">

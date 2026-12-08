@@ -6,6 +6,7 @@
   const $ = (s, r = document) => r.querySelector(s);
   const OBJ = Object.fromEntries(R.objects.map(o => [o.id, o]));
   const TOTAL = R.objects.reduce((n, o) => n + o.q.length, 0);
+  const PASS = Math.ceil(TOTAL * 0.8);   // pass mark: 80% first-try (20 questions → 16)
   const CIRCLED = ['', '①', '②', '③', '④', '⑤', '⑥'];
   const SAVE = 'escape-room:' + R.id;
 
@@ -282,7 +283,7 @@
     $('#blockBox').innerHTML = `<div class="lockbig">${svg(IC.lock)}</div>
       <h2>No attempts left</h2>
       <p>${QR.esc(S.student.name)}, you have used all <b>${a.max_attempts}</b> attempts for ${QR.esc(R.title)}.</p>
-      ${a.escapes ? `<p class="bestrow">Your best: <b>${a.best_score}/${TOTAL}</b> first-try · <b>${fmt(a.best_time)}</b></p>` : ''}
+      ${a.escapes ? `<p class="bestrow">Your best: <b>${a.best_score}/${TOTAL}</b> first-try · <b>${fmt(a.best_time)}</b> · ${a.best_score >= PASS ? 'Passed' : `pass mark ${PASS}/${TOTAL}`}</p>` : ''}
       <p class="muted">Ask your instructor if you need more attempts.</p>
       ${TRACK.on ? '<p><button class="linkbtn" id="blkOut">Not you?</button></p>' : ''}`;
     if ($('#blkOut')) $('#blkOut').onclick = switchStudent;
@@ -309,7 +310,8 @@
       : ` <button class="linkbtn" id="switchBtn">Not you?</button>`);
     $('#switchBtn').onclick = switchStudent;
     if ($('#editBtn')) $('#editBtn').onclick = () => { $('#introOv').classList.remove('on'); $('#signOv').classList.add('on'); detailsForm(TRACK.saved() || {}); };
-    $('#attLine').innerHTML = !a ? '' : a.is_test ? '<span class="testtag">TEST ACCOUNT</span> nothing is saved · no attempt limit' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts}`;
+    $('#attLine').innerHTML = (!a ? '' : a.is_test ? '<span class="testtag">TEST ACCOUNT</span> nothing is saved · no attempt limit · ' : `Attempt <b>${a.attempts_used + 1}</b> of ${a.max_attempts} · `)
+      + `Pass mark <b>${PASS}/${TOTAL}</b> first-try (80%)`;
     $('#runsLine').innerHTML = runsStrip(runs, null, true);
     $('#introOv').classList.add('on');
     document.querySelectorAll('#story span').forEach((l, i) => { l.classList.remove('on'); setTimeout(() => l.classList.add('on'), 300 + i * 900); });
@@ -440,8 +442,20 @@
     say((R.lines && R.lines.dark) || 'Pitch dark. Something on the wall is glowing green…');
   }
 
+  /* no activity for 2 minutes: the room pauses behind a Resume screen and the clock stops (shared/idle.js) */
+  const IDLE = window.IdleGuard ? IdleGuard({
+    running: () => S.started && !S.escaped && !pausedAt,
+    onPause: t => {
+      pausedAt = t;
+      S.elapsed = Math.max(0, Math.floor((t - S.t0) / 1000));
+      $('#time').textContent = fmt(S.elapsed);
+      TRACK.update(S.opened.size, S.cur ? S.cur.id : null, S.elapsed);
+    },
+    onResume: ms => { S.t0 += ms; pausedAt = 0; S.idle = 0; }
+  }) : null;
+
   function tick() {
-    if (S.escaped || pausedAt) return;
+    if (S.escaped || pausedAt || (IDLE && IDLE.check())) return;
     S.elapsed = Math.floor((Date.now() - S.t0) / 1000);
     $('#time').textContent = fmt(S.elapsed);
     const late = S.elapsed >= R.target - 120;
@@ -785,6 +799,7 @@
       <div class="hero"><div class="stamp">ESCAPED</div>${newBest ? '<div><span class="newbest">NEW BEST</span></div>' : ''}</div>
       <div class="card solo">
         <div class="bigs"><div class="t"><small>ESCAPE TIME</small><b>${fmt(S.elapsed)}</b></div><div class="s"><small>FIRST-TRY SCORE</small><b>${S.score}/${TOTAL}</b></div></div>
+        <div class="passline ${S.score >= PASS ? 'ok' : 'no'}">${S.score >= PASS ? `PASSED · pass mark ${PASS}/${TOTAL}` : `Not passed yet · you need ${PASS}/${TOTAL} first-try (80%)`}</div>
         <div class="stars">${[0, 1, 2].map(i => star(i < stars)).join('')}</div>
         <div class="rank"><svg viewBox="0 0 24 24" fill="none" stroke="#ffb547" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/></svg><div><b>${title}</b></div></div>
       </div>

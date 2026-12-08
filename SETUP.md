@@ -39,14 +39,22 @@ Everything runs on one free Supabase project. Do these steps once (about 10 minu
 - The dashboard shows each student's batch and section, filters by both, and the CSV has NIAT ID, batch, section and email.
 
 ## The dashboard
-Tiles (students, plays, escaped %, average best score and time, playing now), **Playing now** with each student's lock progress, **Live answers**, **Question difficulty** (first-try % per question, ▲ HARD below 50%), best-score spread, the student table (search, sort, click a student for every attempt and their first-try results), **Export CSV**, and the attempts limit per room.
-Updates arrive instantly through Supabase Realtime; it also refreshes every 15 s.
+`dashboard/index.html` (Practice HQ) tracks every practice in one place: escape rooms, classroom quizzes, coding practice, module quizzes and reading-material feedback. Pages:
+- **Overview**: action cards (practising now, may need help, away 7+ days, feedback), key numbers, **Who needs help** (average best under 50%, never finished, out of attempts without passing, quiz ended early, 7+ days away, no practice 3 days after joining), students and minutes per day (30 days), session funnel.
+- **Live now**: everyone active in the last 3 / 15 minutes, in any practice, with where they are.
+- **Students**: every account with practices done, attempts, average best, passed, time, module quiz; click for the full record (every attempt of every practice, its answers, test-account and password actions).
+- **Time spent**: all time / 7 days / today, per-day chart, by-student table. One attempt counts at most 60 min.
+- **Practice**: every practice grouped by session, hardest questions, lowest pass rates. Click a practice for its own view (live progress, answers, question difficulty, attempts limit).
+- **Module quizzes** and **Feedback**.
+Pass = best finished attempt at 80%+ (`PASS` at the top of the script; module quizzes keep 70%, `QUIZ_PASS`). Every practice page shows the same 80% pass mark to students. Test accounts never count.
+**Add every new practice to `shared/rooms.js`** (`ESCAPE_ROOMS`, `CODING_PRACTICES` or `MODULE_QUIZZES`) so it gets its name and session. A practice with data that is not listed still shows, under "Not in the practice list".
+No extra SQL: the dashboard reads the tables the other scripts already create. Updates arrive through Supabase Realtime; everything also refreshes every 60 s.
 
 ## Tests (no Supabase needed)
 `NODE_PATH=<node_modules with playwright> node tests/<file>.js …`
 - `play-through.js <w> <h> <outdir>` plays the whole room (`MOCK_DB=1` = with a fake database)
 - `tracking.js <outdir>` checks the start flow (form, remembered details, edit, Not you?), what reaches the database, the attempt limit, the test login and the offline error (`ROOM=coding-agent-cli` for the other room)
-- `dashboard.js <outdir>` opens the dashboard with sample data
+- `dashboard.js <outdir>` opens the dashboard with sample data for every practice and clicks through every page
 - `database/schema.sql` + `accounts.sql` + `no-password.sql` were tested in PGlite (Postgres in WebAssembly): limits, scoring, access rules
 
 ## Module quiz (LangGraph League)

@@ -747,6 +747,9 @@ body.theme-a .qcard{padding:20px 26px 20px} body.theme-a .qcard .play{padding:22
 .acctov{position:fixed;inset:0;z-index:60;display:grid;place-items:center;background:color-mix(in srgb,var(--bg) 70%,transparent);backdrop-filter:blur(4px)}
 .acctbox{width:min(420px,92vw);padding:24px;display:flex;flex-direction:column;gap:12px}
 .acctbox .gh{margin:0;font:800 22px var(--display);text-align:center}
+.passline{margin:8px auto 0;padding:5px 14px;border-radius:999px;font-size:13px;font-weight:800;letter-spacing:.04em;text-align:center;width:max-content;max-width:100%}
+.passline.ok{background:color-mix(in srgb,var(--good) 16%,transparent);color:var(--good);border:1px solid color-mix(in srgb,var(--good) 50%,transparent)}
+.passline.no{background:color-mix(in srgb,var(--gold) 14%,transparent);color:var(--gold);border:1px solid color-mix(in srgb,var(--gold) 45%,transparent)}
 .saved{font-size:13.5px;font-weight:600;color:var(--muted);text-align:center;max-width:320px}
 .how{grid-template-columns:repeat(2,1fr)}
 /* full-screen pointer (first 4 seconds) */
@@ -763,6 +766,7 @@ body.theme-a .qcard{padding:20px 26px 20px} body.theme-a .qcard .play{padding:22
 <body>
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
 <script src="../../shared/validate.js"></script>
+<script src="../../shared/idle.js"></script>
 <script>/* Supabase project used by every room and the dashboard.
    Supabase → Project Settings → API (Data API): copy the Project URL and the "anon public" key here.
    The anon key is safe in the page: students can only call the game functions in database/schema.sql. */
@@ -1146,7 +1150,7 @@ function tick() {
 function gain(text, el) { const r = el.getBoundingClientRect(); const g = h('div', 'gain', text); g.style.left = (r.left + r.width / 2 - 30) + 'px'; g.style.top = r.top + 'px'; document.body.appendChild(g); setTimeout(() => g.remove(), 1200); }
 
 /* ---------- state ---------- */
-const S = { name: '', roll: '', practice: false, i: 0, score: 0, streak: 0, t0: 0, lt0: 0, res: [], timer: null };
+const S = { name: '', roll: '', practice: false, i: 0, score: 0, streak: 0, t0: 0, lt0: 0, res: [], timer: null, pause: 0 };
 const KEY = `voice-quiz:${Q.id}`;
 const store = { get(k) { try { return JSON.parse(localStorage.getItem(k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) { } } };
 const fmt = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -1222,7 +1226,14 @@ function hud() {
   $('#xplvl').textContent = done >= Q.levels.length ? 'All missions done' : `Mission ${Math.min(S.i + 1, Q.levels.length)} of ${Q.levels.length}`;
   $('#avatar').textContent = (S.name || '?').split(/\s+/).map(w => w[0]).join('').slice(0, 2).toUpperCase();
 }
-function startClock() { clearInterval(S.timer); S.timer = setInterval(() => { $('#time').textContent = fmt((Date.now() - S.t0) / 1000); }, 250); }
+/* the clock reads the pause time while the game is paused (no activity for 2 minutes, shared/idle.js) */
+const nowT = () => S.pause || Date.now();
+function startClock() { clearInterval(S.timer); S.timer = setInterval(() => { $('#time').textContent = fmt((nowT() - S.t0) / 1000); }, 250); }
+if (window.IdleGuard) IdleGuard({
+  running: () => !!S.timer,
+  onPause: t => { S.pause = t; $('#time').textContent = fmt((t - S.t0) / 1000); },
+  onResume: ms => { S.t0 += ms; if (S.lt0) S.lt0 += ms; S.pause = 0; }
+});
 
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
@@ -1252,6 +1263,9 @@ document.addEventListener('click', e => {
 });
 function shake(el) { el.classList.remove('nope'); void el.offsetWidth; el.classList.add('nope'); }
 
+/* pass mark: 80% of the levels on the first try (10 levels → 8) */
+const passNeed = () => Math.ceil(Q.levels.length * 0.8);
+
 /* ---------- intro ---------- */
 function intro() {
   view.innerHTML = `<div class="screen"><div class="intro">
@@ -1263,6 +1277,7 @@ function intro() {
       <div class="how">
         <div style="--i:0"><b>⚡</b>First try = max points + speed bonus. Streaks stack into combos.</div>
         <div style="--i:1"><b>🔁</b>Missed it? Fix it and run it back. Every level must be cleared.</div>
+        <div style="--i:2"><b>🎯</b>Pass mark: ${passNeed()} of ${Q.levels.length} levels on the first try (80%).</div>
       </div>
     </section>
     <section class="card signin" id="sbox"></section></div></div>`;
@@ -1296,7 +1311,7 @@ function gate(msg) {
   box.innerHTML = `
     <div class="gstart">
       <h2 style="font-size:26px">Ready to play?</h2>
-      <p class="signsub">Use the same account as the Escape Room.</p>
+      <p class="signsub">Use the same account as your other practices.</p>
       <button type="button" class="btn gbig" data-t="signup">▶ Create your account</button>
       <p class="galt">Already have an account? <button type="button" class="linkbtn" data-t="login">Log in</button></p>
     </div>
@@ -1421,7 +1436,7 @@ async function begin() {
   Object.assign(S, { i: 0, score: 0, streak: 0, res: [], t0: Date.now() });
   startClock(); music.start(); map();
 }
-const secsNow = () => Math.round((Date.now() - S.t0) / 1000);
+const secsNow = () => Math.round((nowT() - S.t0) / 1000);
 
 /* ---------- route map between levels ---------- */
 function map() {
@@ -1485,7 +1500,7 @@ function level() {
 }
 
 function win(lv, v, vi) {
-  const secs = (Date.now() - S.lt0) / 1000, first = S.tries === 1;
+  const secs = (nowT() - S.lt0) / 1000, first = S.tries === 1;
   let pts = 20, parts = [];
   if (first) {
     S.streak++;
@@ -1520,8 +1535,8 @@ function win(lv, v, vi) {
 
 /* ---------- result ---------- */
 function result() {
-  clearInterval(S.timer);
-  const secs = (Date.now() - S.t0) / 1000, firsts = S.res.filter(r => r.first).length;
+  clearInterval(S.timer); S.timer = null;
+  const secs = (nowT() - S.t0) / 1000, firsts = S.res.filter(r => r.first).length;
   const rank = Q.ranks[Math.max(0, Q.levels.length - firsts)] || Q.ranks[Q.ranks.length - 1];
   store.set(`${KEY}:result:${S.roll.toLowerCase()}`, { score: S.score, secs, firsts, at: new Date().toISOString(), sets: S.res.map(r => r.set).join('') });
   hud(); sfx.level(); burst(innerWidth * .3, innerHeight * .4, 140); setTimeout(() => burst(innerWidth * .7, innerHeight * .4, 140), 450);
@@ -1529,6 +1544,7 @@ function result() {
     <section class="card trophy">
       <div class="disc">${rank.icon}</div>
       <div class="rank">${firsts} of ${Q.levels.length} on the first try</div>
+      <div class="passline ${firsts >= passNeed() ? 'ok' : 'no'}">${firsts >= passNeed() ? `PASSED · pass mark ${passNeed()}/${Q.levels.length}` : `Not passed yet · you need ${passNeed()}/${Q.levels.length} on the first try (80%)`}</div>
       <h2>${rank.name}</h2>
       <div class="stats"><div><b id="cnt">0</b><small>points</small></div><div><b>${fmt(secs)}</b><small>time</small></div><div><b>${Math.max(0, ...S.res.map((_, i) => streakAt(i)))}</b><small>best streak</small></div></div>
       <div class="saved" id="saved">${DB ? (S.run && S.run.test ? '<span class="testtag">TEST ACCOUNT</span> not saved' : '⏳ Saving your result…') : 'Practice mode · not saved'}</div>

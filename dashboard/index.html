@@ -3,137 +3,286 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
-<title>Escape Rooms Dashboard</title>
+<title>Practice HQ · Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=JetBrains+Mono:wght@400;600&family=Space+Grotesk:wght@400;500;600;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
 <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
 <script src="../shared/config.js"></script>
 <script src="../shared/rooms.js"></script>
+<script>document.documentElement.dataset.theme = localStorage.getItem('dash-theme') || '';</script>
 <style>
 :root{
   color-scheme:light;
-  --surface-0:#f4f3f0;--surface-1:#fcfcfb;--surface-2:#f0efec;--line:#e2e0da;
-  --text-primary:#0b0b0b;--text-secondary:#52514e;--text-muted:#7a7873;
-  --series-1:#2a78d6;--series-1-soft:#cde2fb;--brand:#c46f00;
-  --good:#0ca30c;--warning:#fab219;--serious:#ec835a;--critical:#d03b3b;--good-text:#006300;
-  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Space Grotesk',system-ui,sans-serif;--disp:'Bebas Neue','Space Grotesk',sans-serif;
+  --bg:#eceef4;--panel:#ffffff;--panel-2:#f4f5f9;--line:#e0e3eb;
+  --ink:#141726;--ink-2:#4a4f64;--ink-3:#7e8399;
+  --nav:#11142a;--nav-2:#1b1f3b;--nav-ink:#aeb3d1;--nav-on:#ffffff;
+  --accent:#5a4bea;--accent-ink:#fff;--accent-soft:#ebe9ff;
+  --series-1:#257de0;--series-2:#f47230;--series-1-soft:#cde2fb;
+  --good:#0aac23;--warning:#fbb315;--serious:#f18a59;--critical:#dc3c3d;--good-text:#0b7a1f;--warn-text:#8a5a00;
+  --mono:'JetBrains Mono',ui-monospace,monospace;--sans:'Instrument Sans',system-ui,sans-serif;--disp:'Outfit','Instrument Sans',sans-serif;
+  --shadow:0 1px 2px rgba(20,23,38,.05),0 6px 20px -12px rgba(20,23,38,.18);
+  /* names the practice views below were written with */
+  --surface-0:var(--bg);--surface-1:var(--panel);--surface-2:var(--panel-2);--text-primary:var(--ink);--text-secondary:var(--ink-2);--text-muted:var(--ink-3);--brand:var(--accent);
 }
-@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){
-  color-scheme:dark;--surface-0:#121211;--surface-1:#1a1a19;--surface-2:#242422;--line:#33332f;
-  --text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#8f8e86;
-  --series-1:#3987e5;--series-1-soft:#184f95;--brand:#ffb547;--good-text:#4fd14f;
-}}
 :root[data-theme="dark"]{
-  color-scheme:dark;--surface-0:#121211;--surface-1:#1a1a19;--surface-2:#242422;--line:#33332f;
-  --text-primary:#f0efec;--text-secondary:#c3c2b7;--text-muted:#8f8e86;
-  --series-1:#3987e5;--series-1-soft:#184f95;--brand:#ffb547;--good-text:#4fd14f;
+  color-scheme:dark;
+  --bg:#0c0e19;--panel:#151829;--panel-2:#1c2034;--line:#2a2f47;
+  --ink:#eef0f8;--ink-2:#b7bbd2;--ink-3:#80859e;
+  --nav:#080a14;--nav-2:#161a31;--nav-ink:#9aa0c3;
+  --accent:#8d82ff;--accent-ink:#0c0e19;--accent-soft:#25214d;
+  --series-1:#338ced;--series-2:#e76624;--series-1-soft:#184f95;--good-text:#4fd16a;--warn-text:#fbb315;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -14px rgba(0,0,0,.6);
 }
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]):not([data-theme="dark"]){
+  color-scheme:dark;
+  --bg:#0c0e19;--panel:#151829;--panel-2:#1c2034;--line:#2a2f47;
+  --ink:#eef0f8;--ink-2:#b7bbd2;--ink-3:#80859e;
+  --nav:#080a14;--nav-2:#161a31;--nav-ink:#9aa0c3;
+  --accent:#8d82ff;--accent-ink:#0c0e19;--accent-soft:#25214d;
+  --series-1:#338ced;--series-2:#e76624;--series-1-soft:#184f95;--good-text:#4fd16a;--warn-text:#fbb315;
+  --shadow:0 1px 2px rgba(0,0,0,.3),0 8px 24px -14px rgba(0,0,0,.6);
+}}
 *{box-sizing:border-box}
-html,body{margin:0;background:var(--surface-0);color:var(--text-primary);font-family:var(--sans);font-size:14px}
+html,body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--sans);font-size:14px;line-height:1.45}
 button,input,select{font:inherit;color:inherit}
-.wrap{max-width:1320px;margin:0 auto;padding:18px 20px 40px}
-header{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin-bottom:16px}
-header h1{margin:0;font-family:var(--disp);font-weight:400;font-size:34px;letter-spacing:1.5px;color:var(--brand);line-height:1}
-header .sub{color:var(--text-muted);font-size:13px}
+a{color:inherit}
 .grow{flex:1}
-.live{display:inline-flex;align-items:center;gap:8px;padding:6px 12px;border-radius:20px;border:1px solid var(--line);background:var(--surface-1);font-size:12.5px;color:var(--text-secondary)}
-.live i{width:9px;height:9px;border-radius:50%;background:var(--text-muted)}
-.live.on i{background:var(--good);box-shadow:0 0 0 0 rgba(12,163,12,.6);animation:ping 1.8s infinite}
-@keyframes ping{70%{box-shadow:0 0 0 8px rgba(12,163,12,0)}100%{box-shadow:0 0 0 0 rgba(12,163,12,0)}}
-select,.btn,input[type=search],input[type=number]{border:1px solid var(--line);background:var(--surface-1);border-radius:9px;padding:8px 11px}
-.btn{cursor:pointer;font-weight:600}
-.btn:hover{border-color:var(--text-muted)}
-.btn.primary{background:var(--series-1);border-color:var(--series-1);color:#fff}
-.card{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:16px 18px}
-.card h2{margin:0 0 2px;font-size:15px}
-.card .hint{margin:0 0 12px;color:var(--text-muted);font-size:12.5px}
-.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:14px}
-.tile{background:var(--surface-1);border:1px solid var(--line);border-radius:14px;padding:14px 16px}
-.tile small{display:block;font-size:11.5px;letter-spacing:.5px;color:var(--text-secondary)}
-.tile b{display:block;font-family:var(--mono);font-size:28px;font-weight:600;margin-top:4px;font-variant-numeric:tabular-nums}
-.tile span{font-size:12px;color:var(--text-muted)}
-.grid2{display:grid;grid-template-columns:1.15fr .85fr;gap:14px;margin-bottom:14px}
+/* ---------- layout ---------- */
+.layout{display:grid;grid-template-columns:232px 1fr;min-height:100vh}
+.side{background:var(--nav);color:var(--nav-ink);position:sticky;top:0;height:100vh;display:flex;flex-direction:column;padding:18px 12px}
+.brand{display:flex;align-items:center;gap:10px;padding:4px 8px 22px}
+.brand .mark{width:36px;height:36px;border-radius:10px;display:grid;place-items:center;background:linear-gradient(135deg,#7b6dff,#4b3bd6);color:#fff;font-family:var(--disp);font-weight:700;font-size:18px}
+.brand b{display:block;color:#fff;font-family:var(--disp);font-size:17px;font-weight:600;letter-spacing:.2px}
+.brand span{font-size:11.5px;color:var(--nav-ink)}
+nav{display:flex;flex-direction:column;gap:2px}
+nav a{display:flex;align-items:center;gap:11px;padding:9px 11px;border-radius:9px;text-decoration:none;font-weight:500;font-size:13.5px;color:var(--nav-ink);transition:background .15s,color .15s}
+nav a svg{width:17px;height:17px;flex:none;opacity:.8}
+nav a:hover{background:var(--nav-2);color:#fff}
+nav a.on{background:var(--nav-2);color:#fff;box-shadow:inset 3px 0 0 #8d82ff}
+nav a em{margin-left:auto;font-style:normal;font-size:11px;font-weight:700;min-width:20px;text-align:center;padding:1px 7px;border-radius:10px;background:#2a2f55;color:#d8dbff}
+nav a em.hot{background:#0aac23;color:#fff}
+nav a em:empty{display:none}
+.navsec{font-size:10.5px;letter-spacing:1.2px;text-transform:uppercase;color:#5f6488;padding:16px 11px 6px}
+.side-foot{margin-top:auto;border-top:1px solid #23284a;padding:14px 8px 0;font-size:12px}
+.side-foot .who{color:#d6d9f0;word-break:break-all;margin-bottom:10px}
+.side-foot .row{display:flex;gap:6px}
+.side-foot button{flex:1;border:1px solid #2c3157;background:transparent;color:var(--nav-ink);border-radius:8px;padding:7px 8px;cursor:pointer;font-size:12px}
+.side-foot button:hover{color:#fff;border-color:#4a508a}
+.main{min-width:0;padding:22px 30px 50px}
+.topbar{display:flex;align-items:flex-start;gap:16px;flex-wrap:wrap;margin-bottom:20px}
+.topbar .tl{flex:1 1 520px;min-width:0}
+.topbar .tc{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.topbar h1{margin:0;font-family:var(--disp);font-weight:600;font-size:28px;letter-spacing:-.3px;line-height:1.15}
+.topbar p{margin:4px 0 0;color:var(--ink-2);max-width:760px;font-size:13.5px}
+.crumb{font-size:12px;color:var(--ink-3);margin-bottom:4px}
+.crumb a{color:var(--accent);text-decoration:none;font-weight:600}
+.live{display:inline-flex;align-items:center;gap:8px;padding:7px 12px;border-radius:20px;border:1px solid var(--line);background:var(--panel);font-size:12px;color:var(--ink-2)}
+.live i{width:8px;height:8px;border-radius:50%;background:var(--ink-3)}
+.live.on i{background:var(--good);animation:ping 1.8s infinite}
+@keyframes ping{0%{box-shadow:0 0 0 0 rgba(10,172,35,.55)}70%{box-shadow:0 0 0 8px rgba(10,172,35,0)}100%{box-shadow:0 0 0 0 rgba(10,172,35,0)}}
+select,.btn,input[type=search],input[type=number]{border:1px solid var(--line);background:var(--panel);border-radius:9px;padding:8px 11px}
+.btn{cursor:pointer;font-weight:600;font-size:13px;white-space:nowrap;text-decoration:none;display:inline-block}
+.btn:hover{border-color:var(--ink-3)}
+.btn.primary{background:var(--accent);border-color:var(--accent);color:var(--accent-ink)}
+.btn.sm{padding:5px 10px;font-size:12px}
+.btn:disabled{opacity:.45;cursor:default}
+.page[hidden]{display:none}
+/* ---------- cards, tiles ---------- */
+.card{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:18px 20px;box-shadow:var(--shadow)}
+.card h2{margin:0 0 2px;font-family:var(--disp);font-size:16.5px;font-weight:600}
+.card .hint,.hint{margin:0 0 14px;color:var(--ink-3);font-size:12.5px}
+.sect{display:flex;align-items:baseline;gap:12px;margin:28px 0 12px}
+.sect h3{margin:0;font-family:var(--disp);font-size:19px;font-weight:600}
+.sect span{color:var(--ink-3);font-size:13px}
+.tiles{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:16px}
+.tile{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:15px 16px;box-shadow:var(--shadow);min-width:0}
+.tile small{display:block;font-size:12px;font-weight:600;color:var(--ink-2)}
+.tile b{display:block;font-family:var(--disp);font-size:28px;font-weight:600;margin:4px 0 2px;font-variant-numeric:tabular-nums;letter-spacing:-.3px;line-height:1.15}
+.tile b u{text-decoration:none;font-size:17px;color:var(--ink-3);font-weight:500}
+.tile span{font-size:12px;color:var(--ink-3)}
+.tile.click{cursor:pointer}.tile.click:hover{border-color:var(--accent)}
+.tile.sel{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.actions{display:grid;grid-template-columns:repeat(4,1fr);gap:14px}
+.act{position:relative;overflow:hidden;background:var(--panel);border:1px solid var(--line);border-radius:16px;padding:18px 18px 16px;display:flex;flex-direction:column;gap:6px;box-shadow:var(--shadow);min-height:178px}
+.act::before{content:'';position:absolute;inset:0 0 auto 0;height:4px;background:var(--c,var(--accent))}
+.act b{font-family:var(--disp);font-size:34px;font-weight:600;line-height:1.1;letter-spacing:-.5px}
+.act b u{text-decoration:none;font-size:18px;color:var(--ink-3);font-weight:500}
+.act p{margin:0;color:var(--ink-2);font-size:13.5px;flex:1}
+.act .btn{align-self:flex-start}
+.grid2{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-bottom:16px}
+.grid2w{display:grid;grid-template-columns:1.15fr .85fr;gap:16px;margin-bottom:16px}
 .status{display:inline-flex;align-items:center;gap:6px;font-size:12.5px;white-space:nowrap}
 .status i{width:8px;height:8px;border-radius:50%;flex:none}
-.st-play i{background:var(--good)}.st-esc i{background:var(--series-1)}.st-out i{background:var(--critical)}.st-wait i{background:var(--warning)}
-/* playing now */
-.live-list{display:flex;flex-direction:column;gap:8px;max-height:330px;overflow:auto}
-.lrow{display:grid;grid-template-columns:minmax(140px,1.2fr) 2fr 70px 64px;gap:12px;align-items:center;padding:9px 10px;border-radius:10px;background:var(--surface-2)}
-.lrow .who b{display:block;font-size:13.5px}.lrow .who span{font-size:12px;color:var(--text-muted)}
+.st-play i{background:var(--good)}.st-esc i,.st-fin i{background:var(--series-1)}.st-out i,.st-end i{background:var(--critical)}.st-wait i{background:var(--warning)}
+.chip{display:inline-flex;align-items:center;gap:5px;font-size:12px;font-weight:600;padding:3px 9px;border-radius:20px;white-space:nowrap;margin:1px 4px 1px 0}
+.chip.warn{background:color-mix(in srgb,var(--warning) 22%,transparent);color:var(--warn-text)}
+.chip.bad{background:color-mix(in srgb,var(--critical) 15%,transparent);color:var(--critical)}
+.chip.mute{background:var(--panel-2);color:var(--ink-2);border:1px solid var(--line)}
+.chip.ok{background:color-mix(in srgb,var(--good) 15%,transparent);color:var(--good-text)}
+.kind{font-size:11px;font-weight:600;color:var(--ink-3);letter-spacing:.2px}
+.note{margin-top:12px;padding:10px 14px;border-radius:10px;background:var(--panel-2);font-size:13px;color:var(--ink-2)}
+.note b{color:var(--ink)}
+.amber{color:var(--warn-text);font-weight:600}
+.idc{font-family:var(--mono);font-size:12px;font-weight:600}
+.empty{color:var(--ink-3);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
+.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right;font-size:12.5px}
+/* ---------- tables ---------- */
+.tbar{display:flex;gap:10px;align-items:center;margin-bottom:12px;flex-wrap:wrap}
+.tbar input[type=search]{min-width:260px}
+.tbar select{max-width:100%}
+.tablewrap{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:13px}
+th{text-align:left;font-size:11px;letter-spacing:.6px;text-transform:uppercase;color:var(--ink-3);font-weight:600;padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap;user-select:none}
+th[data-s],th[data-k],th[data-m]{cursor:pointer}
+th[data-s]:hover,th[data-k]:hover,th[data-m]:hover{color:var(--ink)}
+th.sorted{color:var(--accent)}th.sorted::after{content:' ↓'}th.sorted.asc::after{content:' ↑'}
+th.r,td.r{text-align:right}
+td{padding:10px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
+tbody tr[data-u],tbody tr[data-r],tbody tr[data-p],tbody tr.clk{cursor:pointer}
+tbody tr[data-u]:hover,tbody tr[data-r]:hover,tbody tr[data-p]:hover,tbody tr.clk:hover{background:var(--panel-2)}
+tr.grp td{background:var(--panel-2);font-size:11px;letter-spacing:.8px;text-transform:uppercase;font-weight:700;color:var(--ink-2);padding:8px 10px}
+tr.grp td span{font-weight:500;text-transform:none;letter-spacing:0;color:var(--ink-3);margin-left:8px}
+td.wrap{white-space:normal;min-width:260px}
+.pt{font-weight:600}
+.minibar{display:inline-block;width:60px;height:6px;border-radius:3px;background:var(--line);vertical-align:middle;margin-left:8px;overflow:hidden}
+.minibar i{display:block;height:100%;background:var(--series-1);border-radius:3px}
+.seg{display:inline-flex;border:1px solid var(--line);border-radius:10px;overflow:hidden;background:var(--panel)}
+.seg button{border:0;background:none;padding:7px 12px;cursor:pointer;font-weight:600;font-size:12.5px;color:var(--ink-2)}
+.seg button.on{background:var(--accent);color:var(--accent-ink)}
+/* ---------- charts ---------- */
+.chart{display:grid;grid-template-columns:44px minmax(0,1fr);gap:0 8px}
+.grid2>*,.grid2w>*{min-width:0}
+.plot .col,.xax span{min-width:0}
+.yax{position:relative;height:180px}
+.yax span{position:absolute;right:0;transform:translateY(50%);font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
+.plot{position:relative;height:180px;border-bottom:1px solid var(--line);display:flex;align-items:flex-end;gap:2px}
+.plot .gl{position:absolute;left:0;right:0;border-top:1px dashed var(--line);pointer-events:none}
+.plot .col{flex:1;height:100%;display:flex;align-items:flex-end;position:relative;z-index:1}
+.plot .col i{display:block;width:100%;background:var(--series-1);border-radius:4px 4px 0 0;min-height:0;transition:height .5s}
+.plot .col:hover i{filter:brightness(1.12)}
+.plot .col.today i{background:var(--series-1);opacity:.55}
+.xax{grid-column:2;display:flex;gap:2px;font-family:var(--mono);font-size:10.5px;color:var(--ink-3);margin-top:5px}
+.xax span{flex:1;text-align:center;white-space:nowrap;overflow:visible}
+.chead{display:flex;align-items:flex-start;gap:10px}
+.funnel{display:flex;flex-direction:column;gap:12px}
+.frow{display:grid;grid-template-columns:230px 1fr;gap:12px;align-items:center}
+.frow .lbl{font-size:13px;font-weight:600}
+.frow .lbl span{display:block;font-weight:400;font-size:11.5px;color:var(--ink-3)}
+.fbars{display:flex;flex-direction:column;gap:3px}
+.fbars div{display:flex;align-items:center;gap:8px;font-family:var(--mono);font-size:11.5px;color:var(--ink-2)}
+.fbars i{display:block;height:12px;border-radius:0 4px 4px 0;min-width:2px}
+.legend{display:flex;gap:16px;font-size:12px;color:var(--ink-2);margin-bottom:12px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:3px;margin-right:6px;vertical-align:-1px}
+.hlist{display:flex;flex-direction:column}
+.hq{padding:11px 4px;border-bottom:1px solid var(--line);cursor:pointer}
+.hq:hover{background:var(--panel-2)}
+.hq p{margin:0 0 4px;font-size:13px}
+.hq div{display:flex;gap:10px;align-items:center;font-size:12px;color:var(--ink-3)}
+.hq b{color:var(--critical);font-family:var(--mono);font-size:12px}
+.prow{display:grid;grid-template-columns:1fr 140px 44px;gap:10px;align-items:center;padding:7px 0;font-size:13px;cursor:pointer}
+.prow:hover{background:var(--panel-2)}
+.prow .bar{height:10px;border-radius:5px;background:var(--line);overflow:hidden}
+.prow .bar i{display:block;height:100%;border-radius:5px}
+/* ---------- practice detail views (escape room / quiz) ---------- */
+.live-list{display:flex;flex-direction:column;gap:8px;max-height:340px;overflow:auto}
+.lrow{display:grid;grid-template-columns:minmax(140px,1.2fr) 2fr 70px 64px;gap:12px;align-items:center;padding:10px 12px;border-radius:10px;background:var(--panel-2)}
+.lrow .who b{display:block;font-size:13.5px}.lrow .who span{font-size:12px;color:var(--ink-3)}
 .prog{height:8px;border-radius:4px;background:var(--line);overflow:hidden}
 .prog i{display:block;height:100%;background:var(--series-1);border-radius:4px;transition:width .6s}
-.lrow .lock{font-size:12px;color:var(--text-secondary);margin-top:4px}
-.num{font-family:var(--mono);font-variant-numeric:tabular-nums;text-align:right}
-.empty{color:var(--text-muted);padding:18px;text-align:center;border:1px dashed var(--line);border-radius:10px}
-/* feed */
-.feed{display:flex;flex-direction:column;gap:2px;max-height:330px;overflow:auto;font-size:13px}
+.lrow .lock,.lock{font-size:12px;color:var(--ink-2);margin-top:4px}
+.feed{display:flex;flex-direction:column;gap:2px;max-height:340px;overflow:auto;font-size:13px}
 .feed div{display:grid;grid-template-columns:18px 1fr auto;gap:8px;padding:6px 4px;border-bottom:1px solid var(--line);align-items:start}
 .feed .ok{color:var(--good-text);font-weight:700}.feed .no{color:var(--critical);font-weight:700}
-.feed time{color:var(--text-muted);font-size:12px;white-space:nowrap}
+.feed time{color:var(--ink-3);font-size:12px;white-space:nowrap}
 .feed div.new{animation:flashrow 1.6s}
 @keyframes flashrow{from{background:var(--series-1-soft)}}
-/* question chart */
 .qchart{display:flex;flex-direction:column;gap:4px}
-.qrow{display:grid;grid-template-columns:200px 1fr 92px;gap:10px;align-items:center;padding:3px 0;position:relative}
-.qrow .lbl{font-size:12.5px;color:var(--text-secondary);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
-.qrow .bar{height:18px;position:relative}
+.qrow{display:grid;grid-template-columns:210px 1fr 92px;gap:10px;align-items:center;padding:3px 0;position:relative}
+.qrow .lbl{font-size:12.5px;color:var(--ink-2);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.qrow .bar{height:16px;position:relative}
 .qrow .bar i{position:absolute;left:0;top:0;bottom:0;background:var(--series-1);border-radius:0 4px 4px 0;min-width:2px}
-.qrow .bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--line)}
+.qrow .bar::after{content:'';position:absolute;left:50%;top:-3px;bottom:-3px;border-left:1px dashed var(--ink-3);opacity:.5}
 .qrow .val{font-family:var(--mono);font-size:12.5px;text-align:right;white-space:nowrap}
 .qrow .val .hard{color:var(--critical);font-family:var(--sans);font-size:11px;font-weight:700;margin-right:4px}
-.qrow:hover{background:var(--surface-2);border-radius:6px}
-.tip{position:fixed;z-index:50;pointer-events:none;max-width:340px;padding:10px 12px;border-radius:10px;background:var(--surface-1);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.18);font-size:12.5px;line-height:1.45;display:none}
+.qrow:hover{background:var(--panel-2);border-radius:6px}
+.tip{position:fixed;z-index:60;pointer-events:none;max-width:340px;padding:10px 12px;border-radius:10px;background:var(--panel);border:1px solid var(--line);box-shadow:0 10px 30px rgba(0,0,0,.22);font-size:12.5px;line-height:1.45;display:none}
 .tip b{display:block;margin-bottom:3px}
-/* histogram */
 .hist{display:flex;align-items:flex-end;gap:2px;height:150px;padding-top:8px;border-bottom:1px solid var(--line)}
 .hist .col{flex:1;display:flex;flex-direction:column;justify-content:flex-end;height:100%;position:relative}
 .hist .col i{display:block;background:var(--series-1);border-radius:4px 4px 0 0;min-height:0}
 .hist .col:hover i{opacity:.8}
-.histx{display:flex;gap:2px;font-family:var(--mono);font-size:10.5px;color:var(--text-muted)}
+.histx{display:flex;gap:2px;font-family:var(--mono);font-size:10.5px;color:var(--ink-3)}
 .histx span{flex:1;text-align:center}
-/* students table */
-.tbar{display:flex;gap:10px;align-items:center;margin-bottom:10px;flex-wrap:wrap}
-.tbar input[type=search]{min-width:260px}
-.tbar{flex-wrap:wrap}
-.tbar select{max-width:100%}
-table{width:100%;border-collapse:collapse;font-size:13px}
-th{text-align:left;font-size:11.5px;letter-spacing:.4px;color:var(--text-secondary);font-weight:600;padding:8px 10px;border-bottom:1px solid var(--line);cursor:pointer;white-space:nowrap;user-select:none}
-th.sorted::after{content:' ▾'}th.sorted.asc::after{content:' ▴'}
-td{padding:9px 10px;border-bottom:1px solid var(--line);white-space:nowrap}
-tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
 .dots{display:inline-flex;gap:3px;vertical-align:middle;margin-left:6px}
-.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.u{background:var(--text-secondary)}
-/* drawer */
-.drawer{position:fixed;top:0;right:0;bottom:0;width:min(560px,100vw);background:var(--surface-1);border-left:1px solid var(--line);box-shadow:-20px 0 50px rgba(0,0,0,.15);transform:translateX(105%);transition:transform .3s;z-index:40;display:flex;flex-direction:column}
+.dots i{width:6px;height:6px;border-radius:50%;background:var(--line)}.dots i.u{background:var(--ink-2)}
+.ttag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.8px;padding:1px 6px;border-radius:5px;background:#9085e9;color:#fff;vertical-align:1px}
+.testrow td{color:var(--ink-3)}
+.setting{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--ink-2)}
+.setting input[type=number]{width:70px}
+.lg{display:flex;flex-direction:column;gap:8px}
+.lg div{display:grid;grid-template-columns:86px 1fr 40px;gap:10px;align-items:center;font-size:13px}
+.lg i{display:block;height:16px;border-radius:0 4px 4px 0;background:var(--line)}.lg i u{display:block;height:100%;border-radius:0 4px 4px 0}
+.ptag{font-size:11px;font-weight:600;padding:2px 7px;border-radius:6px;background:var(--panel-2);border:1px solid var(--line)}
+/* ---------- drawer ---------- */
+.drawer{position:fixed;top:0;right:0;bottom:0;width:min(640px,100vw);background:var(--panel);border-left:1px solid var(--line);box-shadow:-20px 0 50px rgba(0,0,0,.18);transform:translateX(105%);transition:transform .3s;z-index:50;display:flex;flex-direction:column}
 .drawer.on{transform:none}
-.drawer header{padding:16px 18px;border-bottom:1px solid var(--line);margin:0}
-.drawer .body{padding:14px 18px;overflow:auto;flex:1}
-.drawer h3{margin:16px 0 8px;font-size:13px;letter-spacing:.4px;color:var(--text-secondary)}
+.drawer header{padding:18px 20px;border-bottom:1px solid var(--line);display:flex;align-items:center;gap:10px}
+.drawer header b{font-family:var(--disp);font-size:20px;font-weight:600}
+.drawer .sub{color:var(--ink-3);font-size:12.5px}
+.drawer .body{padding:16px 20px 30px;overflow:auto;flex:1}
+.drawer h3{margin:20px 0 8px;font-size:11.5px;letter-spacing:.8px;text-transform:uppercase;color:var(--ink-3)}
+.dtiles{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.dtiles div{background:var(--panel-2);border-radius:10px;padding:10px 12px}
+.dtiles small{display:block;font-size:11px;color:var(--ink-3)}
+.dtiles b{font-family:var(--disp);font-size:18px;font-weight:600}
+.pblock{border:1px solid var(--line);border-radius:12px;margin-bottom:10px;overflow:hidden}
+.pblock .ph{display:flex;align-items:center;gap:10px;padding:10px 12px;background:var(--panel-2)}
+.pblock .ph b{font-size:13.5px}
+.pblock table{font-size:12.5px}.pblock td,.pblock th{padding:7px 10px}
+.pblock tr.det td{background:var(--panel-2);white-space:normal}
 .runs td,.runs th{padding:6px 8px}
 .qgrid{display:flex;flex-direction:column;gap:4px}
-.ttag{display:inline-block;font-size:10px;font-weight:700;letter-spacing:.8px;padding:1px 6px;border-radius:5px;background:#9085e9;color:#fff;vertical-align:1px}
-.testrow td{color:var(--text-muted)}
-.dacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:6px}
-.dmsg{font-size:12.5px;color:var(--text-secondary)}
+.qgrid div{display:grid;grid-template-columns:1fr 60px 60px;gap:8px;font-size:12.5px;padding:5px 8px;border-radius:7px;background:var(--panel)}
+.qgrid .ok{color:var(--good-text);font-weight:700}.qgrid .no{color:var(--critical);font-weight:700}
+.mqans div{grid-template-columns:1fr 60px 52px}
+.mqans .pr{white-space:normal;line-height:1.4}
+.mqexits{font-size:12.5px;color:var(--ink-2);display:flex;flex-direction:column;gap:3px}
+.dacts{display:flex;align-items:center;gap:8px;flex-wrap:wrap;margin-bottom:12px}
+.dmsg{font-size:12.5px;color:var(--ink-2)}
 .bestrow td{background:color-mix(in srgb,var(--warning) 14%,transparent)}
 .besttag{font-size:11px;font-weight:700;padding:1px 7px;border-radius:6px;background:var(--warning);color:#1b1108;margin-left:4px}
-.bestbox{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--warning) 16%,var(--surface-1));border:1px solid color-mix(in srgb,var(--warning) 55%,transparent);font-size:13.5px}
-.bestbox.none{background:var(--surface-2);border-color:var(--line);color:var(--text-muted)}
-.qgrid div{display:grid;grid-template-columns:1fr 60px 52px;gap:8px;font-size:12.5px;padding:5px 8px;border-radius:7px;background:var(--surface-2)}
-.qgrid .ok{color:var(--good-text);font-weight:700}.qgrid .no{color:var(--critical);font-weight:700}
-/* screens */
-.center{min-height:100vh;display:grid;place-items:center;padding:20px}
-.login{width:min(400px,92vw);display:flex;flex-direction:column;gap:12px}
-.login h1{margin:0;font-family:var(--disp);font-weight:400;font-size:42px;letter-spacing:1.5px;color:var(--brand)}
-.login label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--text-secondary)}
-.login input{border:1px solid var(--line);background:var(--surface-1);border-radius:10px;padding:11px 12px;font-size:15px}
+.bestbox{margin:0 0 10px;padding:9px 12px;border-radius:10px;background:color-mix(in srgb,var(--warning) 16%,var(--panel));border:1px solid color-mix(in srgb,var(--warning) 55%,transparent);font-size:13.5px}
+.bestbox.none{background:var(--panel-2);border-color:var(--line);color:var(--ink-3)}
+/* ---------- feedback ---------- */
+.fbcards{display:grid;grid-template-columns:repeat(auto-fill,minmax(300px,1fr));gap:12px;margin-bottom:16px}
+.fbcard{background:var(--panel);border:1px solid var(--line);border-radius:14px;padding:14px 16px;cursor:pointer;box-shadow:var(--shadow)}
+.fbcard:hover{border-color:var(--ink-3)}.fbcard.on{border-color:var(--accent);box-shadow:0 0 0 2px var(--accent-soft)}
+.fbcard h3{margin:0 0 8px;font-size:15px}
+.fbtop{display:flex;align-items:baseline;gap:10px;margin-bottom:10px}
+.fbtop b{font-family:var(--disp);font-size:30px;font-weight:600}
+.stars{color:var(--warning);letter-spacing:1px;white-space:nowrap}.stars s{color:var(--line);text-decoration:none}
+.fbparts{display:grid;grid-template-columns:1fr auto auto;gap:4px 12px;font-size:12.5px;color:var(--ink-2);padding:8px 0;border-top:1px solid var(--line);border-bottom:1px solid var(--line);margin-bottom:10px}
+.fbparts .num{color:var(--ink)}
+.dist{display:flex;flex-direction:column;gap:3px}
+.dist div{display:grid;grid-template-columns:22px 1fr 28px;gap:8px;align-items:center;font-size:11.5px;color:var(--ink-3)}
+.dist i{display:block;height:8px;border-radius:4px;background:var(--line);overflow:hidden}.dist i u{display:block;height:100%;background:var(--series-1)}
+.dist div.low i u{background:var(--critical)}
+.fbmeta{display:flex;gap:12px;margin-top:10px;font-size:12px;color:var(--ink-3)}.fbmeta .bad{color:var(--critical);font-weight:600}
+#pgFeedback td.fbtxt{white-space:normal;min-width:320px;line-height:1.45}
+.fbback{display:flex;flex-wrap:wrap;align-items:center;gap:10px 12px;grid-column:1/-1;margin-bottom:2px}
+.fbback h2{margin:0;font-size:20px;font-family:var(--disp)}
+/* ---------- sign in ---------- */
+.center{min-height:100vh;display:grid;place-items:center;padding:20px;background:radial-gradient(1200px 600px at 80% -10%,#2b2470 0,transparent 60%),var(--nav)}
+.login{width:min(400px,92vw);display:flex;flex-direction:column;gap:12px;padding:28px}
+.login h1{margin:0;font-family:var(--disp);font-weight:600;font-size:30px}
+.login label{display:flex;flex-direction:column;gap:5px;font-size:12.5px;color:var(--ink-2)}
+.login input{border:1px solid var(--line);background:var(--panel);border-radius:10px;padding:11px 12px;font-size:15px}
 .err{color:var(--critical);min-height:18px;font-size:13px}
 .setup{width:min(640px,94vw);line-height:1.6}
-.setup code{font-family:var(--mono);background:var(--surface-2);padding:1px 6px;border-radius:5px}
-.setting{display:flex;align-items:center;gap:8px;font-size:12.5px;color:var(--text-secondary)}
-.setting input{width:64px}
-@media (max-width:1100px){.tiles{grid-template-columns:repeat(3,1fr)}.grid2{grid-template-columns:1fr}}
-@media (max-width:640px){.wrap{padding:12px 16px 30px}.tiles{grid-template-columns:repeat(2,1fr)}.qrow{grid-template-columns:120px 1fr 70px}.lrow{grid-template-columns:1fr 1fr}.tbar input[type=search]{min-width:0;flex:1}.tablewrap{overflow-x:auto}}
+.setup code,code{font-family:var(--mono);background:var(--panel-2);padding:1px 6px;border-radius:5px;font-size:12.5px}
+@media (max-width:1250px){.tiles{grid-template-columns:repeat(3,1fr)}.actions{grid-template-columns:repeat(2,1fr)}}
+@media (max-width:1000px){.layout{grid-template-columns:1fr}.side{position:static;height:auto}nav{flex-direction:row;flex-wrap:wrap}.navsec,.side-foot .who{display:none}.grid2,.grid2w{grid-template-columns:1fr}.main{padding:18px}}
+@media (max-width:640px){.tiles{grid-template-columns:repeat(2,1fr)}.actions{grid-template-columns:1fr}.qrow{grid-template-columns:120px 1fr 70px}.lrow{grid-template-columns:1fr 1fr}.tbar input[type=search]{min-width:0;flex:1}.frow{grid-template-columns:1fr}.dtiles{grid-template-columns:repeat(2,1fr)}}
 </style>
 </head>
 <body>
@@ -142,11 +291,33 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
 <script>
 (function () {
   const app = document.getElementById('app'), tip = document.getElementById('tip');
-  const C = window.ESCAPE_DB || {}, ROOMS = window.ESCAPE_ROOMS || [];
+  const C = window.ESCAPE_DB || {}, ROOMS = window.ESCAPE_ROOMS || [], CODING = window.CODING_PRACTICES || [], EXAMS = window.MODULE_QUIZZES || [];
+  const $ = id => document.getElementById(id);
   const esc = s => String(s ?? '').replace(/[&<>"]/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
-  const fmt = s => s == null ? '—' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(s % 60).padStart(2, '0')}`;
-  const ago = t => { if (!t) return '—'; const s = Math.max(0, (Date.now() - new Date(t)) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + ' min ago' : s < 86400 ? Math.floor(s / 3600) + ' h ago' : new Date(t).toLocaleDateString(); };
-  const LIVE_SEC = 60;
+  const fmt = s => s == null ? '—' : `${String(Math.floor(s / 60)).padStart(2, '0')}:${String(Math.round(s) % 60).padStart(2, '0')}`;
+  const ago = t => { if (!t) return '—'; const s = Math.max(0, (Date.now() - new Date(t)) / 1000); return s < 60 ? 'just now' : s < 3600 ? Math.floor(s / 60) + 'm ago' : s < 86400 ? Math.floor(s / 3600) + 'h ago' : Math.floor(s / 86400) + 'd ago'; };
+  const hm = s => { s = Math.max(0, Math.round(s || 0)); const h = Math.floor(s / 3600), m = Math.floor((s % 3600) / 60); return h ? `${h} h ${String(m).padStart(2, '0')} min` : `${m} min`; };
+  const pc = v => v == null || isNaN(v) ? '—' : Math.round(v) + '%';
+  const nf = v => Number(v || 0).toLocaleString('en-IN');
+  const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
+  const plural = (n, w) => `${nf(n)} ${w}${n === 1 ? '' : 's'}`;
+  const dKey = t => { const d = new Date(t); return `${d.getFullYear()}-${String(d.getMonth() + 1).padStart(2, '0')}-${String(d.getDate()).padStart(2, '0')}`; };
+  const dLabel = k => new Date(k + 'T00:00').toLocaleDateString('en-IN', { day: 'numeric', month: 'short' });
+  const today0 = () => { const d = new Date(); d.setHours(0, 0, 0, 0); return d; };
+  const daysAgo = n => new Date(Date.now() - n * 864e5);
+  const shortDate = t => t ? new Date(t).toLocaleDateString('en-IN', { day: 'numeric', month: 'short', year: 'numeric' }) : '—';
+  const dateTime = t => t ? new Date(t).toLocaleString('en-IN', { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' }) : '—';
+
+  /* what the numbers mean: one place to change them */
+  const PASS = 80;          // a practice is passed when the best finished attempt scores this % or more (20 points → 16)
+  const QUIZ_PASS = 70;     // module quizzes keep their own pass mark
+  const passMark = key => String(key).startsWith('exam:') ? QUIZ_PASS : PASS;
+  const LOW = 50;           // "low scores": average best under this %
+  const CAP = 60 * 60;      // one attempt counts at most 60 min of practice time (some are left open for hours)
+  const ONLINE_MIN = 3, RECENT_MIN = 15, AWAY_DAYS = 7;
+  const LIVE_SEC = 60;      // escape-room view: "playing now" = active in the last minute
+  /* always test accounts, even when they are not in the test_accounts table: never counted in any number or time */
+  const TEST_IDS = ['TEST-01', 'NIAT24A1234'];
 
   if (!C.url || /YOUR[-_]/i.test(C.url + C.anonKey)) {
     app.innerHTML = `<div class="center"><div class="card setup"><h2>Connect the database first</h2>
@@ -157,89 +328,821 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     return;
   }
   const sb = supabase.createClient(C.url, C.anonKey);
-  const S = { room: ROOMS[0] && ROOMS[0].id, content: {}, summary: [], live: [], stats: [], feed: [], max: 10, sort: { key: 'last_seen', asc: false }, q: '', batch: '', sec: '', emails: {}, showTests: false, seenFeed: new Set(), channel: null, poll: null, updated: null };
+  const S = { room: ROOMS[0] && ROOMS[0].id, content: {}, summary: [], live: [], stats: [], feed: [], max: 10, sort: { key: 'last_seen', asc: false }, q: '', batch: '', sec: '', emails: {}, showTests: false, seenFeed: new Set(), channel: null, updated: null };
+
+  /* ---------------- practice catalogue (shared/rooms.js) ---------------- */
+  let CAT = [];
+  function catalogue() {
+    const list = [
+      ...ROOMS.map(r => Object.assign({}, r, { type: 'room', key: 'room:' + r.id, kind: r.kind || 'Escape room' })),
+      ...CODING.map(c => Object.assign({}, c, { type: 'coding', key: 'coding:' + c.id, kind: c.kind || 'Coding practice' })),
+      ...EXAMS.map(e => Object.assign({}, e, { type: 'exam', key: 'exam:' + e.id, kind: e.kind || 'Module quiz' }))
+    ];
+    // a practice that has data but is not listed in rooms.js still shows, at the end
+    const extra = (type, ids) => ids.forEach(id => { if (!list.some(p => p.key === type + ':' + id)) list.push({ id, type, key: type + ':' + id, title: id, kind: { room: 'Practice', coding: 'Coding practice', exam: 'Module quiz' }[type], session: 'Not in the practice list' }); });
+    extra('room', [...new Set(D.runs.map(r => r.room))]);
+    extra('coding', [...new Set(D.coding.map(r => r.practice))]);
+    extra('exam', [...new Set(D.exams.map(r => r.exam))]);
+    return list;
+  }
+  const pOf = key => CAT.find(p => p.key === key) || { key, title: key, kind: '', session: '' };
+  const sessions = () => [...new Set(CAT.map(p => p.session))];
+  const pHref = p => `#practice/${p.type}/${encodeURIComponent(p.id)}`;
 
   /* ---------------- login ---------------- */
   async function boot() {
     const { data } = await sb.auth.getSession();
-    if (data.session) return start(); else login();
+    if (data.session) return start(data.session); else login();
   }
   function login(msg) {
     app.innerHTML = `<div class="center"><form class="card login" id="lf">
-      <h1>Escape Rooms</h1><div class="sub" style="color:var(--text-muted)">Live progress dashboard · instructor sign in</div>
+      <div class="brand" style="padding:0 0 6px"><div class="mark">P</div></div>
+      <h1>Practice HQ</h1><div style="color:var(--ink-3);margin-top:-6px">Every practice, every student · instructor sign in</div>
       <label>Email<input id="le" type="email" required autocomplete="username"></label>
       <label>Password<input id="lp" type="password" required autocomplete="current-password"></label>
       <div class="err" id="lerr">${esc(msg || '')}</div>
       <button class="btn primary" id="lgo">Sign in</button></form></div>`;
-    document.getElementById('lf').onsubmit = async e => {
+    $('lf').onsubmit = async e => {
       e.preventDefault();
-      const b = document.getElementById('lgo'); b.disabled = true; b.textContent = 'Signing in…';
-      const { error } = await sb.auth.signInWithPassword({ email: document.getElementById('le').value.trim(), password: document.getElementById('lp').value });
-      if (error) { document.getElementById('lerr').textContent = error.message; b.disabled = false; b.textContent = 'Sign in'; return; }
-      start();
+      const b = $('lgo'); b.disabled = true; b.textContent = 'Signing in…';
+      const { data, error } = await sb.auth.signInWithPassword({ email: $('le').value.trim(), password: $('lp').value });
+      if (error) { $('lerr').textContent = error.message; b.disabled = false; b.textContent = 'Sign in'; return; }
+      start(data.session);
     };
   }
-  async function start() {
+  async function start(session) {
     const { data: isAdmin, error } = await sb.rpc('is_dashboard_admin');
     if (error || !isAdmin) { await sb.auth.signOut(); return login(error ? error.message : 'This login is not a dashboard admin. Add the email to dashboard_admins in Supabase.'); }
-    shell(); await loadRoom(); subscribe();
-    S.poll = setInterval(refresh, 15000);
-    setInterval(() => { renderLive(); stamp(); }, 5000);
+    shell(session && session.user && session.user.email);
+    await Promise.all(ROOMS.map(r => loadContent(r.id)));
+    await loadAll();
+    route();
+    subscribeAll();
+    setInterval(loadAll, 60000);
+    setInterval(() => { if (PAGE === 'room') refresh(); else if (PAGE === 'exam') loadMq(); }, 15000);
+    setInterval(() => { if (PAGE === 'room') renderLive(); if (PAGE === 'live') renderLivePage(); stamp(); }, 5000);
   }
 
   /* ---------------- layout ---------------- */
-  function shell() {
-    app.innerHTML = `<div class="wrap">
-      <header>
-        <div><h1>Escape Rooms · Live Progress</h1><div class="sub" id="roomSub"></div></div>
-        <div class="grow"></div>
-        <select id="roomSel" aria-label="Room">${ROOMS.map(r => `<option value="${esc(r.id)}">${esc(r.title)} · ${esc(r.session)}</option>`).join('')}</select>
-        <span class="live" id="live"><i></i><span>Connecting…</span></span>
-        <button class="btn" id="csv">Export CSV</button>
-        <button class="btn" id="out">Sign out</button>
-      </header>
-      <section class="tiles" id="tiles"></section>
-      <section class="grid2">
-        <div class="card"><h2>Playing now</h2><p class="hint">Students active in the last minute · progress through the locks</p><div id="liveList"></div></div>
-        <div class="card"><h2>Live answers</h2><p class="hint">Every answer as it happens</p><div class="feed" id="feed"></div></div>
-      </section>
-      <section class="grid2">
-        <div class="card"><h2>Question difficulty</h2><p class="hint">Share of students right on the first try · in lock order · dashed line = 50%</p><div class="qchart" id="qchart"></div></div>
-        <div class="card"><h2>Best first-try scores</h2><p class="hint">Students by their best escaped score</p><div id="hist"></div>
-          <div style="margin-top:16px" class="setting">Attempts allowed per student in this room <input type="number" id="maxAtt" min="1" max="100"> <button class="btn" id="saveMax">Save</button> <span id="maxMsg"></span></div></div>
-      </section>
-      <section class="card">
-        <div class="tbar"><h2 style="margin:0">Students</h2><div class="grow"></div><select id="fBatch"><option value="">All batches</option></select><select id="fSec"><option value="">All sections</option></select><input type="search" id="search" placeholder="Search name, NIAT ID or email"><label class="setting"><input type="checkbox" id="showTests" style="width:auto"> Show test accounts</label></div>
-        <div class="tablewrap"><table><thead><tr>
-          <th data-k="name">Name</th><th data-k="user_id">NIAT ID</th><th data-k="batch">Batch</th><th data-k="section">Section</th><th data-k="attempts_used">Attempts</th>
-          <th data-k="escapes">Escapes</th><th data-k="best_score">Best score</th><th data-k="best_time">Best time</th><th data-k="last_seen" class="sorted">Last played</th><th data-k="state">Status</th>
-        </tr></thead><tbody id="tbody"></tbody></table></div>
-      </section>
+  const ICON = {
+    overview: '<path d="M3 13h8V3H3zM13 21h8V11h-8zM3 21h8v-6H3zM13 3v6h8V3z"/>',
+    live: '<circle cx="12" cy="12" r="3"/><path d="M5.6 5.6a9 9 0 0 0 0 12.8M18.4 18.4a9 9 0 0 0 0-12.8M8.5 8.5a4.5 4.5 0 0 0 0 7M15.5 15.5a4.5 4.5 0 0 0 0-7"/>',
+    students: '<circle cx="9" cy="8" r="4"/><path d="M2 21a7 7 0 0 1 14 0M16 4a4 4 0 0 1 0 8M22 21a7 7 0 0 0-4-6.3"/>',
+    time: '<circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/>',
+    practice: '<path d="M4 19V5a2 2 0 0 1 2-2h13v16H6a2 2 0 0 0-2 2zM8 7h7M8 11h5"/>',
+    quizzes: '<path d="M8 21h8M12 17v4M7 4h10v5a5 5 0 0 1-10 0zM17 5h3v2a3 3 0 0 1-3 3M7 5H4v2a3 3 0 0 0 3 3"/>',
+    feedback: '<path d="M21 12a8 8 0 0 1-11.6 7.1L3 21l1.9-6.4A8 8 0 1 1 21 12z"/>'
+  };
+  const NAV = [['overview', 'Overview'], ['live', 'Live now'], ['students', 'Students'], ['time', 'Time spent'], ['practice', 'Practice'], ['quizzes', 'Module quizzes'], ['feedback', 'Feedback']];
+  function shell(email) {
+    app.innerHTML = `<div class="layout">
+      <aside class="side">
+        <div class="brand"><div class="mark">P</div><div><b>Practice HQ</b><span>Production AI Engineering</span></div></div>
+        <nav id="nav">${NAV.map(([k, l], i) => `${i === 4 ? '<div class="navsec">Results</div>' : ''}<a href="#${k}" data-p="${k}"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">${ICON[k]}</svg>${l}<em id="nb-${k}"></em></a>`).join('')}</nav>
+        <div class="side-foot"><div class="who">${esc(email || '')}</div><div class="row"><button id="theme" title="Light / dark">◐ Theme</button><button id="out">Sign out</button></div></div>
+      </aside>
+      <main class="main">
+        <div class="topbar"><div class="tl"><div class="crumb" id="crumb"></div><h1 id="pTitle"></h1><p id="pSub"></p></div>
+          <div class="tc"><span class="live" id="live"><i></i><span>Connecting…</span></span><button class="btn" id="refresh">↻ Refresh</button><button class="btn" id="csv">⬇ Export CSV</button></div></div>
+        <section class="page" id="pgOverview" hidden></section>
+        <section class="page" id="pgLive" hidden></section>
+        <section class="page" id="pgStudents" hidden>
+          <section class="card">
+            <div class="tbar"><h2 style="margin:0" id="stCount"></h2><div class="grow"></div>
+              <select id="stUni"><option value="">All universities</option></select><select id="stSec"><option value="">All sections</option></select>
+              <select id="stShow"><option value="">Everyone</option><option value="active">Active in 7 days</option><option value="away">Away 7+ days</option><option value="help">May need help</option><option value="none">Not started</option></select>
+              <input type="search" id="stSearch" placeholder="Search name, NIAT ID or email">
+              <label class="setting"><input type="checkbox" id="stTests"> Show test accounts</label></div>
+            <div class="tablewrap"><table><thead><tr>
+              <th data-s="user_id" data-t="text">NIAT ID</th><th data-s="name" data-t="text">Name</th><th data-s="uni" data-t="text">University</th><th data-s="section" data-t="text">Section</th>
+              <th data-s="joined">Joined</th><th data-s="lastT">Last active</th><th data-s="doneN" class="r">Practices</th><th data-s="attN" class="r">Attempts</th>
+              <th data-s="avgBest" class="r">Avg best</th><th data-s="passN" class="r">Passed</th><th data-s="secs" class="r">Time</th><th data-s="quiz" class="r">Module quiz</th>
+            </tr></thead><tbody id="stBody"></tbody></table></div>
+          </section>
+        </section>
+        <section class="page" id="pgTime" hidden></section>
+        <section class="page" id="pgPractice" hidden></section>
+        <section class="page" id="pgQuizzes" hidden></section>
+        <section class="page" id="pgCoding" hidden></section>
+        <section class="page" id="pgFeedback" hidden>
+          <section class="tiles" id="fbTiles"></section>
+          <div class="fbcards" id="fbCards"></div>
+          <section class="card">
+            <div class="tbar"><h2 style="margin:0">Ratings and comments</h2><div class="grow"></div>
+              <select id="fbSess"><option value="">All sessions</option></select>
+              <select id="fbPart"><option value="">Learning Journey + Roadmap</option><option>Learning Journey</option><option>Roadmap</option></select>
+              <select id="fbRate"><option value="">All ratings</option><option value="low">Low (1–2 ★)</option><option value="3">3 ★</option><option value="high">High (4–5 ★)</option></select>
+              <label class="setting"><input type="checkbox" id="fbOnlyTxt"> Only with written feedback</label></div>
+            <div class="tablewrap"><table><thead><tr><th>When</th><th>Session</th><th>Material</th><th>Rating</th><th>Written feedback</th></tr></thead><tbody id="fbBody"></tbody></table></div>
+          </section>
+        </section>
+        <section class="page" id="pgExam" hidden>
+          <section class="tiles" id="mqTiles"></section>
+          <section class="grid2w">
+            <div class="card"><h2>Taking it now</h2><p class="hint">Attempts in progress · saved after every answer · active in the last 10 minutes</p><div id="mqLive"></div></div>
+            <div class="card"><h2>League spread</h2><p class="hint">Finished attempts by league, Bronze to Diamond</p><div id="mqLeague"></div>
+              <div style="margin-top:18px" class="setting">Attempts allowed per student <input type="number" id="mqMax" min="1" max="100"> <button class="btn sm" id="mqSaveMax">Save</button> <span id="mqMaxMsg"></span></div></div>
+          </section>
+          <section class="card" style="margin-bottom:16px"><h2>Question difficulty</h2><p class="hint">Share of students who got each question right · hardest first · dashed line = 50%</p><div class="qchart" id="mqQs"></div></section>
+          <section class="card">
+            <div class="tbar"><h2 style="margin:0">Students</h2><div class="grow"></div><select id="mqBatch"><option value="">All universities</option></select><select id="mqSec"><option value="">All sections</option></select>
+              <select id="mqStat"><option value="">All statuses</option><option>Finished</option><option>Ended early</option><option>Taking it now</option><option>Not finished</option></select>
+              <input type="search" id="mqSearch" placeholder="Search name, NIAT ID or email"></div>
+            <div class="tablewrap"><table><thead><tr>
+              <th data-m="name">Name</th><th data-m="user_id">NIAT ID</th><th data-m="batch">University</th><th data-m="section">Section</th><th data-m="stat">Status</th>
+              <th data-m="score" class="sorted">Score</th><th data-m="rank_i">League</th><th data-m="correct">Correct</th><th data-m="coding_score">Coding</th><th data-m="warnings">Warnings</th><th data-m="mins">Time</th><th data-m="last_seen">Last saved</th>
+            </tr></thead><tbody id="mqBody"></tbody></table></div>
+          </section>
+        </section>
+        <section class="page" id="pgRoom" hidden>
+          <section class="tiles" id="tiles"></section>
+          <section class="grid2w">
+            <div class="card"><h2>Playing now</h2><p class="hint">Students active in the last minute · progress through the locks</p><div id="liveList"></div></div>
+            <div class="card"><h2>Live answers</h2><p class="hint">Every answer as it happens</p><div class="feed" id="feed"></div></div>
+          </section>
+          <section class="grid2w">
+            <div class="card"><h2>Question difficulty</h2><p class="hint">Share of students right on the first try · in lock order · dashed line = 50%</p><div class="qchart" id="qchart"></div></div>
+            <div class="card"><h2>Best first-try scores</h2><p class="hint">Students by their best finished score</p><div id="hist"></div>
+              <div style="margin-top:18px" class="setting">Attempts allowed per student <input type="number" id="maxAtt" min="1" max="100"> <button class="btn sm" id="saveMax">Save</button> <span id="maxMsg"></span></div></div>
+          </section>
+          <section class="card">
+            <div class="tbar"><h2 style="margin:0">Students</h2><div class="grow"></div><select id="fBatch"><option value="">All universities</option></select><select id="fSec"><option value="">All sections</option></select><input type="search" id="search" placeholder="Search name, NIAT ID or email"><label class="setting"><input type="checkbox" id="showTests"> Show test accounts</label></div>
+            <div class="tablewrap"><table><thead><tr>
+              <th data-k="name">Name</th><th data-k="user_id">NIAT ID</th><th data-k="batch">University</th><th data-k="section">Section</th><th data-k="attempts_used">Attempts</th>
+              <th data-k="escapes">Finished</th><th data-k="best_score">Best score</th><th data-k="best_time">Best time</th><th data-k="last_seen" class="sorted">Last played</th><th data-k="state">Status</th>
+            </tr></thead><tbody id="tbody"></tbody></table></div>
+          </section>
+        </section>
+      </main>
     </div>
-    <aside class="drawer" id="drawer"><header><div style="display:flex;align-items:center;gap:10px"><div class="grow"><b id="dName" style="font-size:17px"></b><div class="sub" id="dSub"></div></div><button class="btn" id="dClose">Close</button></div></header><div class="body" id="dBody"></div></aside>`;
-    const $ = id => document.getElementById(id);
-    $('roomSel').value = S.room;
-    $('roomSel').onchange = async e => { S.room = e.target.value; await loadRoom(); subscribe(); };
-    $('out').onclick = async () => { await sb.auth.signOut(); location.reload(); };
-    $('csv').onclick = exportCsv;
+    <aside class="drawer" id="drawer"><header><div class="grow"><b id="dName"></b><div class="sub" id="dSub"></div></div><button class="btn" id="dClose">Close</button></header><div class="body" id="dBody"></div></aside>`;
+    $('out').onclick = async () => { await sb.auth.signOut(); location.hash = ''; location.reload(); };
+    $('theme').onclick = () => {
+      const cur = document.documentElement.dataset.theme || (matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light');
+      const next = cur === 'dark' ? 'light' : 'dark'; document.documentElement.dataset.theme = next; localStorage.setItem('dash-theme', next);
+    };
+    $('refresh').onclick = async () => { $('refresh').disabled = true; await loadAll(); if (PAGE === 'room') await refresh(); if (PAGE === 'exam') await loadMq(); $('refresh').disabled = false; };
+    $('csv').onclick = () => ({ overview: exportHelp, students: exportStudents, time: exportTime, practice: exportPractice, quizzes: exportQuizzes, feedback: exportFb, room: exportCsv, exam: exportMq, coding: exportCoding, live: exportLive }[PAGE] || (() => { }))();
+    $('dClose').onclick = () => $('drawer').classList.remove('on');
+    document.addEventListener('keydown', e => { if (e.key === 'Escape') $('drawer').classList.remove('on'); });
+    // students page
+    $('stSearch').oninput = e => { ST.q = e.target.value.toLowerCase(); renderStudentsTable(); };
+    $('stUni').onchange = e => { ST.uni = e.target.value; renderStudentsTable(); };
+    $('stSec').onchange = e => { ST.sec = e.target.value; renderStudentsTable(); };
+    $('stShow').onchange = e => { ST.show = e.target.value; renderStudentsTable(); };
+    $('stTests').onchange = e => { ST.tests = e.target.checked; renderStudentsTable(); };
+    bindSort($('pgStudents'), ST.sort, renderStudentsTable);
+    // escape room / classroom quiz view
     $('search').oninput = e => { S.q = e.target.value.toLowerCase(); renderTable(); };
     $('fBatch').onchange = e => { S.batch = e.target.value; renderTable(); };
     $('fSec').onchange = e => { S.sec = e.target.value; renderTable(); };
     $('showTests').onchange = e => { S.showTests = e.target.checked; render(); };
-    $('dClose').onclick = () => $('drawer').classList.remove('on');
     $('saveMax').onclick = saveMax;
     document.querySelectorAll('th[data-k]').forEach(th => th.onclick = () => {
       const k = th.dataset.k; S.sort = { key: k, asc: S.sort.key === k ? !S.sort.asc : k === 'name' || k === 'user_id' || k === 'batch' || k === 'section' };
-      document.querySelectorAll('th').forEach(x => x.classList.remove('sorted', 'asc'));
+      document.querySelectorAll('th[data-k]').forEach(x => x.classList.remove('sorted', 'asc'));
       th.classList.add('sorted'); if (S.sort.asc) th.classList.add('asc');
       renderTable();
     });
+    // module quiz view
+    $('mqBatch').onchange = e => { MQ.batch = e.target.value; renderMqTable(); };
+    $('mqSec').onchange = e => { MQ.sec = e.target.value; renderMqTable(); };
+    $('mqStat').onchange = e => { MQ.stat = e.target.value; renderMqTable(); };
+    $('mqSearch').oninput = e => { MQ.q = e.target.value.toLowerCase(); renderMqTable(); };
+    $('mqSaveMax').onclick = saveMqMax;
+    document.querySelectorAll('th[data-m]').forEach(th => th.onclick = () => {
+      const k = th.dataset.m; MQ.sort = { key: k, asc: MQ.sort.key === k ? !MQ.sort.asc : ['name', 'user_id', 'batch', 'section', 'stat'].includes(k) };
+      document.querySelectorAll('th[data-m]').forEach(x => x.classList.remove('sorted', 'asc'));
+      th.classList.add('sorted'); if (MQ.sort.asc) th.classList.add('asc');
+      renderMqTable();
+    });
+    // feedback view
+    $('fbSess').onchange = e => { F.sess = e.target.value; renderFb(); };
+    $('fbPart').onchange = e => { F.part = e.target.value; renderFb(); };
+    $('fbRate').onchange = e => { F.rate = e.target.value; renderFb(); };
+    $('fbOnlyTxt').onchange = e => { F.onlyTxt = e.target.checked; renderFb(); };
+    window.addEventListener('hashchange', route);
+  }
+  /* sortable header: th[data-s] (data-t="text" sorts A→Z first) */
+  function bindSort(root, st, rerender) {
+    root.querySelectorAll('th[data-s]').forEach(th => {
+      th.classList.toggle('sorted', th.dataset.s === st.key); th.classList.toggle('asc', th.dataset.s === st.key && st.asc);
+      th.onclick = () => { const k = th.dataset.s; st.asc = st.key === k ? !st.asc : th.dataset.t === 'text'; st.key = k; bindSort(root, st, rerender); rerender(); };
+    });
+  }
+  function sortRows(rows, st) {
+    const k = st.key, dir = st.asc ? 1 : -1;
+    return rows.slice().sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+      return (typeof x === 'number' && typeof y === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * dir; });
   }
 
-  /* ---------------- room content (lock names, question order) ---------------- */
+  /* ---------------- pages ---------------- */
+  let PAGE = 'overview';
+  const PAGE_EL = { overview: 'pgOverview', live: 'pgLive', students: 'pgStudents', time: 'pgTime', practice: 'pgPractice', quizzes: 'pgQuizzes', feedback: 'pgFeedback', room: 'pgRoom', exam: 'pgExam', coding: 'pgCoding' };
+  function header(title, sub, crumb) { $('pTitle').textContent = title; $('pSub').innerHTML = sub || ''; $('crumb').innerHTML = crumb || ''; }
+  function route() {
+    const h = (location.hash || '#overview').slice(1).split('/');
+    let page = h[0] || 'overview', p = null;
+    if (page === 'practice' && h[1]) { p = pOf(h[1] + ':' + decodeURIComponent(h[2] || '')); page = { room: 'room', exam: 'exam', coding: 'coding' }[p.type] || 'practice'; }
+    if (!PAGE_EL[page] || page === 'room' && !p) page = 'overview';
+    PAGE = page;
+    Object.entries(PAGE_EL).forEach(([k, id]) => $(id).hidden = k !== page);
+    const navKey = ['room', 'exam', 'coding'].includes(page) ? 'practice' : page;
+    document.querySelectorAll('#nav a').forEach(a => a.classList.toggle('on', a.dataset.p === navKey));
+    $('csv').style.display = '';
+    const crumb = `<a href="#practice">Practice</a> › ${esc(p ? p.session : '')}`;
+    if (page === 'room') { header(p.title, `${esc(p.kind)} · ${esc(p.session)} · live from the database`, crumb); if (S.room !== p.id || !S.updated) { S.room = p.id; S.updated = null; S.summary = []; S.live = []; S.stats = []; S.feed = []; loadRoom(); subscribe(); } else render(); }
+    else if (page === 'exam') { header(p.title, `${esc(p.kind)} · saved after every answer · refreshes every 15 s`, crumb); if (MQ.exam !== p.id) { MQ.exam = p.id; MQ.loaded = false; MQ.runs = []; MQ.ans = []; if (MQ.chan) { sb.removeChannel(MQ.chan); MQ.chan = null; } } if (!MQ.loaded) $('mqTiles').innerHTML = '<div class="empty" style="grid-column:1/-1">Loading…</div>'; loadMq(); subscribeMq(); }
+    else if (page === 'coding') { header(p.title, `${esc(p.kind)} · ${esc(p.session)} · every step and hint saved`, crumb); CP.id = p.id; renderCoding(); }
+    else renderPage();
+    scrollTo(0, 0);
+  }
+  function renderPage() {
+    if (!M) return;
+    const fn = { overview: renderOverview, live: renderLivePage, students: renderStudents, time: renderTime, practice: renderPractice, quizzes: renderQuizzes, feedback: () => { header('Feedback', 'Ratings from the Learning Journey and Roadmap of every session. Feedback is anonymous: the form has no login.'); renderFb(); }, coding: renderCoding }[PAGE];
+    if (fn) fn();
+  }
+
+  /* ---------------- data: everything, every minute ---------------- */
+  const D = { students: [], tests: new Set(), runs: [], coding: [], exams: [], qstats: [], examAns: [], examAnsAt: 0, settings: {}, missing: {} };
+  let M = null;
+  // Supabase sends at most 1000 rows per request, so read in pages
+  async function allRows(make) {
+    const out = [];
+    for (let i = 0; ; i += 1000) {
+      const { data, error } = await make().range(i, i + 999);
+      if (error) throw error;
+      out.push(...(data || [])); if (!data || data.length < 1000) return out;
+    }
+  }
+  let loading = false, loadAgain = false;
+  async function loadAll() {
+    if (loading) { loadAgain = true; return; }
+    loading = true;
+    const opt = async (name, p) => { try { const v = await p; delete D.missing[name]; return v; } catch (e) { D.missing[name] = e; return null; } };
+    try {
+      const [st, ta, ru, cr, er, qs, rs, fb] = await Promise.all([
+        allRows(() => sb.from('students').select('*').order('user_id')),
+        opt('tests', allRows(() => sb.from('test_accounts').select('user_id').order('user_id'))),
+        allRows(() => sb.from('runs').select('id,user_id,room,attempt_no,status,score,total,locks_opened,locks_total,current_lock,elapsed_sec,started_at,last_seen,finished_at').order('id')),
+        opt('coding', allRows(() => sb.from('coding_runs').select('id,user_id,practice,attempt_no,status,score,total,q1_score,q2_score,q3_score,steps_done,hints_used,answer_lines,solutions_opened,runs_total,runs_failed,current_question,current_step,elapsed_sec,timed_out,started_at,last_seen,finished_at').order('id'))),
+        opt('exam', allRows(() => sb.from('exam_runs').select('id,user_id,exam,attempt_no,status,phase,score,max_score,correct,answered,total_qs,coding_score,coding_steps,rank,warnings,started_at,last_seen,finished_at').order('id'))),
+        opt('qstats', allRows(() => sb.from('question_stats').select('*').order('room').order('object_id').order('question_idx'))),
+        opt('settings', sb.from('room_settings').select('room,max_attempts').then(r => { if (r.error) throw r.error; return r.data; })),
+        opt('fb', allRows(() => sb.from('journey_feedback').select('id,session,rating,feedback,reader_id,page,created_at').order('created_at', { ascending: false }).order('id')))
+      ]);
+      D.students = st; D.runs = ru; D.coding = cr || []; D.exams = er || []; D.qstats = qs || [];
+      D.tests = new Set([...(ta || []).map(t => t.user_id), ...TEST_IDS]);
+      D.settings = Object.fromEntries((rs || []).map(r => [r.room, r.max_attempts]));
+      F.err = D.missing.fb || null; F.loaded = true;
+      if (fb) F.rows = fb.map(r => { const [n, part] = splitSess(r.session); return Object.assign(r, { name: fullName(n), part }); });
+      CAT = catalogue();
+      M = build();
+      D.updated = new Date(); D.ok = true;
+      navBadges();
+      if (!['room', 'exam'].includes(PAGE)) renderPage();
+    } catch (e) {
+      D.ok = false; D.err = e;
+      if (!M) $('pgOverview').innerHTML = `<div class="card setup"><h2>Could not load the data</h2><p>${esc(e.message || e)}</p></div>`;
+    } finally { loading = false; stamp(); if (loadAgain) { loadAgain = false; loadAll(); } }
+  }
+  /* exam answers are big (every student × every question): read them only for the Practice page, at most every 5 min */
+  async function loadExamAnswers() {
+    if (Date.now() - D.examAnsAt < 300000) return;
+    try { D.examAns = await allRows(() => sb.from('exam_answers').select('run_id,user_id,exam,question,kind,prompt,correct').order('run_id').order('question')); D.examAnsAt = Date.now(); }
+    catch (e) { D.examAns = []; D.examAnsAt = Date.now(); }
+  }
+  let rtT = null;
+  function subscribeAll() {
+    const soonAll = () => { clearTimeout(rtT); rtT = setTimeout(loadAll, 2500); };
+    sb.channel('all-practice')
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'runs' }, soonAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'exam_runs' }, soonAll)
+      .on('postgres_changes', { event: '*', schema: 'public', table: 'coding_runs' }, soonAll)
+      .subscribe(st => { D.rt = st === 'SUBSCRIBED'; stamp(); });
+  }
+  function stamp() {
+    const l = $('live'); if (!l) return;
+    const t = PAGE === 'room' ? S.updated : D.updated;
+    l.classList.toggle('on', !!D.ok);
+    l.lastChild.textContent = !D.ok && D.err ? 'Reconnecting…' : t ? `${D.rt ? 'Live' : 'Every 60 s'} · updated ${t.toLocaleTimeString()}` : 'Loading…';
+  }
+  function navBadges() {
+    $('nb-live').textContent = M.online.length || ''; $('nb-live').classList.toggle('hot', M.online.length > 0);
+    const low = F.rows.filter(r => r.rating <= 2 && Date.now() - new Date(r.created_at) < 7 * 864e5).length;
+    $('nb-feedback').textContent = low || '';
+  }
+
+  /* ---------------- one shape for every attempt ---------------- */
+  const capS = s => Math.min(CAP, Math.max(0, s || 0));
+  const span = (a, b) => (new Date(b) - new Date(a)) / 1000;
+  function fromRun(r) {
+    const c = S.content[r.room], lock = r.current_lock && c ? (c.objects.find(o => o.id === r.current_lock) || {}).name : r.current_lock;
+    return { type: 'room', key: 'room:' + r.room, id: r.id, uid: r.user_id, no: r.attempt_no, done: r.status === 'escaped', score: r.score, total: r.total,
+      pct: r.total ? 100 * r.score / r.total : null, start: r.started_at, seen: r.last_seen, end: r.finished_at,
+      secs: capS(r.elapsed_sec || (r.status === 'escaped' ? 0 : span(r.started_at, r.last_seen))), prog: r.locks_total ? r.locks_opened / r.locks_total : 0,
+      where: r.locks_total ? `${r.locks_opened}/${r.locks_total} locks${lock ? ' · at ' + lock : ''}` : '', status: r.status === 'escaped' ? 'Finished' : 'Not finished', raw: r };
+  }
+  function fromCoding(r) {
+    return { type: 'coding', key: 'coding:' + r.practice, id: r.id, uid: r.user_id, no: r.attempt_no, done: r.status === 'finished', score: Number(r.score), total: r.total,
+      pct: r.total ? 100 * Number(r.score) / r.total : null, start: r.started_at, seen: r.last_seen, end: r.finished_at,
+      secs: capS(r.elapsed_sec != null ? r.elapsed_sec : span(r.started_at, r.finished_at || r.last_seen)), prog: r.total ? Number(r.score) / r.total : 0,
+      where: r.current_question != null ? `Question ${r.current_question + 1}${r.current_step != null ? ' · step ' + (r.current_step + 1) : ''} · ${r.steps_done} steps done` : `${r.steps_done} steps done`,
+      status: r.status === 'finished' ? (r.timed_out ? 'Time up' : 'Finished') : 'Not finished', raw: r };
+  }
+  function fromExam(r) {
+    return { type: 'exam', key: 'exam:' + r.exam, id: r.id, uid: r.user_id, no: r.attempt_no, done: r.status !== 'playing', score: r.score, total: r.max_score,
+      pct: r.max_score ? 100 * r.score / r.max_score : null, start: r.started_at, seen: r.last_seen, end: r.finished_at,
+      secs: capS(span(r.started_at, r.finished_at || r.last_seen)), prog: r.total_qs ? r.answered / r.total_qs : 0,
+      where: `${r.answered}/${r.total_qs} questions · ${r.coding_steps} coding steps${r.warnings ? ' · ' + r.warnings + ' warnings' : ''}`,
+      status: r.status === 'finished' ? 'Finished' : r.status === 'terminated' ? 'Ended early' : 'Not finished', raw: r };
+  }
+  /* everything the pages show, worked out once per load. Test accounts never count. */
+  function build() {
+    const t0 = today0().getTime(), d7 = daysAgo(7).getTime(), now = Date.now();
+    const all = [...D.runs.map(fromRun), ...D.coding.map(fromCoding), ...D.exams.map(fromExam)];
+    const U = new Map();
+    const mk = s => ({ s, uid: s.user_id, name: s.name, uni: s.university || s.batch || null, section: s.section || null, email: s.email || null, joined: s.created_at || null,
+      is_test: D.tests.has(s.user_id), atts: [], P: new Map(), last: null, secs: 0, secs7: 0, secsToday: 0, days: new Set() });
+    D.students.forEach(s => U.set(s.user_id, mk(s)));
+    all.forEach(a => {
+      if (!U.has(a.uid)) U.set(a.uid, mk({ user_id: a.uid, name: a.uid }));
+      const u = U.get(a.uid); u.atts.push(a);
+      const p = u.P.get(a.key) || { key: a.key, atts: [], best: null, done: 0, last: null }; u.P.set(a.key, p);
+      p.atts.push(a); if (a.done) { p.done++; if (a.pct != null && (p.best == null || a.pct > p.best)) p.best = a.pct; }
+      if (!p.last || a.seen > p.last) p.last = a.seen;
+      if (!u.last || a.seen > u.last) u.last = a.seen;
+      const st = new Date(a.start).getTime();
+      u.secs += a.secs; if (st >= d7) u.secs7 += a.secs; if (st >= t0) u.secsToday += a.secs;
+      u.days.add(dKey(a.start)); u.days.add(dKey(a.seen));
+    });
+    const users = [...U.values()];
+    users.forEach(u => {
+      u.atts.sort((a, b) => new Date(a.start) - new Date(b.start));
+      const bests = [...u.P.values()].filter(p => p.best != null).map(p => p.best);
+      u.avgBest = avg(bests); u.doneN = [...u.P.values()].filter(p => p.done).length; u.startedN = u.P.size;
+      u.passN = [...u.P.values()].filter(p => p.best != null && p.best >= passMark(p.key)).length; u.attN = u.atts.length;
+      u.lastT = u.last ? new Date(u.last).getTime() : null;
+      const ex = u.atts.filter(a => a.type === 'exam' && a.done); u.quiz = ex.length ? Math.max(...ex.map(a => a.pct)) : null;
+      u.why = u.is_test ? [] : reasons(u);
+    });
+    const real = users.filter(u => !u.is_test), ra = all.filter(a => !D.tests.has(a.uid));
+    // per practice
+    const PS = CAT.map(p => {
+      const atts = ra.filter(a => a.key === p.key), us = real.filter(u => u.P.has(p.key)), bests = us.map(u => u.P.get(p.key).best).filter(b => b != null);
+      const done = atts.filter(a => a.done);
+      return { p, atts, users: us.length, bests: bests.length, avgBest: avg(bests), passN: bests.filter(b => b >= passMark(p.key)).length, finishedUsers: us.filter(u => u.P.get(p.key).done).length,
+        avgScore: avg(done.map(a => a.pct).filter(v => v != null)), avgTime: avg(done.map(a => a.secs)), last: atts.reduce((m, a) => !m || a.seen > m ? a.seen : m, null),
+        secs: atts.reduce((s, a) => s + a.secs, 0), qn: questionsIn(p, atts) };
+    });
+    PS.forEach(x => x.passRate = x.bests ? 100 * x.passN / x.bests : null);
+    // live
+    const open = ra.filter(a => !a.done);
+    const lastOpen = uid => open.filter(a => a.uid === uid).sort((a, b) => new Date(b.seen) - new Date(a.seen))[0];
+    const seenWithin = (a, min) => now - new Date(a.seen) < min * 60000;
+    const liveUsers = min => [...new Set(open.filter(a => seenWithin(a, min)).map(a => a.uid))].map(uid => ({ u: U.get(uid), a: lastOpen(uid) }));
+    const online = liveUsers(ONLINE_MIN), recent = liveUsers(RECENT_MIN).filter(x => !online.some(o => o.u.uid === x.u.uid));
+    return { users, real, all: ra, PS, U, online, recent };
+  }
+  function questionsIn(p, atts) {
+    if (p.type === 'room') { const c = S.content[p.id]; return c ? c.objects.reduce((n, o) => n + o.q.length, 0) : (atts[0] && atts[0].total) || null; }
+    if (p.type === 'exam') return (atts[0] && atts[0].raw.total_qs) || null;
+    return p.questions || 3;
+  }
+  /* why a student may need help (the reasons the Overview lists) */
+  function reasons(u) {
+    const out = [], now = Date.now();
+    if (!u.atts.length) { if (u.joined && now - new Date(u.joined) > 3 * 864e5) out.push(['mute', 'No practice started']); return out; }
+    if (u.avgBest != null && u.avgBest < LOW) out.push(['bad', `Low scores (${Math.round(u.avgBest)}%)`]);
+    if (!u.doneN && now - u.lastT > 3600e3) out.push(['warn', 'Never finished a practice']);
+    const out_ = [...u.P.values()].filter(p => { const P = pOf(p.key); return P.type === 'room' && p.atts.length >= (D.settings[P.id] || 10) && !(p.best >= PASS); });
+    if (out_.length) out.push(['bad', `Out of attempts · ${pOf(out_[0].key).title}`]);
+    if (u.atts.some(a => a.type === 'exam' && a.raw.status === 'terminated')) out.push(['bad', 'Quiz ended early']);
+    if (u.lastT && now - u.lastT >= AWAY_DAYS * 864e5) out.push(['warn', `Away ${Math.floor((now - u.lastT) / 864e5)} days`]);
+    return out;
+  }
+  const realUsers = () => M.real;
+  const userCell = u => `<span class="idc">${esc(u.uid)}</span> ${esc(u.name || '')}`;
+  function tilesHtml(list) {
+    return list.map(([k, v, s, extra]) => `<div class="tile${extra ? ' ' + extra : ''}"><small>${k}</small><b>${v}</b><span>${s || ''}</span></div>`).join('');
+  }
+
+  /* ---------------- charts ---------------- */
+  function niceMax(v) { if (v <= 0) return 1; const p = Math.pow(10, Math.floor(Math.log10(v))); for (const m of [1, 2, 2.5, 5, 10]) if (m * p >= v) return m * p; return 10 * p; }
+  /* one-series column chart with hover tooltips and a table view */
+  function columns(rows, { fmtY = nf, every = 1, id, minutes }) {
+    const top = Math.max(...rows.map(r => r.v), 1), max = minutes && top > 120 ? 60 * niceMax(top / 60) : niceMax(top), ticks = [0, .25, .5, .75, 1].map(f => f * max);
+    const html = `<div class="chart" data-chart="${id}">
+      <div class="yax">${ticks.map(t => `<span style="bottom:${100 * t / max}%">${fmtY(t)}</span>`).join('')}</div>
+      <div class="plot">${ticks.slice(1).map(t => `<div class="gl" style="bottom:${100 * t / max}%"></div>`).join('')}
+        ${rows.map((r, i) => `<div class="col${r.today ? ' today' : ''}" data-i="${i}"><i style="height:${100 * r.v / max}%"></i></div>`).join('')}</div>
+      <div class="xax">${rows.map((r, i) => `<span>${i % every === 0 || i === rows.length - 1 ? esc(r.k) : ''}</span>`).join('')}</div></div>
+      <div class="tablewrap" data-table="${id}" hidden><table><thead><tr><th>Day</th><th class="r">Value</th></tr></thead><tbody>${rows.slice().reverse().map(r => `<tr><td>${esc(r.k)}</td><td class="num">${r.tipV}</td></tr>`).join('')}</tbody></table></div>`;
+    return html;
+  }
+  function wireChart(root, id, rows) {
+    const c = root.querySelector(`[data-chart="${id}"]`); if (!c) return;
+    c.querySelectorAll('.col').forEach(col => { const r = rows[+col.dataset.i]; col.onmousemove = e => showTip(e, `<b>${esc(r.k)}${r.today ? ' · so far' : ''}</b>${r.tip}`); col.onmouseleave = hideTip; });
+    const b = root.querySelector(`[data-tbtn="${id}"]`);
+    if (b) b.onclick = () => { const t = root.querySelector(`[data-table="${id}"]`); t.hidden = !t.hidden; c.hidden = !t.hidden; b.textContent = t.hidden ? 'Table' : 'Chart'; };
+  }
+  /* per-day numbers for the last n days */
+  function perDay(n) {
+    const keys = []; for (let i = n - 1; i >= 0; i--) keys.push(dKey(daysAgo(i)));
+    const out = Object.fromEntries(keys.map(k => [k, { users: new Set(), secs: 0, su: new Set() }]));
+    M.all.forEach(a => {
+      [dKey(a.start), dKey(a.seen)].forEach(k => out[k] && out[k].users.add(a.uid));
+      const k = dKey(a.start); if (out[k]) { out[k].secs += a.secs; out[k].su.add(a.uid); }
+    });
+    return keys.map(k => ({ key: k, users: out[k].users.size, secs: out[k].secs, su: out[k].su.size }));
+  }
+  const minFmt = v => v >= 60 && v % 60 === 0 ? v / 60 + 'h' : v >= 60 ? (v / 60).toFixed(1) + 'h' : Math.round(v) + 'm';
+
+  /* ================= OVERVIEW ================= */
+  const O = { helpAll: false };
+  function renderOverview() {
+    const R = realUsers(), n = R.length, now = Date.now();
+    const act7 = R.filter(u => u.lastT && now - u.lastT < 7 * 864e5), started = R.filter(u => u.atts.length), joined7 = R.filter(u => u.joined && now - new Date(u.joined) < 7 * 864e5);
+    const away = started.filter(u => now - u.lastT >= AWAY_DAYS * 864e5), help = R.filter(u => u.why.length).sort((a, b) => b.why.length - a.why.length || (a.lastT || 0) - (b.lastT || 0));
+    const completed = M.PS.reduce((s, x) => s + x.finishedUsers, 0), bests = M.PS.reduce((s, x) => s + x.bests, 0), passN = M.PS.reduce((s, x) => s + x.passN, 0);
+    const allBest = avg(M.real.flatMap(u => [...u.P.values()].map(p => p.best).filter(b => b != null)));
+    const secs = R.reduce((s, u) => s + u.secs, 0), fbAvg = avgOf(F.rows), low7 = F.rows.filter(r => r.rating <= 2 && now - new Date(r.created_at) < 7 * 864e5).length;
+    const byKind = {}; M.PS.forEach(x => byKind[x.p.kind] = (byKind[x.p.kind] || 0) + x.finishedUsers);
+    const h = new Date().getHours(), hello = h < 12 ? 'Good morning' : h < 17 ? 'Good afternoon' : 'Good evening';
+    header(hello, `${nf(act7.length)} of ${nf(n)} students practised in the last 7 days. Here is what needs you today.`);
+    const days = perDay(30), wk = days.slice(-7), prev = days.slice(-14, -7);
+    const wAvg = avg(wk.map(d => d.users)), pAvg = avg(prev.map(d => d.users)), wSec = wk.reduce((s, d) => s + d.secs, 0), pSec = prev.reduce((s, d) => s + d.secs, 0);
+    const busiest = days.reduce((m, d) => d.secs > m.secs ? d : m, days[0]);
+    const usersRows = days.map((d, i) => ({ k: dLabel(d.key), v: d.users, today: i === days.length - 1, tip: `${plural(d.users, 'student')} practised`, tipV: nf(d.users) }));
+    const minRows = days.map((d, i) => ({ k: dLabel(d.key), v: d.secs / 60, today: i === days.length - 1, tip: `${hm(d.secs)} · ${plural(d.su, 'student')}${d.su ? ' · avg ' + hm(d.secs / d.su) + ' each' : ''}`, tipV: hm(d.secs) }));
+    const shown = O.helpAll ? help : help.slice(0, 10);
+    const reasonCount = {}; help.forEach(u => u.why.forEach(w => { const k = w[1].replace(/\s*\(.*|\s*·.*| \d+ days/g, ''); reasonCount[k] = (reasonCount[k] || 0) + 1; }));
+    const topReason = Object.entries(reasonCount).sort((a, b) => b[1] - a[1])[0];
+    const sess = sessions().map(sname => {
+      const ps = CAT.filter(p => p.session === sname);
+      const st = R.filter(u => ps.some(p => u.P.has(p.key))).length, all_ = R.filter(u => ps.every(p => u.P.has(p.key) && u.P.get(p.key).done)).length;
+      return { sname, n: ps.length, st, all_ };
+    });
+    const fmax = Math.max(1, ...sess.map(s => s.st));
+    $('pgOverview').innerHTML = `
+      <div class="actions">
+        <div class="act" style="--c:var(--good)"><b>${nf(M.online.length)}</b><p>${M.online.length === 1 ? 'student is' : 'students are'} practising right now${M.recent.length ? `, ${nf(M.recent.length)} more in the last ${RECENT_MIN} min` : ''}.</p><a class="btn primary" href="#live">Open Live now</a></div>
+        <div class="act" style="--c:var(--critical)"><b>${nf(help.length)}</b><p>students may need help: low scores, never finished, out of attempts or away for a while.</p><button class="btn primary" id="ovSee">See who</button></div>
+        <div class="act" style="--c:var(--warning)"><b>${nf(away.length)}</b><p>students started a practice but have not come back in ${AWAY_DAYS}+ days.</p><button class="btn" id="ovAway">Download the list</button></div>
+        <div class="act" style="--c:var(--accent)"><b>${fbAvg == null ? '—' : fbAvg.toFixed(1)}<u> / 5</u></b><p>${F.rows.length ? `reading material rating from ${plural(F.rows.length, 'rating')}${low7 ? `. <span class="amber">${low7} low rating${low7 > 1 ? 's' : ''}</span> this week.` : '. No low rating this week.'}` : 'No reading material rating yet.'}</p><a class="btn" href="#feedback">Read feedback</a></div>
+      </div>
+      <div class="sect"><h3>Key numbers</h3></div>
+      <div class="tiles">${tilesHtml([
+        ['Students', nf(n), `${nf(started.length)} started a practice · ${nf(joined7.length)} joined in 7 days`],
+        ['Active in 7 days', nf(act7.length), `${pc(n ? 100 * act7.length / n : null)} of students`],
+        ['Practices completed', nf(completed), Object.entries(byKind).filter(x => x[1]).map(([k, v]) => `${k} ${nf(v)}`).join(' · ') || 'none yet'],
+        ['Avg best score', pc(allBest), `${nf(bests)} practice bests · ${nf(passN)} at ${PASS}%+`],
+        ['Feedback', fbAvg == null ? '—' : `${fbAvg.toFixed(1)}<u> / 5</u>`, `average of ${plural(F.rows.length, 'rating')}`],
+        ['Total practice time', hm(secs), started.length ? `${hm(secs / started.length)} per student who practised` : '—']
+      ])}</div>
+      <div class="sect"><h3>Who needs help</h3><span>Reach out early, before small gaps grow.</span></div>
+      <section class="card" id="ovHelp">
+        <h2>Students who may need help</h2>
+        <p class="hint">Flagged for an average best under ${LOW}%, no finished practice, all attempts used without passing, a module quiz ended early, ${AWAY_DAYS}+ days away, or no practice ${3} days after joining. Click a row for the full record.</p>
+        ${help.length ? `<div class="tablewrap"><table><thead><tr><th>Student</th><th>Why</th><th>Last active</th><th class="r">Practices done</th><th class="r">Avg best</th></tr></thead><tbody>
+          ${shown.map(u => `<tr data-u="${esc(u.uid)}"><td>${userCell(u)}</td><td style="white-space:normal">${u.why.map(w => `<span class="chip ${w[0]}">${esc(w[1])}</span>`).join('')}</td><td>${ago(u.last)}</td><td class="num">${u.doneN}/${CAT.length}</td><td class="num">${pc(u.avgBest)}</td></tr>`).join('')}
+          </tbody></table></div>
+          ${help.length > 10 ? `<div style="margin-top:10px"><button class="btn sm" id="ovMore">${O.helpAll ? 'Show fewer' : `Show all ${nf(help.length)}`}</button></div>` : ''}
+          <div class="note">● ${nf(help.length)} of ${nf(n)} students may need help.${topReason ? ` The most common reason is <b>${esc(topReason[0].toLowerCase())}</b> (${nf(topReason[1])}).` : ''} A short personal message often helps.</div>`
+        : '<div class="empty">Nobody is flagged right now.</div>'}
+      </section>
+      <div class="sect"><h3>Activity</h3><span>How many students show up, and for how long.</span></div>
+      <div class="grid2">
+        <div class="card"><div class="chead"><div class="grow"><h2>Students active each day</h2><p class="hint">Last 30 days · anyone who started or continued a practice that day</p></div><button class="btn sm" data-tbtn="ovU">Table</button></div>
+          ${columns(usersRows, { id: 'ovU', every: 5 })}
+          <div class="note">About <b>${wAvg == null ? 0 : wAvg.toFixed(1)}</b> students practise on a typical day this week${pAvg ? `, ${wAvg >= pAvg ? 'up' : 'down'} from ${pAvg.toFixed(1)} the week before` : ''}.</div></div>
+        <div class="card"><div class="chead"><div class="grow"><h2>Practice minutes per day</h2><p class="hint">Last 30 days · ${nf(Math.round(days.reduce((s, d) => s + d.secs, 0) / 60))} min in total · each attempt counts up to ${CAP / 60} min</p></div><button class="btn sm" data-tbtn="ovM">Table</button></div>
+          ${columns(minRows, { id: 'ovM', every: 5, fmtY: minFmt, minutes: true })}
+          <div class="note">Students practised <b>${nf(Math.round(wSec / 60))} min</b> in the last 7 days${pSec ? `, ${wSec >= pSec ? 'up' : 'down'} from ${nf(Math.round(pSec / 60))} min the week before` : ''}.${busiest && busiest.secs ? ` The busiest day was ${dLabel(busiest.key)} (${nf(Math.round(busiest.secs / 60))} min).` : ''}</div></div>
+      </div>
+      <div class="sect"><h3>Sessions</h3><span>How far students get in each session's practice.</span></div>
+      <section class="card"><h2>Session funnel</h2><p class="hint">Per session: students who started any of its practices, and students who finished every practice in it</p>
+        <div class="legend"><span><i style="background:var(--series-1)"></i>Started</span><span><i style="background:var(--series-2)"></i>Finished every practice</span></div>
+        <div class="funnel">${sess.map(s => `<div class="frow"><div class="lbl">${esc(s.sname)}<span>${plural(s.n, 'practice')}</span></div>
+          <div class="fbars"><div><i style="width:${Math.max(.4, 100 * s.st / fmax * .85)}%;background:var(--series-1)"></i>${nf(s.st)}</div><div><i style="width:${Math.max(.4, 100 * s.all_ / fmax * .85)}%;background:var(--series-2)"></i>${nf(s.all_)}${s.st ? ` · ${pc(100 * s.all_ / s.st)}` : ''}</div></div></div>`).join('')}</div>
+      </section>`;
+    const root = $('pgOverview');
+    root.querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => openRecord(tr.dataset.u));
+    if ($('ovMore')) $('ovMore').onclick = () => { O.helpAll = !O.helpAll; renderOverview(); };
+    $('ovSee').onclick = () => $('ovHelp').scrollIntoView({ behavior: 'smooth' });
+    $('ovAway').onclick = () => csvDownload(`away-${AWAY_DAYS}-days`, ['niat_id', 'name', 'email', 'university', 'section', 'last_active', 'practices_done'], away.map(u => [u.uid, u.name, u.email, u.uni, u.section, u.last, u.doneN]));
+    wireChart(root, 'ovU', usersRows); wireChart(root, 'ovM', minRows);
+  }
+  function exportHelp() {
+    const help = realUsers().filter(u => u.why.length);
+    csvDownload('students-who-may-need-help', ['niat_id', 'name', 'email', 'university', 'section', 'why', 'last_active', 'practices_done', 'avg_best'], help.map(u => [u.uid, u.name, u.email, u.uni, u.section, u.why.map(w => w[1]).join('; '), u.last, u.doneN, u.avgBest == null ? '' : Math.round(u.avgBest)]));
+  }
+
+  /* ================= LIVE NOW ================= */
+  function renderLivePage() {
+    if (!M) return;
+    const t0 = today0().getTime(), todayU = new Set(M.all.filter(a => new Date(a.start) >= t0).map(a => a.uid));
+    header('Live now', `Students practising right now, in any practice. A practice saves after every answer, lock, step or hint, so “last check-in” is the last thing they did. Updated ${D.updated ? D.updated.toLocaleTimeString() : '…'} · live updates, and a full refresh every 60 seconds.`);
+    const now = Date.now(), byKind = {}; M.online.forEach(x => { const k = pOf(x.a.key).kind; byKind[k] = (byKind[k] || 0) + 1; });
+    const table = rows => rows.length ? `<div class="tablewrap"><table><thead><tr><th>Student</th><th>Practice</th><th>Where</th><th class="r">Score so far</th><th class="r">Today</th><th>Last check-in</th></tr></thead><tbody>
+      ${rows.sort((a, b) => new Date(b.a.seen) - new Date(a.a.seen)).map(({ u, a }) => { const p = pOf(a.key);
+        return `<tr data-u="${esc(u.uid)}"><td>${userCell(u)}<div class="kind">${esc([u.uni, u.section && 'Sec ' + u.section].filter(Boolean).join(' · '))}</div></td>
+        <td><span class="pt">${esc(p.title)}</span><div class="kind">${esc(p.kind)} · attempt ${a.no}</div></td>
+        <td style="min-width:220px"><div class="prog"><i style="width:${Math.round(100 * a.prog)}%"></i></div><div class="lock">${esc(a.where)}</div></td>
+        <td class="num">${a.score}/${a.total}</td><td class="num">${hm(u.secsToday)}</td><td>${ago(a.seen)}</td></tr>`; }).join('')}</tbody></table></div>`
+      : '<div class="empty">Nobody right now.</div>';
+    $('pgLive').innerHTML = `
+      <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${tilesHtml([
+        ['Online now', nf(M.online.length), `active in the last ${ONLINE_MIN} minutes${Object.keys(byKind).length ? ' · ' + Object.entries(byKind).map(([k, v]) => `${k} ${v}`).join(' · ') : ''}`],
+        ['Active in 15 minutes', nf(M.online.length + M.recent.length), 'did something in a practice'],
+        ['Practised today', nf(todayU.size), 'started an attempt since midnight'],
+        ['Time today', hm(M.all.filter(a => new Date(a.start) >= t0).reduce((s, a) => s + a.secs, 0)), 'all students together']
+      ])}</div>
+      <section class="card" style="margin-bottom:16px"><h2>Online now</h2><p class="hint">${plural(M.online.length, 'student')}, most recent first · click a row for the student's full record</p>${table(M.online.slice())}</section>
+      <section class="card"><h2>Earlier, last ${RECENT_MIN} minutes</h2><p class="hint">${plural(M.recent.length, 'student')} who went quiet a few minutes ago without finishing</p>${table(M.recent.slice())}</section>`;
+    $('pgLive').querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => openRecord(tr.dataset.u));
+  }
+  function exportLive() {
+    csvDownload('live-now', ['niat_id', 'name', 'practice', 'attempt', 'where', 'score', 'total', 'last_check_in'], [...M.online, ...M.recent].map(({ u, a }) => [u.uid, u.name, pOf(a.key).title, a.no, a.where, a.score, a.total, a.seen]));
+  }
+
+  /* ================= STUDENTS ================= */
+  const ST = { q: '', uni: '', sec: '', show: '', tests: false, sort: { key: 'lastT', asc: false } };
+  function renderStudents() {
+    header('Students', `Every student account, shared by every practice. Click a row for the student's full record, or sort by any column. Last active counts any practice; <span class="amber">amber</span> means not seen in ${AWAY_DAYS}+ days.`);
+    [['stUni', 'uni', 'All universities'], ['stSec', 'section', 'All sections']].forEach(([id, k, all]) => {
+      const el = $(id), cur = el.value, vals = [...new Set(M.users.map(s => s[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const html = `<option value="">${all}</option>` + vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      if (el.innerHTML !== html) el.innerHTML = html;
+    });
+    renderStudentsTable();
+  }
+  function studentsFiltered() {
+    const now = Date.now();
+    return sortRows(M.users.filter(u => ST.tests || !u.is_test)
+      .filter(u => (!ST.uni || u.uni === ST.uni) && (!ST.sec || u.section === ST.sec))
+      .filter(u => !ST.show || (ST.show === 'active' ? u.lastT && now - u.lastT < 7 * 864e5 : ST.show === 'away' ? u.lastT && now - u.lastT >= AWAY_DAYS * 864e5 : ST.show === 'help' ? u.why.length : !u.atts.length))
+      .filter(u => !ST.q || [u.name, u.uid, u.email, u.uni, u.section].some(v => String(v ?? '').toLowerCase().includes(ST.q))), ST.sort);
+  }
+  function renderStudentsTable() {
+    const rows = studentsFiltered(), total = M.users.filter(u => ST.tests || !u.is_test).length, now = Date.now(), N = CAT.length;
+    $('stCount').textContent = `${nf(rows.length)} of ${nf(total)}`;
+    $('stBody').innerHTML = rows.length ? rows.map(u => `<tr data-u="${esc(u.uid)}" class="${u.is_test ? 'testrow' : ''}">
+      <td class="idc">${esc(u.uid)}</td><td><b>${esc(u.name)}</b>${u.is_test ? ' <span class="ttag">TEST</span>' : ''}</td><td>${esc(u.uni || '—')}</td><td>${esc(u.section || '—')}</td>
+      <td>${shortDate(u.joined)}</td><td class="${u.lastT && now - u.lastT >= AWAY_DAYS * 864e5 ? 'amber' : ''}">${ago(u.last)}</td>
+      <td class="num">${u.doneN}/${N}</td><td class="num">${u.attN}</td><td class="num">${pc(u.avgBest)}${u.avgBest != null ? `<span class="minibar"><i style="width:${u.avgBest}%"></i></span>` : ''}</td>
+      <td class="num">${u.passN}</td><td class="num">${u.secs ? hm(u.secs) : '—'}</td><td class="num">${pc(u.quiz)}</td></tr>`).join('')
+      : `<tr><td colspan="12"><div class="empty">${total ? 'No student matches the search or filters.' : 'No student yet.'}</div></td></tr>`;
+    $('stBody').querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => openRecord(tr.dataset.u));
+  }
+  function exportStudents() {
+    const cols = ['niat_id', 'name', 'email', 'university', 'section', 'joined', 'last_active', 'practices_started', 'practices_done', 'attempts', 'avg_best_pct', 'passed', 'time_min', 'module_quiz_pct', 'may_need_help', ...CAT.map(p => 'best_' + p.key.replace(':', '_'))];
+    csvDownload('students', cols, studentsFiltered().map(u => [u.uid, u.name, u.email, u.uni, u.section, u.joined, u.last, u.startedN, u.doneN, u.attN, u.avgBest == null ? '' : Math.round(u.avgBest), u.passN, Math.round(u.secs / 60), u.quiz == null ? '' : Math.round(u.quiz), u.why.map(w => w[1]).join('; '),
+      ...CAT.map(p => { const x = u.P.get(p.key); return x && x.best != null ? Math.round(x.best) : x ? 'not finished' : ''; })]));
+  }
+
+  /* ================= TIME SPENT ================= */
+  const TM = { period: 'all', sort: { key: 'v', asc: false } };
+  function renderTime() {
+    header('Time spent', `How long students practise. Time is the attempt's own clock (escape rooms, classroom quizzes, coding practice) or start to last save (module quizzes). These games pause after 2 minutes with no activity and stop the clock until the student clicks Resume, so time away is not counted. One attempt counts at most ${CAP / 60} min, because attempts from before the pause was added can include idle time. A day starts at midnight on this computer's clock.`);
+    const R = realUsers(), t0 = today0().getTime(), d7 = daysAgo(7).getTime();
+    const per = (f, from) => { const us = R.filter(u => u[f] > 0); const s = us.reduce((x, u) => x + u[f], 0); return { s, n: us.length }; };
+    const A = per('secs'), W = per('secs7'), T = per('secsToday');
+    const days = perDay(14), rows14 = days.map((d, i) => ({ k: dLabel(d.key), v: d.secs / 60, today: i === days.length - 1, tip: `${hm(d.secs)} · ${plural(d.su, 'student')}${d.su ? ' · avg ' + hm(d.secs / d.su) + ' each' : ''}`, tipV: hm(d.secs) }));
+    const busiest = days.reduce((m, d) => d.secs > m.secs ? d : m, days[0]), y = days[days.length - 2], td = days[days.length - 1];
+    const key = { all: 'secs', week: 'secs7', today: 'secsToday' }[TM.period];
+    const list = sortRows(R.filter(u => u[key] > 0).map(u => ({ u, v: u[key], total: u.secs, w: u.secs7, t: u.secsToday, days: u.days.size, per: u.days.size ? u.secs / u.days.size : 0, lastT: u.lastT, name: u.name })), TM.sort);
+    $('pgTime').innerHTML = `
+      <div class="tiles" style="grid-template-columns:repeat(3,1fr)">${tilesHtml([
+        ['All time, all students', hm(A.s), `${nf(A.n)} of ${nf(R.length)} students practised · avg ${A.n ? hm(A.s / A.n) : '—'} each · click to list`, 'click' + (TM.period === 'all' ? ' sel' : '')],
+        ['Last 7 days, all students', hm(W.s), `${nf(W.n)} students · avg ${W.n ? hm(W.s / W.n) : '—'} each · click to see who`, 'click' + (TM.period === 'week' ? ' sel' : '')],
+        ['Today, all students', hm(T.s), `${nf(T.n)} students · avg ${T.n ? hm(T.s / T.n) : '—'} each · since midnight · click to see who`, 'click' + (TM.period === 'today' ? ' sel' : '')]
+      ])}</div>
+      <section class="card" style="margin-bottom:16px"><div class="chead"><div class="grow"><h2>Practice time per day</h2><p class="hint">All students together, last 14 days · hover a bar for students and the average each</p></div><button class="btn sm" data-tbtn="tmD">Table</button></div>
+        ${columns(rows14, { id: 'tmD', fmtY: minFmt, minutes: true })}
+        <div class="note">${busiest && busiest.secs ? `Busiest day: <b>${dLabel(busiest.key)}</b> (${hm(busiest.secs)}, ${plural(busiest.su, 'student')}). ` : ''}Today so far: ${hm(td.secs)} by ${plural(td.su, 'student')}; yesterday: ${hm(y.secs)} by ${plural(y.su, 'student')}.</div></section>
+      <section class="card"><div class="tbar"><h2 style="margin:0">By student</h2><div class="grow"></div><div class="seg" id="tmSeg"><button data-v="all">All time</button><button data-v="week">Last 7 days</button><button data-v="today">Today</button></div></div>
+        <p class="hint">${plural(list.length, 'student')} · most time first · click a row for the student's full record</p>
+        <div class="tablewrap"><table><thead><tr><th data-s="name" data-t="text">Student</th><th data-s="total" class="r">Total</th><th data-s="w" class="r">Last 7 days</th><th data-s="t" class="r">Today</th><th data-s="days" class="r">Days practised</th><th data-s="per" class="r">Avg per practice day</th><th data-s="lastT">Last practised</th></tr></thead>
+        <tbody>${list.length ? list.map(x => `<tr data-u="${esc(x.u.uid)}"><td>${userCell(x.u)}</td><td class="num">${hm(x.total)}</td><td class="num">${hm(x.w)}</td><td class="num">${hm(x.t)}</td><td class="num">${x.days}</td><td class="num">${hm(x.per)}</td><td>${x.u.last ? new Date(x.u.last).toLocaleDateString('en-IN', { day: 'numeric', month: 'short' }) : '—'}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">Nobody in this period.</div></td></tr>'}</tbody></table></div></section>`;
+    const root = $('pgTime');
+    root.querySelectorAll('.tile.click').forEach((t, i) => t.onclick = () => { TM.period = ['all', 'week', 'today'][i]; renderTime(); });
+    root.querySelectorAll('#tmSeg button').forEach(b => { b.classList.toggle('on', b.dataset.v === TM.period); b.onclick = () => { TM.period = b.dataset.v; renderTime(); }; });
+    root.querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => openRecord(tr.dataset.u));
+    bindSort(root, TM.sort, renderTime);
+    wireChart(root, 'tmD', rows14);
+  }
+  function exportTime() {
+    csvDownload('time-spent', ['niat_id', 'name', 'total_min', 'last_7_days_min', 'today_min', 'days_practised', 'last_practised'], realUsers().filter(u => u.secs).map(u => [u.uid, u.name, Math.round(u.secs / 60), Math.round(u.secs7 / 60), Math.round(u.secsToday / 60), u.days.size, u.last]));
+  }
+
+  /* ================= PRACTICE ================= */
+  async function renderPractice() {
+    header('Practice', 'Every practice of every session: who practised, how they scored, and which questions trip them up. Click a practice for every student and attempt.');
+    const PS = M.PS, R = realUsers(), all = M.all;
+    const practised = R.filter(u => u.atts.length).length, bests = PS.reduce((s, x) => s + x.bests, 0), passN = PS.reduce((s, x) => s + x.passN, 0);
+    const allBest = avg(R.flatMap(u => [...u.P.values()].map(p => p.best).filter(b => b != null)));
+    const done = all.filter(a => a.done), withData = PS.filter(x => x.atts.length).length;
+    const groups = sessions().map(s => ({ s, ps: PS.filter(x => x.p.session === s) }));
+    const cell = x => `<tr data-p="${esc(x.p.key)}"><td><span class="pt">${esc(x.p.title)}</span><div class="kind">${esc(x.p.kind)}</div></td><td class="num">${x.qn ?? '—'}</td>
+      <td class="num">${nf(x.users)} of ${nf(R.length)}</td><td class="num">${nf(x.atts.length)}</td><td class="num">${pc(x.avgBest)}</td>
+      <td class="num">${x.bests ? `${pc(x.passRate)} (${x.passN}/${x.bests})` : '—'}</td><td class="num">${pc(x.avgScore)}</td><td class="num">${fmt(x.avgTime == null ? null : Math.round(x.avgTime))}</td><td>${ago(x.last)}</td></tr>`;
+    const lowPass = PS.filter(x => x.bests >= 1).sort((a, b) => a.passRate - b.passRate);
+    $('pgPractice').innerHTML = `
+      <div class="tiles">${tilesHtml([
+        ['Practice attempts', nf(all.length), `${nf(done.length)} finished · ${nf(all.length - done.length)} left open`],
+        ['Students who practised', nf(practised), `${pc(R.length ? 100 * practised / R.length : null)} of ${nf(R.length)} students`],
+        ['Avg best score', pc(allBest), 'per student, per practice'],
+        ['Pass rate', pc(bests ? 100 * passN / bests : null), `${nf(passN)} of ${nf(bests)} practice bests at ${PASS}%+`],
+        ['Time practising', hm(all.reduce((s, a) => s + a.secs, 0)), `every attempt, each counted up to ${CAP / 60} min`],
+        ['Practices practised', nf(withData), `of ${CAT.length} practices`]
+      ])}</div>
+      <section class="card" style="margin-bottom:16px"><h2>Practice by session</h2><p class="hint">Pass rate = students whose best finished attempt is ${PASS}% or more (module quiz ${QUIZ_PASS}%) · Avg score and time count finished attempts · Questions = locks or questions in the practice</p>
+        <div class="tablewrap"><table><thead><tr><th>Practice</th><th class="r">Questions</th><th class="r">Students</th><th class="r">Attempts</th><th class="r">Avg best</th><th class="r">Pass rate (${PASS}%+)</th><th class="r">Avg score</th><th class="r">Avg time</th><th>Last</th></tr></thead>
+        <tbody>${groups.map(g => `<tr class="grp"><td colspan="9">${esc(g.s)}<span>${plural(g.ps.length, 'practice')}</span></td></tr>${g.ps.map(cell).join('')}`).join('')}</tbody></table></div></section>
+      <div class="grid2w">
+        <section class="card"><h2>Hardest questions</h2><p class="hint">Escape rooms and classroom quizzes: wrong on the first try · module quizzes: wrong · at least 3 answers · most often wrong first</p><div id="hardQ"><div class="empty">Loading…</div></div></section>
+        <section class="card"><h2>Lowest pass rates</h2><p class="hint">Share of students at ${PASS}%+ on each practice, lowest first</p>
+          ${lowPass.length ? lowPass.map(x => `<div class="prow" data-p="${esc(x.p.key)}"><span>${esc(x.p.title)} <span class="kind">· ${esc(x.p.kind)}</span></span><span class="bar"><i style="width:${x.passRate}%;background:${x.passRate < 50 ? 'var(--critical)' : 'var(--series-1)'}"></i></span><span class="num">${pc(x.passRate)}</span></div>`).join('') : '<div class="empty">No finished attempt yet.</div>'}</section>
+      </div>`;
+    const root = $('pgPractice');
+    root.querySelectorAll('[data-p]').forEach(r => r.onclick = () => location.hash = pHref(pOf(r.dataset.p)).slice(1));
+    await loadExamAnswers();
+    if (PAGE !== 'practice') return;
+    const qs = [];
+    D.qstats.forEach(q => { if (Number(q.first_tries) >= 3) { const p = pOf('room:' + q.room), c = S.content[q.room], o = c && c.objects.find(x => x.id === q.object_id);
+      qs.push({ p, text: q.question || `${o ? o.name : q.object_id} · Q${q.question_idx + 1}`, where: `${o ? o.name : q.object_id} · Q${q.question_idx + 1}`, wrong: q.first_tries - q.first_try_correct, n: Number(q.first_tries) }); } });
+    const byQ = {}; D.examAns.filter(a => !D.tests.has(a.user_id)).forEach(a => { const k = a.exam + '|' + a.question; const q = byQ[k] || (byQ[k] = { exam: a.exam, q: a.question, prompt: a.prompt, kind: a.kind, n: 0, wrong: 0 }); q.n++; if (!a.correct) q.wrong++; });
+    Object.values(byQ).forEach(q => { if (q.n >= 3) qs.push({ p: pOf('exam:' + q.exam), text: q.prompt || 'Question ' + q.q, where: `${q.kind || 'question'} ${q.q}`, wrong: q.wrong, n: q.n }); });
+    qs.sort((a, b) => b.wrong / b.n - a.wrong / a.n || b.n - a.n);
+    const top = qs.slice(0, 10);
+    $('hardQ').innerHTML = top.length ? `<div class="hlist">${top.map(q => `<div class="hq" data-p="${esc(q.p.key)}"><p>${esc(String(q.text).replace(/`/g, '').slice(0, 170))}${String(q.text).length > 170 ? '…' : ''}</p><div><b>${q.wrong} of ${q.n} wrong</b><span>${esc(q.p.title)} · ${esc(q.where)}</span></div></div>`).join('')}</div>
+      <div class="note">The hardest question so far was missed by <b>${top[0].wrong} of ${top[0].n}</b> students (${esc(top[0].p.title)}).</div>` : '<div class="empty">Not enough answers yet (at least 3 per question).</div>';
+    $('hardQ').querySelectorAll('[data-p]').forEach(r => r.onclick = () => location.hash = pHref(pOf(r.dataset.p)).slice(1));
+  }
+  function exportPractice() {
+    csvDownload('practice', ['session', 'practice', 'kind', 'questions', 'students', 'attempts', 'avg_best_pct', 'pass_rate_pct', 'passed', 'bests', 'avg_score_pct', 'avg_time_sec', 'last'],
+      M.PS.map(x => [x.p.session, x.p.title, x.p.kind, x.qn, x.users, x.atts.length, x.avgBest == null ? '' : Math.round(x.avgBest), x.passRate == null ? '' : Math.round(x.passRate), x.passN, x.bests, x.avgScore == null ? '' : Math.round(x.avgScore), x.avgTime == null ? '' : Math.round(x.avgTime), x.last]));
+  }
+
+  /* ================= MODULE QUIZZES ================= */
+  function quizRows(p) {
+    const R = M.real.filter(u => u.P.has(p.key));
+    return R.map(u => { const x = u.P.get(p.key), done = x.atts.filter(a => a.done), latest = x.atts[x.atts.length - 1];
+      return { u, name: u.name, best: x.best, latest: latest.done ? latest.pct : null, n: x.atts.length, secs: x.atts.reduce((s, a) => s + a.secs, 0), lastT: new Date(latest.seen).getTime(), last: latest.seen,
+        res: !done.length ? (latest.raw.status === 'playing' ? 'Taking it' : 'Not finished') : x.best >= QUIZ_PASS ? 'Passed' : done.some(a => a.raw.status === 'terminated') && x.best < QUIZ_PASS ? 'Ended early' : 'Not passed', bestId: (done.sort((a, b) => b.pct - a.pct)[0] || latest).id }; });
+  }
+  const QZ = { sort: { key: 'best', asc: false } };
+  function renderQuizzes() {
+    header('Module quizzes', 'The full module exams. Click a student for their best attempt, or open the quiz for live progress, question difficulty and settings.');
+    const ex = CAT.filter(p => p.type === 'exam');
+    $('pgQuizzes').innerHTML = ex.length ? ex.map(p => {
+      const rows = sortRows(quizRows(p), QZ.sort), x = M.PS.find(s => s.p.key === p.key), took = rows.length, passed = rows.filter(r => r.res === 'Passed').length;
+      const q = x.atts[0] && x.atts[0].raw;
+      return `<section style="margin-bottom:26px"><div class="sect" style="margin-top:0"><h3>🏆 ${esc(p.title)}</h3><span>${q ? `${q.total_qs} questions + coding missions · ${q.max_score} points` : ''} · pass mark ${QUIZ_PASS}%</span><div class="grow"></div><a class="btn sm" href="${pHref(p)}">Open the quiz view</a></div>
+        <div class="tiles" style="grid-template-columns:repeat(4,1fr)">${tilesHtml([
+          ['Students who took it', nf(took), `of ${nf(M.real.length)} students`],
+          ['Passed', nf(passed), took ? `${pc(100 * passed / took)} of those who took it` : '—'],
+          ['Average best score', pc(x.avgBest), 'each student’s best finished attempt'],
+          ['Attempts', nf(x.atts.length), `avg time per attempt ${fmt(x.atts.length ? Math.round(avg(x.atts.map(a => a.secs))) : null)}`]
+        ])}</div>
+        <section class="card"><h2>By student</h2><p class="hint">Best score decides Passed. Exam time adds up all of a student's attempts.</p>
+          <div class="tablewrap"><table data-q="${esc(p.key)}"><thead><tr><th data-s="name" data-t="text">Student</th><th data-s="res" data-t="text">Result</th><th data-s="best" class="r">Best</th><th data-s="latest" class="r">Latest</th><th data-s="n" class="r">Attempts</th><th data-s="secs" class="r">Exam time</th><th data-s="lastT">Last attempt</th></tr></thead>
+          <tbody>${rows.length ? rows.map(r => `<tr class="clk" data-run="${esc(r.bestId)}"><td>${userCell(r.u)}</td><td><span class="chip ${r.res === 'Passed' ? 'ok' : r.res === 'Taking it' ? 'mute' : r.res === 'Not finished' ? 'warn' : 'bad'}">${r.res}</span></td><td class="num">${pc(r.best)}</td><td class="num">${pc(r.latest)}</td><td class="num">${r.n}</td><td class="num">${fmt(Math.round(r.secs))}</td><td>${dateTime(r.last)}</td></tr>`).join('') : '<tr><td colspan="7"><div class="empty">Nobody has taken it yet.</div></td></tr>'}</tbody></table></div></section></section>`;
+    }).join('') : '<div class="empty">No module quiz in shared/rooms.js.</div>';
+    const root = $('pgQuizzes');
+    root.querySelectorAll('table[data-q]').forEach(t => bindSort(t, QZ.sort, renderQuizzes));
+    root.querySelectorAll('tr[data-run]').forEach(tr => tr.onclick = () => openExamRun(tr.dataset.run));
+  }
+  function exportQuizzes() {
+    const rows = []; CAT.filter(p => p.type === 'exam').forEach(p => quizRows(p).forEach(r => rows.push([p.title, r.u.uid, r.u.name, r.u.email, r.u.uni, r.u.section, r.res, r.best == null ? '' : Math.round(r.best), r.latest == null ? '' : Math.round(r.latest), r.n, Math.round(r.secs / 60), r.last])));
+    csvDownload('module-quizzes', ['quiz', 'niat_id', 'name', 'email', 'university', 'section', 'result', 'best_pct', 'latest_pct', 'attempts', 'exam_min', 'last_attempt'], rows);
+  }
+
+  /* ================= CODING PRACTICE (one practice) ================= */
+  const CP = { id: null, steps: {}, stepsAt: {}, sort: { key: 'best', asc: false } };
+  async function renderCoding() {
+    if (!M || PAGE !== 'coding') return;
+    const p = pOf('coding:' + CP.id), x = M.PS.find(s => s.p.key === p.key);
+    if (D.missing.coding) { $('pgCoding').innerHTML = `<div class="card setup"><h2>Coding practice tables not set up yet</h2><p>Run <code>escape rooms/database/add-coding-practice.sql</code> in Supabase → SQL Editor, then reload this page.</p></div>`; return; }
+    const R = M.real.filter(u => u.P.has(p.key)), A = x.atts, done = A.filter(a => a.done), live = A.filter(a => !a.done && Date.now() - new Date(a.seen) < 5 * 60000);
+    const nQ = p.questions || 3, qBest = i => avg(R.map(u => Math.max(0, ...u.P.get(p.key).atts.map(a => Number(a.raw['q' + (i + 1) + '_score']) || 0))));
+    const rows = sortRows(R.map(u => { const y = u.P.get(p.key), at = y.atts;
+      return { u, name: u.name, n: at.length, fin: y.done, best: y.best, bestPts: Math.max(...at.map(a => a.score)), q: [0, 1, 2].map(i => Math.max(...at.map(a => Number(a.raw['q' + (i + 1) + '_score']) || 0))),
+        hints: at.reduce((s, a) => s + (a.raw.hints_used || 0), 0), shown: at.reduce((s, a) => s + (a.raw.answer_lines || 0), 0), timeouts: at.filter(a => a.raw.timed_out).length, lastT: new Date(y.last).getTime(), last: y.last }; }), CP.sort);
+    CP.rows = rows;
+    $('pgCoding').innerHTML = `
+      <div class="tiles">${tilesHtml([
+        ['Students', nf(R.length), `${nf(A.length)} attempts · unlimited`],
+        ['Finished', nf(x.finishedUsers), R.length ? `${pc(100 * x.finishedUsers / R.length)} of students · ${done.length} finished attempts` : '—'],
+        ['Avg best score', pc(x.avgBest), `best finished attempt · ${x.passN} at ${PASS}%+`],
+        ['Working on it now', nf(live.length), 'active in the last 5 min'],
+        ['Hints used', nf(A.reduce((s, a) => s + (a.raw.hints_used || 0), 0)), `${nf(A.reduce((s, a) => s + (a.raw.answer_lines || 0), 0))} lines filled by Show answer`],
+        ['Ran out of time', nf(A.filter(a => a.raw.timed_out).length), `attempts that hit the ${Math.round(((A[0] && A[0].raw.time_limit_sec) || 2100) / 60)} min timer`]
+      ])}</div>
+      <div class="grid2w">
+        <section class="card"><h2>Working on it now</h2><p class="hint">Attempts with a save in the last 5 minutes</p>
+          ${live.length ? `<div class="live-list">${live.map(a => { const u = M.U.get(a.uid); return `<div class="lrow" data-u="${esc(a.uid)}" style="cursor:pointer"><div class="who"><b>${esc(u.name)}</b><span>${esc(a.uid)} · attempt ${a.no}</span></div><div><div class="prog"><i style="width:${100 * a.prog}%"></i></div><div class="lock">${esc(a.where)}</div></div><div class="num">${a.score}/${a.total}</div><div class="num">${ago(a.seen)}</div></div>`; }).join('')}</div>` : '<div class="empty">Nobody right now.</div>'}</section>
+        <section class="card"><h2>Average best per question</h2><p class="hint">Each student's best points on the question, out of 100</p>
+          <div class="qchart">${Array.from({ length: nQ }, (_, i) => { const v = qBest(i); return `<div class="qrow"><span class="lbl">Question ${i + 1}</span><span class="bar">${v == null ? '' : `<i style="width:${v}%"></i>`}</span><span class="val">${v == null ? '—' : `${v < 50 ? '<span class="hard">▲ HARD</span>' : ''}${Math.round(v)}`}</span></div>`; }).join('')}</div></section>
+      </div>
+      <section class="card" style="margin-bottom:16px"><h2>Hardest steps</h2><p class="hint">Average points on each step out of its maximum, with hints and Show answer use · lowest first</p><div id="cpSteps"><div class="empty">Loading…</div></div></section>
+      <section class="card"><h2>Students</h2><p class="hint">Best = best finished attempt · Q1–Q3 = best points per question across attempts</p>
+        <div class="tablewrap"><table><thead><tr><th data-s="name" data-t="text">Student</th><th data-s="n" class="r">Attempts</th><th data-s="best" class="r">Best</th><th data-s="bestPts" class="r">Best points</th>${Array.from({ length: nQ }, (_, i) => `<th class="r">Q${i + 1}</th>`).join('')}<th data-s="hints" class="r">Hints</th><th data-s="shown" class="r">Lines shown</th><th data-s="timeouts" class="r">Time up</th><th data-s="lastT">Last saved</th></tr></thead>
+        <tbody>${rows.length ? rows.map(r => `<tr data-u="${esc(r.u.uid)}"><td>${userCell(r.u)}</td><td class="num">${r.n}</td><td class="num">${pc(r.best)}</td><td class="num">${r.bestPts}</td>${r.q.slice(0, nQ).map(v => `<td class="num">${v}</td>`).join('')}<td class="num">${r.hints}</td><td class="num">${r.shown}</td><td class="num">${r.timeouts}</td><td>${ago(r.last)}</td></tr>`).join('') : `<tr><td colspan="${8 + nQ}"><div class="empty">Nobody has started it yet.</div></td></tr>`}</tbody></table></div></section>`;
+    const root = $('pgCoding');
+    root.querySelectorAll('[data-u]').forEach(r => r.onclick = () => openRecord(r.dataset.u));
+    bindSort(root, CP.sort, renderCoding);
+    // steps: read once per practice every 2 minutes
+    if (!CP.steps[p.id] || Date.now() - CP.stepsAt[p.id] > 120000) {
+      try { CP.steps[p.id] = await allRows(() => sb.from('coding_steps').select('run_id,question,step,title,points,max_points,hints,answer_lines,coding_runs!inner(practice,user_id)').eq('coding_runs.practice', p.id).order('run_id').order('question').order('step')); }
+      catch (e) { CP.steps[p.id] = []; }
+      CP.stepsAt[p.id] = Date.now();
+      if (PAGE !== 'coding') return;
+    }
+    const by = {}; CP.steps[p.id].filter(s => !D.tests.has(s.coding_runs && s.coding_runs.user_id)).forEach(s => { const k = s.question + '|' + s.step; const b = by[k] || (by[k] = { q: s.question, s: s.step, title: s.title, n: 0, pts: 0, max: 0, hints: 0, shown: 0 }); b.n++; b.pts += Number(s.points); b.max += s.max_points; b.hints += s.hints; if (s.answer_lines) b.shown++; });
+    const st = Object.values(by).map(b => Object.assign(b, { p: b.max ? 100 * b.pts / b.max : null })).sort((a, b) => a.p - b.p);
+    $('cpSteps').innerHTML = st.length ? `<div class="tablewrap"><table><thead><tr><th>Step</th><th class="r">Saved</th><th class="r">Avg points</th><th class="r">Hints per student</th><th class="r">Used Show answer</th></tr></thead><tbody>
+      ${st.map(b => `<tr><td><b>Q${b.q + 1} · step ${b.s + 1}</b> ${esc(b.title || '')}</td><td class="num">${b.n}</td><td class="num">${pc(b.p)}<span class="minibar"><i style="width:${b.p || 0}%;${b.p < 50 ? 'background:var(--critical)' : ''}"></i></span></td><td class="num">${(b.hints / b.n).toFixed(1)}</td><td class="num">${pc(100 * b.shown / b.n)}</td></tr>`).join('')}</tbody></table></div>` : '<div class="empty">No step saved yet.</div>';
+  }
+  function exportCoding() {
+    const p = pOf('coding:' + CP.id);
+    csvDownload('coding-' + CP.id, ['niat_id', 'name', 'email', 'attempts', 'best_pct', 'best_points', 'q1', 'q2', 'q3', 'hints', 'lines_shown', 'time_up', 'last_saved'], (CP.rows || []).map(r => [r.u.uid, r.u.name, r.u.email, r.n, r.best == null ? '' : Math.round(r.best), r.bestPts, ...r.q, r.hints, r.shown, r.timeouts, r.last]));
+  }
+
+  /* ================= A STUDENT'S FULL RECORD ================= */
+  async function openRecord(uid) {
+    const u = M.U.get(uid); if (!u) return;
+    $('dName').textContent = u.name; $('dSub').textContent = [u.uid, u.uni, u.section && 'Section ' + u.section, u.email].filter(Boolean).join(' · ');
+    $('drawer').classList.add('on');
+    const started = CAT.filter(p => u.P.has(p.key)), notYet = CAT.filter(p => !u.P.has(p.key));
+    const acct = await sb.from('students').select('auth_id').eq('user_id', uid).maybeSingle();
+    const hasAccount = !!(acct.data && acct.data.auth_id);
+    $('dBody').innerHTML = `
+      <div class="dacts">${u.is_test ? `<span class="ttag">TEST ACCOUNT</span><button class="btn sm" id="dReset">Reset test data</button><button class="btn sm" id="dMark">Not a test account</button>` : `<button class="btn sm" id="dMark">Mark as test account</button>`}${hasAccount ? '<button class="btn sm" id="dPw">Reset password</button>' : ''}<span id="dMsg" class="dmsg"></span></div>
+      ${u.why.length ? `<div style="margin-bottom:10px">${u.why.map(w => `<span class="chip ${w[0]}">${esc(w[1])}</span>`).join('')}</div>` : ''}
+      <div class="dtiles"><div><small>Last active</small><b>${ago(u.last)}</b></div><div><small>Practices done</small><b>${u.doneN}/${CAT.length}</b></div><div><small>Avg best</small><b>${pc(u.avgBest)}</b></div><div><small>Practice time</small><b>${u.secs ? hm(u.secs) : '—'}</b></div>
+        <div><small>Joined</small><b style="font-size:14px">${shortDate(u.joined)}</b></div><div><small>Attempts</small><b>${u.attN}</b></div><div><small>Passed</small><b>${u.passN}</b></div><div><small>Days practised</small><b>${u.days.size}</b></div></div>
+      <h3>Every practice · click an attempt for its answers</h3>
+      ${started.length ? started.map(p => { const x = u.P.get(p.key), max = p.type === 'room' ? (D.settings[p.id] || 10) : p.type === 'exam' ? (D.settings[p.id] || 1) : null;
+        return `<div class="pblock"><div class="ph"><div class="grow"><b>${esc(p.title)}</b> <span class="kind">· ${esc(p.kind)} · ${esc(p.session)}</span></div>${x.best != null ? `<span class="chip ${x.best >= passMark(p.key) ? 'ok' : 'warn'}">best ${pc(x.best)}</span>` : '<span class="chip mute">not finished</span>'}<a class="btn sm" href="${pHref(p)}">Open</a></div>
+          <table><thead><tr><th>#</th><th>Status</th><th class="r">Score</th><th>Progress</th><th class="r">Time</th><th>Started</th></tr></thead><tbody>
+          ${x.atts.map(a => `<tr class="clk" data-t="${a.type}" data-id="${esc(a.id)}" data-key="${esc(a.key)}"><td>${a.no}</td><td><span class="status st-${a.done ? (a.raw.status === 'terminated' ? 'end' : 'fin') : Date.now() - new Date(a.seen) < ONLINE_MIN * 60000 ? 'play' : 'wait'}"><i></i>${a.done ? a.status : Date.now() - new Date(a.seen) < ONLINE_MIN * 60000 ? 'Playing now' : 'Left early'}</span>${a.done && a.pct === x.best ? ' <span class="besttag">★</span>' : ''}</td>
+            <td class="num">${a.score}/${a.total}</td><td style="white-space:normal;font-size:12px;color:var(--ink-2)">${esc(a.where)}</td><td class="num">${fmt(Math.round(a.secs))}</td><td>${dateTime(a.start)}</td></tr>`).join('')}
+          </tbody></table>${max ? `<div class="hint" style="margin:6px 10px">${u.is_test ? 'Test account: no attempt limit' : `${x.atts.length} of ${max} attempts used`}</div>` : ''}</div>`; }).join('') : '<div class="empty">No practice started yet.</div>'}
+      ${notYet.length ? `<h3>Not started</h3><div>${notYet.map(p => `<span class="chip mute">${esc(p.title)}</span>`).join('')}</div>` : ''}`;
+    $('dBody').querySelectorAll('tr[data-id]').forEach(tr => tr.onclick = () => attemptDetail(tr));
+    $('dMark').onclick = async () => {
+      if (!u.is_test && !confirm(`Mark ${u.name} as a test account? Their attempts stop counting in the numbers and they get no attempt limit.`)) return;
+      const { error } = await sb.rpc('set_test_account', { p_user_id: uid, p_is_test: !u.is_test });
+      if (error) { $('dMsg').textContent = error.message; return; }
+      await loadAll(); openRecord(uid);
+    };
+    if ($('dPw')) $('dPw').onclick = async () => {
+      const pw = prompt(`New password for ${u.name} (${uid}). At least 8 characters. Tell the student, and ask them to change it after logging in.`);
+      if (pw === null) return;
+      if (pw.length < 8) { $('dMsg').textContent = 'Passwords are at least 8 characters.'; return; }
+      const { error } = await sb.rpc('admin_set_password', { p_user_id: uid, p_password: pw });
+      $('dMsg').textContent = error ? error.message : 'Password reset ✓';
+    };
+    if ($('dReset')) $('dReset').onclick = async () => {
+      if (!confirm(`Delete all escape-room and quiz runs of the test account ${u.name}? Real students are never affected.`)) return;
+      const { data: n, error } = await sb.rpc('reset_test_account', { p_user_id: uid });
+      if (error) { $('dMsg').textContent = error.message; return; }
+      await loadAll(); openRecord(uid); $('dMsg').textContent = `${n} runs removed ✓`;
+    };
+  }
+  /* one attempt's answers, opened under its row */
+  async function attemptDetail(tr) {
+    const next = tr.nextElementSibling;
+    if (next && next.classList.contains('det')) { next.remove(); return; }
+    const t = tr.dataset.t, id = tr.dataset.id, key = tr.dataset.key;
+    if (t === 'exam') return openExamRun(id);
+    const row = document.createElement('tr'); row.className = 'det'; row.innerHTML = '<td colspan="6"><div class="empty">Loading…</div></td>'; tr.after(row);
+    if (t === 'room') {
+      const room = key.slice(5), { data } = await sb.from('answers').select('object_id,question_idx,correct,first_try,try_no').eq('run_id', id);
+      const A = data || [], c = S.content[room], qs = [];
+      if (c) c.objects.forEach(o => o.q.forEach((q, i) => qs.push({ o: o.id, i, label: `${o.name} · Q${i + 1}` })));
+      A.forEach(a => { if (!qs.some(q => q.o === a.object_id && q.i === a.question_idx)) qs.push({ o: a.object_id, i: a.question_idx, label: `${a.object_id} · Q${a.question_idx + 1}` }); });
+      row.firstChild.innerHTML = `<div class="qgrid">${qs.map(q => { const a = A.filter(y => y.object_id === q.o && y.question_idx === q.i), f = a.find(y => y.first_try), s = a.find(y => y.correct);
+        return `<div><span>${esc(q.label)}</span><span class="${f ? (f.correct ? 'ok' : 'no') : ''}">${f ? (f.correct ? '✓ first' : '✗ first') : '—'}</span><span class="num">${s ? s.try_no + ' tr' + (s.try_no === 1 ? 'y' : 'ies') : '—'}</span></div>`; }).join('') || '<div class="empty">No answers saved.</div>'}</div>`;
+    } else {
+      const { data } = await sb.from('coding_steps').select('question,step,title,points,max_points,hints,answer_lines').eq('run_id', id).order('question').order('step');
+      row.firstChild.innerHTML = `<div class="qgrid">${(data || []).map(s => `<div style="grid-template-columns:1fr 80px 120px"><span><b>Q${s.question + 1} · ${s.step + 1}</b> ${esc(s.title || '')}</span><span class="num">${s.points}/${s.max_points}</span><span style="color:var(--ink-3);font-size:12px">${s.hints ? s.hints + ' hint' + (s.hints > 1 ? 's' : '') : 'no hints'}${s.answer_lines ? ' · ' + s.answer_lines + ' shown' : ''}</span></div>`).join('') || '<div class="empty">No step saved in this attempt.</div>'}</div>`;
+    }
+  }
+  /* a module-quiz attempt, wherever it is clicked */
+  function openExamRun(id) {
+    const raw = D.exams.find(r => r.id === id); if (!raw) return;
+    const s = (M.U.get(raw.user_id) || {}).s || {};
+    const r = MQ.runs.find(x => x.id === id) || Object.assign({}, raw, s, { batch: s.university || s.batch || null, mins: Math.round((new Date(raw.finished_at || raw.last_seen) - new Date(raw.started_at)) / 60000) });
+    return openMqRun(id, r);
+  }
+
+  /* ================= ESCAPE ROOM / CLASSROOM QUIZ (one practice) ================= */
   function loadContent(room) {
     if (S.content[room]) return Promise.resolve(S.content[room]);
-    const r = ROOMS.find(x => x.id === room);
+    const r = ROOMS.find(x => x.id === room); if (!r) return Promise.resolve(null);
     return new Promise(res => {
       const prev = window.ROOM, sc = document.createElement('script');
       sc.src = r.content;
@@ -250,16 +1153,12 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
   }
   const objName = id => { const c = S.content[S.room]; const o = c && c.objects.find(x => x.id === id); return o ? o.name : id; };
   const totalQ = () => { const c = S.content[S.room]; return c ? c.objects.reduce((n, o) => n + o.q.length, 0) : 20; };
-
   async function loadRoom() {
     await loadContent(S.room);
-    const r = ROOMS.find(x => x.id === S.room);
-    document.getElementById('roomSub').textContent = `${r.title} · ${r.session}`;
     S.seenFeed = new Set();
+    $('tiles').innerHTML = '<div class="empty" style="grid-column:1/-1">Loading…</div>';
     await refresh();
   }
-
-  /* ---------------- data ---------------- */
   let busy = false, again = false;
   async function refresh() {
     if (busy) { again = true; return; }
@@ -276,13 +1175,14 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
       ]);
       const err = [sum, live, stats, feed].find(x => x.error);
       if (err) throw err.error;
-      S.summary = sum.data || []; S.live = live.data || []; S.stats = stats.data || []; S.feed = feed.data || [];
+      S.summary = (sum.data || []).map(x => Object.assign(x, { batch: x.university || x.batch, is_test: x.is_test || D.tests.has(x.user_id) }));   // University replaced Batch; older students keep their batch
+      S.live = live.data || []; S.stats = stats.data || []; S.feed = feed.data || [];
       S.max = (set.data && set.data.max_attempts) || 10;
       S.emails = Object.fromEntries((mails.data || []).map(m => [m.user_id, m.email]));
       S.updated = new Date();
-      render();
+      if (PAGE === 'room') render();
     } catch (e) {
-      const l = document.getElementById('live'); if (l) { l.classList.remove('on'); l.lastChild.textContent = 'Reconnecting… ' + (e.message || ''); }
+      const l = $('live'); if (l) { l.classList.remove('on'); l.lastChild.textContent = 'Reconnecting… ' + (e.message || ''); }
     } finally { busy = false; if (again) { again = false; refresh(); } }
   }
   let t = null;
@@ -292,15 +1192,8 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     S.channel = sb.channel('room-' + S.room)
       .on('postgres_changes', { event: '*', schema: 'public', table: 'runs', filter: `room=eq.${S.room}` }, soon)
       .on('postgres_changes', { event: 'INSERT', schema: 'public', table: 'answers', filter: `room=eq.${S.room}` }, soon)
-      .subscribe(st => { S.rt = st === 'SUBSCRIBED'; stamp(); });
+      .subscribe();
   }
-  function stamp() {
-    const l = document.getElementById('live'); if (!l || !S.updated) return;
-    l.classList.toggle('on', true);
-    l.lastChild.textContent = `${S.rt ? 'Live' : 'Auto-refresh 15 s'} · updated ${S.updated.toLocaleTimeString()}`;
-  }
-
-  /* ---------------- render ---------------- */
   /* test accounts never count in the numbers; the table and live lists show them only when the box is ticked */
   const isTest = id => { const s = S.summary.find(x => x.user_id === id); return !!(s && s.is_test); };
   const real = () => S.summary.filter(s => !s.is_test);
@@ -310,29 +1203,26 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
   function state(s) {
     if (S.live.some(r => r.user_id === s.user_id && isLive(r))) return ['play', 'Playing now'];
     if (!s.is_test && Number(s.attempts_used) >= S.max) return ['out', 'No attempts left'];
-    if (Number(s.escapes) > 0) return ['esc', 'Escaped'];
-    return ['wait', 'Not escaped yet'];
+    if (Number(s.escapes) > 0) return ['esc', 'Finished'];
+    return ['wait', 'Not finished yet'];
   }
-  function render() { renderTiles(); renderLive(); renderFeed(); renderQuestions(); renderHist(); renderTable(); stamp(); document.getElementById('maxAtt').value = S.max; }
-
+  function render() { if (!S.updated) return; renderTiles(); renderLive(); renderFeed(); renderQuestions(); renderHist(); renderTable(); stamp(); $('maxAtt').value = S.max; }
   function renderTiles() {
     const sm = real(), n = sm.length, tests = S.summary.length - n, plays = sm.reduce((a, s) => a + Number(s.attempts_used), 0), esc_ = sm.reduce((a, s) => a + Number(s.escapes), 0);
     const bests = sm.filter(s => s.best_score != null), times = sm.filter(s => s.best_time != null);
-    const avg = a => a.length ? a.reduce((x, y) => x + y, 0) / a.length : null;
     const avgScore = avg(bests.map(s => s.best_score)), avgTime = avg(times.map(s => s.best_time));
     const liveN = new Set(S.live.filter(isLive).filter(r => !isTest(r.user_id)).map(r => r.user_id)).size;
-    const tiles = [
+    $('tiles').innerHTML = tilesHtml([
       ['Students played', n, tests ? `${tests} test account${tests > 1 ? 's' : ''} not counted` : 'signed in and entered'],
       ['Plays', plays, n ? (plays / n).toFixed(1) + ' per student' : '—'],
-      ['Escaped', n ? Math.round(100 * sm.filter(s => s.escapes > 0).length / n) + '%' : '—', `${esc_} escapes in total`],
+      ['Finished', n ? Math.round(100 * sm.filter(s => s.escapes > 0).length / n) + '%' : '—', `${esc_} finished runs in total`],
       ['Avg best score', avgScore == null ? '—' : avgScore.toFixed(1), `out of ${totalQ()} first-try`],
-      ['Avg best time', avgTime == null ? '—' : fmt(Math.round(avgTime)), 'escaped runs'],
+      ['Avg best time', avgTime == null ? '—' : fmt(Math.round(avgTime)), 'finished runs'],
       ['Playing now', liveN, 'active in the last minute']
-    ];
-    document.getElementById('tiles').innerHTML = tiles.map(([k, v, s]) => `<div class="tile"><small>${k}</small><b>${esc(v)}</b><span>${esc(s)}</span></div>`).join('');
+    ]);
   }
   function renderLive() {
-    const el = document.getElementById('liveList'); if (!el) return;
+    const el = $('liveList'); if (!el) return;
     const rows = S.live.filter(isLive).filter(r => visible(r.user_id));
     el.innerHTML = rows.length ? `<div class="live-list">${rows.map(r => {
       const s = S.summary.find(x => x.user_id === r.user_id) || {}, pct = r.locks_total ? 100 * r.locks_opened / r.locks_total : 0;
@@ -342,7 +1232,7 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     }).join('')}</div>` : '<div class="empty">Nobody is playing right now.</div>';
   }
   function renderFeed() {
-    const el = document.getElementById('feed');
+    const el = $('feed');
     const feed = S.feed.filter(a => visible(a.user_id));
     el.innerHTML = feed.length ? feed.map(a => {
       const fresh = !S.seenFeed.has(a.id) && S.seenFeed.size; S.seenFeed.add(a.id);
@@ -353,17 +1243,17 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
   }
   function questionList() {
     const c = S.content[S.room], out = [];
-    if (c) c.objects.forEach(o => o.q.forEach((q, i) => out.push({ object_id: o.id, idx: i, label: `${o.name} · Q${i + 1}`, text: q.p.replace(/`/g, '') })));
+    if (c) c.objects.forEach(o => o.q.forEach((q, i) => out.push({ object_id: o.id, idx: i, label: `${o.name} · Q${i + 1}`, text: (q.p || '').replace(/`/g, '') })));
     S.stats.forEach(st => { if (!out.some(x => x.object_id === st.object_id && x.idx === st.question_idx)) out.push({ object_id: st.object_id, idx: st.question_idx, label: `${st.object_id} · Q${st.question_idx + 1}`, text: st.question }); });
     return out.map(x => Object.assign(x, { st: S.stats.find(st => st.object_id === x.object_id && st.question_idx === x.idx) }));
   }
   function renderQuestions() {
-    const el = document.getElementById('qchart'), qs = questionList();
+    const el = $('qchart'), qs = questionList();
     if (!S.stats.length) { el.innerHTML = '<div class="empty">No answers yet.</div>'; return; }
     el.innerHTML = qs.map((x, k) => {
       const p = x.st && x.st.first_try_pct != null ? Number(x.st.first_try_pct) : null;
       return `<div class="qrow" data-k="${k}"><span class="lbl">${esc(x.label)}</span><span class="bar">${p == null ? '' : `<i style="width:${p}%"></i>`}</span>
-        <span class="val">${p == null ? '<span style="color:var(--text-muted)">no data</span>' : `${p < 50 ? '<span class="hard">▲ HARD</span>' : ''}${p}%`}</span></div>`;
+        <span class="val">${p == null ? '<span style="color:var(--ink-3)">no data</span>' : `${p < 50 ? '<span class="hard">▲ HARD</span>' : ''}${p}%`}</span></div>`;
     }).join('');
     el.querySelectorAll('.qrow').forEach(r => {
       const x = qs[+r.dataset.k];
@@ -372,10 +1262,10 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
     });
   }
   function renderHist() {
-    const el = document.getElementById('hist'), T = totalQ(), counts = new Array(T + 1).fill(0);
+    const el = $('hist'), T = totalQ(), counts = new Array(T + 1).fill(0);
     real().forEach(s => { if (s.best_score != null) counts[Math.min(T, s.best_score)]++; });
     const max = Math.max(1, ...counts), any = counts.some(Boolean);
-    if (!any) { el.innerHTML = '<div class="empty">No escapes yet.</div>'; return; }
+    if (!any) { el.innerHTML = '<div class="empty">No finished run yet.</div>'; return; }
     el.innerHTML = `<div class="hist">${counts.map((c, k) => `<div class="col" data-k="${k}" data-c="${c}"><i style="height:${100 * c / max}%"></i></div>`).join('')}</div>
       <div class="histx">${counts.map((_, k) => `<span>${k % 5 === 0 || k === T ? k : ''}</span>`).join('')}</div>`;
     el.querySelectorAll('.col').forEach(c => { c.onmousemove = e => showTip(e, `<b>Best score ${c.dataset.k}/${T}</b>${c.dataset.c} student${c.dataset.c === '1' ? '' : 's'}`); c.onmouseleave = hideTip; });
@@ -389,83 +1279,253 @@ tbody tr{cursor:pointer}tbody tr:hover{background:var(--surface-2)}
   }
   function renderTable() {
     const rows = rowsFiltered(), T = totalQ();
-    // batch / section filters list what is in this room's data
-    [['fBatch', 'batch', 'All batches'], ['fSec', 'section', 'All sections']].forEach(([id, k, all]) => {
-      const el = document.getElementById(id), cur = el.value, vals = [...new Set(S.summary.map(s => s[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+    [['fBatch', 'batch', 'All universities'], ['fSec', 'section', 'All sections']].forEach(([id, k, all]) => {
+      const el = $(id), cur = el.value, vals = [...new Set(S.summary.map(s => s[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
       const html = `<option value="">${all}</option>` + vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
       if (el.innerHTML !== html) el.innerHTML = html;
     });
-    document.getElementById('tbody').innerHTML = rows.length ? rows.map(s => {
+    $('tbody').innerHTML = rows.length ? rows.map(s => {
       const [cls, label] = state(s), used = Number(s.attempts_used);
-      return `<tr data-u="${esc(s.user_id)}" class="${s.is_test ? 'testrow' : ''}"><td><b>${esc(s.name)}</b>${s.is_test ? ' <span class="ttag">TEST</span>' : ''}</td><td>${esc(s.user_id)}</td><td>${esc(s.batch || '—')}</td><td>${esc(s.section || '—')}</td>
+      return `<tr data-u="${esc(s.user_id)}" class="${s.is_test ? 'testrow' : ''}"><td><b>${esc(s.name)}</b>${s.is_test ? ' <span class="ttag">TEST</span>' : ''}</td><td class="idc">${esc(s.user_id)}</td><td>${esc(s.batch || '—')}</td><td>${esc(s.section || '—')}</td>
         <td class="num" style="text-align:left">${s.is_test ? used + ' · no limit' : `${used}/${S.max}`}<span class="dots" ${s.is_test ? 'hidden' : ''}>${Array.from({ length: Math.min(S.max, 20) }, (_, i) => `<i class="${i < used ? 'u' : ''}"></i>`).join('')}</span></td>
         <td class="num">${s.escapes}</td><td class="num">${s.best_score == null ? '—' : s.best_score + '/' + T}</td><td class="num">${fmt(s.best_time)}</td>
         <td>${ago(s.last_seen)}</td><td><span class="status st-${cls}"><i></i>${label}</span></td></tr>`;
-    }).join('') : `<tr><td colspan="10"><div class="empty">${S.summary.length ? 'No student matches the search or filters.' : 'No student has played this room yet.'}</div></td></tr>`;
-    document.querySelectorAll('#tbody tr[data-u]').forEach(tr => tr.onclick = () => openStudent(tr.dataset.u));
+    }).join('') : `<tr><td colspan="10"><div class="empty">${S.summary.length ? 'No student matches the search or filters.' : 'No student has played this practice yet.'}</div></td></tr>`;
+    $('tbody').querySelectorAll('tr[data-u]').forEach(tr => tr.onclick = () => openRecord(tr.dataset.u));
   }
-
-  /* ---------------- one student ---------------- */
-  async function openStudent(uid) {
-    const s = S.summary.find(x => x.user_id === uid), $ = id => document.getElementById(id);
-    $('dName').textContent = s.name; $('dSub').textContent = [s.user_id, s.batch, s.section && 'Section ' + s.section].filter(Boolean).join(' · ');
-    $('dBody').innerHTML = '<div class="empty">Loading…</div>'; $('drawer').classList.add('on');
-    const [runs, ans, acct] = await Promise.all([
-      sb.from('runs').select('*').eq('room', S.room).eq('user_id', uid).order('attempt_no'),
-      sb.from('answers').select('run_id,object_id,question_idx,correct,first_try,try_no').eq('room', S.room).eq('user_id', uid),
-      sb.from('students').select('email,auth_id').eq('user_id', uid).maybeSingle()
-    ]);
-    const hasAccount = !!(acct.data && acct.data.auth_id);
-    $('dSub').textContent = [s.user_id, s.batch, s.section && 'Section ' + s.section, acct.data && acct.data.email].filter(Boolean).join(' · ');
-    const R = runs.data || [], A = ans.data || [];
-    const pick = R.filter(r => r.status === 'escaped').sort((a, b) => b.score - a.score || a.elapsed_sec - b.elapsed_sec)[0] || R[R.length - 1];
-    const qs = questionList();
-    $('dBody').innerHTML = `
-      <div class="dacts">${s.is_test
-        ? `<span class="ttag">TEST ACCOUNT</span><button class="btn" id="dReset">Reset test data</button><button class="btn" id="dMark">Not a test account</button>`
-        : `<button class="btn" id="dMark">Mark as test account</button>`}${hasAccount ? '<button class="btn" id="dPw">Reset password</button>' : ''}<span id="dMsg" class="dmsg"></span></div>
-      <h3>ATTEMPTS · ${s.is_test ? R.length + ' (no limit)' : `${R.length} of ${S.max} used`}</h3>
-      ${pick && pick.status === 'escaped' ? `<div class="bestbox">★ Best attempt: <b>#${pick.attempt_no}</b> · <b>${pick.score}/${pick.total}</b> first-try · <b>${fmt(pick.elapsed_sec)}</b></div>` : '<div class="bestbox none">No escape yet, so no best score.</div>'}
-      <table class="runs"><thead><tr><th>#</th><th>Status</th><th>Score</th><th>Locks</th><th>Time</th><th>Started</th></tr></thead><tbody>
-      ${R.map(r => `<tr class="${pick && r.id === pick.id && r.status === 'escaped' ? 'bestrow' : ''}"><td>${r.attempt_no}</td><td><span class="status st-${r.status === 'escaped' ? 'esc' : isLive(r) ? 'play' : 'wait'}"><i></i>${r.status === 'escaped' ? 'Escaped' : isLive(r) ? 'Playing now' : 'Left early'}</span>${pick && r.id === pick.id && r.status === 'escaped' ? ' <span class="besttag">★ Best</span>' : ''}</td>
-        <td class="num">${r.score}/${r.total}</td><td class="num">${r.locks_opened}/${r.locks_total}</td><td class="num">${fmt(r.elapsed_sec)}</td><td>${new Date(r.started_at).toLocaleString()}</td></tr>`).join('')}
-      </tbody></table>
-      ${pick ? `<h3>FIRST-TRY RESULTS · attempt ${pick.attempt_no}${pick.status === 'escaped' ? ' (best escape)' : ' (latest)'}</h3>
-      <div class="qgrid">${qs.map(x => { const a = A.filter(y => y.run_id === pick.id && y.object_id === x.object_id && y.question_idx === x.idx); const f = a.find(y => y.first_try), solved = a.find(y => y.correct);
-        return `<div><span>${esc(x.label)}</span><span class="${f ? (f.correct ? 'ok' : 'no') : ''}">${f ? (f.correct ? '✓ first' : '✗ first') : '—'}</span><span class="num">${solved ? solved.try_no + ' tr' + (solved.try_no === 1 ? 'y' : 'ies') : '—'}</span></div>`; }).join('')}</div>` : ''}`;
-    $('dMark').onclick = async () => {
-      if (!s.is_test && !confirm(`Mark ${s.name} as a test account? Their runs stop counting in the numbers and they get no attempt limit.`)) return;
-      const { error } = await sb.rpc('set_test_account', { p_user_id: uid, p_is_test: !s.is_test });
-      if (error) { $('dMsg').textContent = error.message; return; }
-      await refresh(); openStudent(uid);
-    };
-    if ($('dPw')) $('dPw').onclick = async () => {
-      const pw = prompt(`New password for ${s.name} (${s.user_id}). At least 8 characters. Tell the student, and ask them to change it after logging in.`);
-      if (pw === null) return;
-      if (pw.length < 8) { $('dMsg').textContent = 'Passwords are at least 8 characters.'; return; }
-      const { error } = await sb.rpc('admin_set_password', { p_user_id: uid, p_password: pw });
-      $('dMsg').textContent = error ? error.message : 'Password reset ✓';
-    };
-    if ($('dReset')) $('dReset').onclick = async () => {
-      if (!confirm(`Delete all ${R.length} runs of the test account ${s.name}? Real students are never affected.`)) return;
-      const { data: n, error } = await sb.rpc('reset_test_account', { p_user_id: uid });
-      if (error) { $('dMsg').textContent = error.message; return; }
-      await refresh(); openStudent(uid); $('dMsg').textContent = `${n} runs removed ✓`;
-    };
-  }
-
-  /* ---------------- settings, export, tooltip ---------------- */
   async function saveMax() {
-    const v = parseInt(document.getElementById('maxAtt').value, 10), m = document.getElementById('maxMsg');
+    const v = parseInt($('maxAtt').value, 10), m = $('maxMsg');
     if (!(v > 0)) { m.textContent = 'Enter a number above 0.'; return; }
     const { error } = await sb.from('room_settings').update({ max_attempts: v }).eq('room', S.room);
-    m.textContent = error ? error.message : 'Saved ✓'; if (!error) { S.max = v; renderTable(); }
+    m.textContent = error ? error.message : 'Saved ✓'; if (!error) { S.max = v; D.settings[S.room] = v; renderTable(); }
   }
   function exportCsv() {
-    const T = totalQ(), cols = ['name', 'niat_id', 'batch', 'section', 'email', 'attempts_used', 'max_attempts', 'escapes', 'best_score', 'total', 'best_time', 'last_played', 'status'];
-    const rows = rowsFiltered().map(s => [s.name, s.user_id, s.batch, s.section, S.emails[s.user_id] || '', s.attempts_used, S.max, s.escapes, s.best_score ?? '', T, s.best_time == null ? '' : fmt(s.best_time), s.last_seen, s.state]);
+    const T = totalQ(), cols = ['name', 'niat_id', 'university', 'section', 'email', 'attempts_used', 'max_attempts', 'finished', 'best_score', 'total', 'best_time', 'last_played', 'status'];
+    csvDownload('practice-' + S.room, cols, rowsFiltered().map(s => [s.name, s.user_id, s.batch, s.section, S.emails[s.user_id] || '', s.attempts_used, S.max, s.escapes, s.best_score ?? '', T, s.best_time == null ? '' : fmt(s.best_time), s.last_seen, s.state]));
+  }
+
+  /* ================= FEEDBACK (Run the Map pages: Learning Journey + Roadmap pop-ups) ================= */
+  /* each page sends session = '<session name>' (Learning Journey tab) or '<session name> · Roadmap' (Roadmap tab) */
+  const F = { rows: [], sess: '', part: '', rate: '', onlyTxt: false, err: null, loaded: false };
+  /* every session's reading material, in course order: the name its page sends → the full session name shown here.
+     Add a line when a new session gets its reading material. A name not listed still shows, after these. */
+  const READING = [
+    ['Introduction to LangGraph', 'Introduction to LangGraph'],
+    ['Building Coding Agent Part 1', 'Building Coding Agent using LangGraph | Part 1'],
+    ['Building Coding Agent Part 2', 'Building Coding Agent using LangGraph | Part 2'],
+    ['Building Coding Agent Part 3', 'Building Coding Agent using LangGraph | Part 3'],
+    ['Building Coding Agent Part 4', 'Building Coding Agent using LangGraph | Part 4']
+  ];
+  const fullName = n => (READING.find(x => x[0] === n) || [, n])[1];
+  const splitSess = v => { const m = String(v || '').match(/^(.*?)\s*·\s*Roadmap$/); return m ? [m[1], 'Roadmap'] : [String(v || ''), 'Learning Journey']; };
+  const starHtml = r => `<span class="stars">${'★'.repeat(Math.round(r))}<s>${'★'.repeat(5 - Math.round(r))}</s></span>`;
+  const avgOf = a => a.length ? a.reduce((x, y) => x + y.rating, 0) / a.length : null;
+  function renderFb() {
+    if (PAGE !== 'feedback') return;
+    if (F.err) {
+      const missing = /journey_feedback|schema cache|does not exist|42P01|PGRST205/i.test((F.err.message || '') + (F.err.code || ''));
+      $('fbTiles').innerHTML = ''; $('fbBody').innerHTML = '';
+      $('fbCards').innerHTML = `<div class="card setup" style="grid-column:1/-1"><h2>${missing ? 'Feedback table not set up yet' : 'Could not load feedback'}</h2>${missing
+        ? '<p>Run <code>escape rooms/database/add-journey-feedback.sql</code> in Supabase → SQL Editor, then reload this page. Ratings students send before that are not saved.</p>'
+        : `<p>${esc(F.err.message || '')}</p>`}</div>`;
+      return;
+    }
+    const all = F.rows, listed = READING.map(x => x[1]), names = [...listed, ...[...new Set(all.map(r => r.name))].filter(n => !listed.includes(n)).sort()];
+    const sel = $('fbSess'), html = '<option value="">All sessions</option>' + names.map(n => `<option${n === F.sess ? ' selected' : ''}>${esc(n)}</option>`).join('');
+    if (sel.innerHTML !== html) sel.innerHTML = html;
+    if (F.sess) return renderSession(all.filter(r => r.name === F.sess), names);
+    const a = avgOf(all), withTxt = all.filter(r => r.feedback).length, low = all.filter(r => r.rating <= 2).length, week = all.filter(r => Date.now() - new Date(r.created_at) < 7 * 864e5).length;
+    $('fbTiles').innerHTML = tilesHtml([
+      ['Ratings', all.length, 'Learning Journey + Roadmap'],
+      ['Average rating', a == null ? '—' : a.toFixed(2) + '<u> / 5</u>', 'all sessions'],
+      ['Sessions rated', names.filter(n => all.some(r => r.name === n)).length, `of ${names.length} reading materials`],
+      ['Written feedback', withTxt, 'ratings with a comment'],
+      ['Low ratings', low, '1 or 2 stars'],
+      ['Last 7 days', week, 'new ratings']
+    ]);
+    const bySess = names.map(n => ({ n, r: all.filter(x => x.name === n) }));
+    $('fbCards').innerHTML = bySess.map(({ n, r }) => {
+      if (!r.length) return `<div class="fbcard" style="cursor:default"><h3>${esc(n)}</h3><div class="empty">No ratings yet</div></div>`;
+      const av = avgOf(r), lj = r.filter(x => x.part === 'Learning Journey'), rm = r.filter(x => x.part === 'Roadmap'), mx = Math.max(1, ...[1, 2, 3, 4, 5].map(k => r.filter(x => x.rating === k).length));
+      const part = (lbl, p) => `<span>${lbl}</span><span>${p.length ? starHtml(avgOf(p)) : ''}</span><span class="num">${p.length ? avgOf(p).toFixed(2) + ' · ' + p.length : '—'}</span>`;
+      return `<div class="fbcard${F.sess === n ? ' on' : ''}" data-n="${esc(n)}"><h3>${esc(n)}</h3>
+        <div class="fbtop"><b>${av.toFixed(2)}</b>${starHtml(av)}<span style="color:var(--ink-3);font-size:12.5px">${r.length} rating${r.length === 1 ? '' : 's'}</span></div>
+        <div class="fbparts">${part('Learning Journey', lj)}${part('Roadmap', rm)}</div>
+        <div class="dist">${[5, 4, 3, 2, 1].map(k => { const c = r.filter(x => x.rating === k).length; return `<div class="${k <= 2 ? 'low' : ''}"><span>${k}★</span><i><u style="width:${100 * c / mx}%"></u></i><span class="num">${c}</span></div>`; }).join('')}</div>
+        <div class="fbmeta"><span>${r.filter(x => x.feedback).length} written</span>${r.filter(x => x.rating <= 2).length ? `<span class="bad">${r.filter(x => x.rating <= 2).length} low</span>` : ''}<span class="grow"></span><span>last ${ago(r[0].created_at)}</span></div></div>`;
+    }).join('');
+    document.querySelectorAll('.fbcard[data-n]').forEach(c => c.onclick = () => { F.sess = c.dataset.n; $('fbSess').value = F.sess; renderFb(); scrollTo(0, 0); });
+    renderFbTable(all);
+  }
+  /* one session's own page: its numbers, Learning Journey and Roadmap side by side, then its comments */
+  function renderSession(r, names) {
+    const lj = r.filter(x => x.part === 'Learning Journey'), rm = r.filter(x => x.part === 'Roadmap'), a = avgOf(r);
+    const f2 = v => v == null ? '—' : v.toFixed(2);
+    $('fbTiles').innerHTML = tilesHtml([
+      ['Ratings', r.length, `${lj.length} journey · ${rm.length} roadmap`],
+      ['Average rating', f2(a), 'out of 5'],
+      ['Learning Journey', f2(avgOf(lj)), `${lj.length} rating${lj.length === 1 ? '' : 's'}`],
+      ['Roadmap', f2(avgOf(rm)), `${rm.length} rating${rm.length === 1 ? '' : 's'}`],
+      ['Written feedback', r.filter(x => x.feedback).length, 'ratings with a comment'],
+      ['Low ratings', r.filter(x => x.rating <= 2).length, '1 or 2 stars']
+    ]);
+    const i = names.indexOf(F.sess);
+    const card = (lbl, p) => { const mx = Math.max(1, ...[1, 2, 3, 4, 5].map(k => p.filter(x => x.rating === k).length));
+      return `<div class="fbcard" style="cursor:default"><h3>${lbl}</h3>${p.length ? `<div class="fbtop"><b>${f2(avgOf(p))}</b>${starHtml(avgOf(p))}<span style="color:var(--ink-3);font-size:12.5px">${p.length} rating${p.length === 1 ? '' : 's'}</span></div>
+        <div class="dist">${[5, 4, 3, 2, 1].map(k => { const c = p.filter(x => x.rating === k).length; return `<div class="${k <= 2 ? 'low' : ''}"><span>${k}★</span><i><u style="width:${100 * c / mx}%"></u></i><span class="num">${c}</span></div>`; }).join('')}</div>
+        <div class="fbmeta"><span>${p.filter(x => x.feedback).length} written</span>${p.filter(x => x.rating <= 2).length ? `<span class="bad">${p.filter(x => x.rating <= 2).length} low</span>` : ''}<span class="grow"></span><span>last ${ago(p[0].created_at)}</span></div>` : '<div class="empty">No ratings yet</div>'}</div>`; };
+    $('fbCards').innerHTML = `<div class="fbback"><button class="btn" id="fbAll">← All sessions</button><h2>${esc(F.sess)}</h2><div class="grow"></div>
+        <button class="btn" id="fbPrev" ${i <= 0 ? 'disabled' : ''}>‹ Previous session</button><button class="btn" id="fbNext" ${i >= names.length - 1 ? 'disabled' : ''}>Next session ›</button></div>
+      ${card('Learning Journey (reading material)', lj)}${card('Roadmap', rm)}`;
+    const go = n => { F.sess = n; $('fbSess').value = n; renderFb(); };
+    $('fbAll').onclick = () => go(''); $('fbPrev').onclick = () => go(names[i - 1]); $('fbNext').onclick = () => go(names[i + 1]);
+    renderFbTable(F.rows);
+  }
+  function renderFbTable(all) {
+    const rows = fbFiltered();
+    $('fbBody').innerHTML = rows.length ? rows.map(r => `<tr><td title="${esc(new Date(r.created_at).toLocaleString())}">${ago(r.created_at)}</td><td>${esc(r.name)}</td><td><span class="ptag">${r.part}</span></td>
+      <td>${starHtml(r.rating)} <span class="num">${r.rating}</span></td><td class="fbtxt">${r.feedback ? esc(r.feedback) : '<span style="color:var(--ink-3)">—</span>'}</td></tr>`).join('')
+      : `<tr><td colspan="5"><div class="empty">${all.length ? 'No rating matches the filters.' : 'No ratings yet.'}</div></td></tr>`;
+  }
+  function fbFiltered() {
+    return F.rows.filter(r => (!F.sess || r.name === F.sess) && (!F.part || r.part === F.part) && (!F.onlyTxt || r.feedback)
+      && (!F.rate || (F.rate === 'low' ? r.rating <= 2 : F.rate === 'high' ? r.rating >= 4 : r.rating === +F.rate)));
+  }
+  function exportFb() {
+    csvDownload('reading-material-feedback', ['when', 'session', 'material', 'rating', 'feedback', 'reader_id', 'page'], fbFiltered().map(r => [r.created_at, r.name, r.part, r.rating, r.feedback || '', r.reader_id || '', r.page || '']));
+  }
+
+  /* ================= MODULE QUIZ (one quiz · database/add-module-quiz.sql) ================= */
+  const MQ = { exam: null, runs: [], ans: [], max: 1, loaded: false, err: null, q: '', batch: '', sec: '', stat: '', sort: { key: 'score', asc: false }, chan: null };
+  const TIERS = [['Bronze', '#B9693A'], ['Silver', '#98A3AF'], ['Gold', '#D58F22'], ['Platinum', '#3FA592'], ['Diamond', '#6A7DF0']];
+  const MQ_LIVE_MIN = 10;
+  const mqActive = r => r.status === 'playing' && (Date.now() - new Date(r.last_seen)) / 60000 < MQ_LIVE_MIN;
+  const mqStat = r => r.status === 'finished' ? ['fin', 'Finished'] : r.status === 'terminated' ? ['end', 'Ended early'] : mqActive(r) ? ['play', 'Taking it now'] : ['wait', 'Not finished'];
+  let mqBusy = false;
+  async function loadMq() {
+    if (mqBusy || !MQ.exam) return; mqBusy = true;
+    try {
+      const [runs, ans, set] = await Promise.all([
+        allRows(() => sb.from('exam_runs').select('id,user_id,attempt_no,status,phase,score,max_score,correct,answered,total_qs,coding_score,coding_steps,rank,warnings,started_at,last_seen,finished_at,students(*)').eq('exam', MQ.exam).order('started_at')),
+        allRows(() => sb.from('exam_answers').select('run_id,user_id,question,kind,prompt,correct').eq('exam', MQ.exam).order('run_id').order('question')),
+        sb.from('room_settings').select('max_attempts').eq('room', MQ.exam).maybeSingle()
+      ]);
+      MQ.runs = runs.map(r => Object.assign(r, r.students || {}, { batch: (r.students && (r.students.university || r.students.batch)) || null }, {
+        rank_i: r.status === 'playing' ? -1 : TIERS.findIndex(t => t[0] === r.rank),
+        mins: Math.round((new Date(r.finished_at || r.last_seen) - new Date(r.started_at)) / 60000)
+      }));
+      MQ.ans = ans; MQ.max = (set.data && set.data.max_attempts) || 1; MQ.err = null;
+    } catch (e) { MQ.err = e; }
+    finally { MQ.loaded = true; mqBusy = false; }
+    if (PAGE === 'exam') renderMq();
+  }
+  function subscribeMq() {
+    if (MQ.chan) return;
+    let t2 = null;
+    MQ.chan = sb.channel('module-quiz-' + MQ.exam).on('postgres_changes', { event: '*', schema: 'public', table: 'exam_runs', filter: `exam=eq.${MQ.exam}` },
+      () => { clearTimeout(t2); t2 = setTimeout(() => PAGE === 'exam' && loadMq(), 700); }).subscribe();
+  }
+  function renderMq() {
+    if (MQ.err) {
+      const missing = /exam_runs|exam_answers|schema cache|does not exist|42P01|PGRST20/i.test((MQ.err.message || '') + (MQ.err.code || ''));
+      $('mqTiles').innerHTML = `<div class="card setup" style="grid-column:1/-1"><h2>${missing ? 'Module quiz tables not set up yet' : 'Could not load the module quiz'}</h2>${missing
+        ? '<p>Run <code>escape rooms/database/add-module-quiz.sql</code> in Supabase → SQL Editor, then reload this page.</p>' : `<p>${esc(MQ.err.message || '')}</p>`}</div>`;
+      return;
+    }
+    const R = MQ.runs.filter(r => !D.tests.has(r.user_id)), done = R.filter(r => r.status !== 'playing');
+    const users = new Set(R.map(r => r.user_id)).size, live = R.filter(mqActive), maxPts = (R[0] && R[0].max_score) || 500, nQ = (R[0] && R[0].total_qs) || 30;
+    const aS = avg(done.map(r => r.score)), aC = avg(done.map(r => r.correct)), ended = R.filter(r => r.status === 'terminated').length;
+    $('mqTiles').innerHTML = tilesHtml([
+      ['Students', users, `${R.length} attempt${R.length === 1 ? '' : 's'} · ${MQ.max} allowed each`],
+      ['Finished', users ? Math.round(100 * new Set(done.map(r => r.user_id)).size / users) + '%' : '—', `${done.length} submitted`],
+      ['Taking it now', live.length, `active in the last ${MQ_LIVE_MIN} min`],
+      ['Avg score', aS == null ? '—' : Math.round(aS), `out of ${maxPts} · submitted`],
+      ['Avg correct', aC == null ? '—' : aC.toFixed(1), `out of ${nQ} questions`],
+      ['Ended early', ended, 'left full screen 4 times']
+    ]);
+    $('mqLive').innerHTML = live.length ? `<div class="live-list">${live.sort((a, b) => new Date(b.last_seen) - new Date(a.last_seen)).map(r => {
+      const pct = r.total_qs ? 100 * r.answered / r.total_qs : 0;
+      return `<div class="lrow" data-r="${r.id}" style="cursor:pointer"><div class="who"><b>${esc(r.name || r.user_id)}</b><span>${esc([r.user_id, r.batch, r.section && 'Sec ' + r.section].filter(Boolean).join(' · '))}</span></div>
+        <div><div class="prog"><i style="width:${pct}%"></i></div><div class="lock">${r.answered}/${r.total_qs} questions · ${r.coding_steps}/7 coding steps${r.warnings ? ` · <span style="color:var(--critical)">${r.warnings} warning${r.warnings > 1 ? 's' : ''}</span>` : ''}</div></div>
+        <div class="num" title="points so far">${r.score}</div><div class="num" title="last saved">${ago(r.last_seen)}</div></div>`; }).join('')}</div>` : '<div class="empty">Nobody is taking the exam right now.</div>';
+    const cnt = TIERS.map(t => done.filter(r => r.rank === t[0]).length), mx = Math.max(1, ...cnt);
+    $('mqLeague').innerHTML = done.length ? `<div class="lg">${TIERS.map((t, i) => `<div><span>${t[0]}</span><i><u style="width:${100 * cnt[i] / mx}%;background:${t[1]}"></u></i><span class="num">${cnt[i]}</span></div>`).join('')}</div>` : '<div class="empty">No attempt submitted yet.</div>';
+    $('mqMax').value = MQ.max;
+    const byQ = {}; MQ.ans.filter(a => !D.tests.has(a.user_id)).forEach(a => { const q = byQ[a.question] || (byQ[a.question] = { n: 0, ok: 0, prompt: a.prompt, kind: a.kind }); q.n++; if (a.correct) q.ok++; });
+    const qs = Object.entries(byQ).map(([k, v]) => Object.assign(v, { k, p: Math.round(100 * v.ok / v.n) })).sort((a, b) => a.p - b.p);
+    const el = $('mqQs');
+    el.innerHTML = qs.length ? qs.map((x, i) => `<div class="qrow" data-i="${i}"><span class="lbl">${esc(x.prompt || 'Question ' + x.k)}</span><span class="bar"><i style="width:${x.p}%"></i></span>
+      <span class="val">${x.p < 50 ? '<span class="hard">▲ HARD</span>' : ''}${x.p}%</span></div>`).join('') : '<div class="empty">No answers yet.</div>';
+    el.querySelectorAll('.qrow').forEach(r => { const x = qs[+r.dataset.i]; r.onmousemove = e => showTip(e, `<b>${esc(x.kind || '')}</b>${esc(x.prompt || '')}<br>${x.ok} of ${x.n} students right`); r.onmouseleave = hideTip; });
+    renderMqTable();
+    document.querySelectorAll('#mqLive .lrow[data-r]').forEach(d => d.onclick = () => openMqRun(d.dataset.r));
+  }
+  function mqFiltered() {
+    const k = MQ.sort.key, dir = MQ.sort.asc ? 1 : -1;
+    return MQ.runs.map(r => Object.assign(r, { stat: mqStat(r)[1] }))
+      .filter(r => (!MQ.batch || r.batch === MQ.batch) && (!MQ.sec || r.section === MQ.sec) && (!MQ.stat || r.stat === MQ.stat))
+      .filter(r => !MQ.q || [r.name, r.user_id, r.email, r.batch, r.section].some(v => String(v ?? '').toLowerCase().includes(MQ.q)))
+      .sort((a, b) => { const x = a[k], y = b[k]; if (x == null && y == null) return 0; if (x == null) return 1; if (y == null) return -1;
+        return (typeof x === 'number' ? x - y : String(x).localeCompare(String(y), undefined, { numeric: true })) * dir; });
+  }
+  function renderMqTable() {
+    const rows = mqFiltered();
+    [['mqBatch', 'batch', 'All universities'], ['mqSec', 'section', 'All sections']].forEach(([id, k, all]) => {
+      const el = $(id), cur = el.value, vals = [...new Set(MQ.runs.map(s => s[k]).filter(Boolean))].sort((a, b) => a.localeCompare(b, undefined, { numeric: true }));
+      const html = `<option value="">${all}</option>` + vals.map(v => `<option${v === cur ? ' selected' : ''}>${esc(v)}</option>`).join('');
+      if (el.innerHTML !== html) el.innerHTML = html;
+    });
+    const many = new Set(MQ.runs.map(r => r.user_id)).size < MQ.runs.length;
+    $('mqBody').innerHTML = rows.length ? rows.map(r => { const [cls, label] = mqStat(r);
+      return `<tr data-r="${r.id}"><td><b>${esc(r.name || '—')}</b>${many ? ` <span class="ptag">#${r.attempt_no}</span>` : ''}</td><td class="idc">${esc(r.user_id)}</td><td>${esc(r.batch || '—')}</td><td>${esc(r.section || '—')}</td>
+        <td><span class="status st-${cls}"><i></i>${label}</span></td><td class="num">${r.score}/${r.max_score}</td><td>${r.status === 'playing' ? '—' : esc(r.rank || '—')}</td>
+        <td class="num">${r.correct}/${r.total_qs}</td><td class="num">${r.coding_score}</td><td class="num"${r.warnings ? ' style="color:var(--critical)"' : ''}>${r.warnings}/3</td><td class="num">${r.mins} min</td><td>${ago(r.last_seen)}</td></tr>`; }).join('')
+      : `<tr><td colspan="12"><div class="empty">${MQ.runs.length ? 'No student matches the search or filters.' : 'No student has started the module quiz yet.'}</div></td></tr>`;
+    document.querySelectorAll('#mqBody tr[data-r]').forEach(tr => tr.onclick = () => openMqRun(tr.dataset.r));
+  }
+  async function openMqRun(id, given) {
+    const r = given || MQ.runs.find(x => x.id === id); if (!r) return;
+    $('dName').textContent = r.name || r.user_id; $('dSub').textContent = [r.user_id, r.batch, r.section && 'Section ' + r.section, r.email].filter(Boolean).join(' · ');
+    $('dBody').innerHTML = '<div class="empty">Loading…</div>'; $('drawer').classList.add('on');
+    const [run, ans] = await Promise.all([
+      sb.from('exam_runs').select('state,exits').eq('id', id).maybeSingle(),
+      sb.from('exam_answers').select('question,position,kind,prompt,correct,points,response').eq('run_id', id).order('position')
+    ]);
+    const st = (run.data && run.data.state) || {}, exits = (run.data && run.data.exits) || [], A = ans.data || [], [cls, label] = mqStat(r);
+    const steps = ['Rocket · design the state', 'Rocket · write a node', 'Rocket · build and launch', 'Rocket · crash test', 'Drone · read the state', 'Drone · fix the route', 'Drone · add a node'];
+    $('dBody').innerHTML = `
+      <div class="dacts"><span class="status st-${cls}"><i></i>${label}</span><span class="grow"></span>${M && M.U.get(r.user_id) ? '<button class="btn sm" id="mqRec">Full record</button>' : ''}<button class="btn sm" id="mqRetake">Let them retake</button><span id="dMsg" class="dmsg"></span></div>
+      <div class="bestbox${r.status === 'playing' ? ' none' : ''}">Attempt <b>#${r.attempt_no}</b> · <b>${r.score}/${r.max_score}</b> points${r.status === 'playing' ? ' so far' : ' · <b>' + esc(r.rank || '—') + '</b> league'} · ${r.correct}/${r.total_qs} correct · coding ${r.coding_score} · ${r.mins} min</div>
+      <h3>Questions · in the order this student saw them</h3>
+      <div class="qgrid mqans">${A.length ? A.map(a => `<div style="background:var(--panel-2)"><span class="pr"><b>Q${a.position}.</b> ${esc(a.prompt || '')}${a.correct ? '' : `<br><span style="color:var(--ink-3)">Answered: ${esc(a.response || '—')}</span>`}</span><span class="${a.correct ? 'ok' : 'no'}">${a.correct ? '✓' : '✗'}</span><span class="num">${a.points} pts</span></div>`).join('') : '<div class="empty">No answers saved yet.</div>'}</div>
+      <h3>Coding missions</h3>
+      <div class="qgrid">${steps.map((n, i) => { const c = (st.coding || [])[i]; return `<div style="grid-template-columns:1fr 70px 110px;background:var(--panel-2)"><span>${n}</span><span class="num">${c ? c.points + ' pts' : '—'}</span><span style="color:var(--ink-3);font-size:12px">${c ? (c.hints ? c.hints + ' hint' + (c.hints > 1 ? 's' : '') : 'no hints') + (c.shown ? ' · answer shown' : '') : ''}</span></div>`; }).join('')}</div>
+      <h3>Full-screen exits · ${exits.length}</h3>
+      <div class="mqexits">${exits.length ? exits.map(x => `<span>${esc(new Date(x.at).toLocaleTimeString())} · ${esc(x.why)}</span>`).join('') : '<span>None</span>'}</div>
+      <p class="hint" style="margin-top:14px">Started ${new Date(r.started_at).toLocaleString()}${r.finished_at ? ' · submitted ' + new Date(r.finished_at).toLocaleString() : ' · last saved ' + ago(r.last_seen)}</p>`;
+    if ($('mqRec')) $('mqRec').onclick = () => openRecord(r.user_id);
+    $('mqRetake').onclick = async () => {
+      if (!confirm(`Delete attempt #${r.attempt_no} of ${r.name} (${r.score} points) so they can take the exam again? This cannot be undone. Download the CSV first if you want to keep it.`)) return;
+      const { error } = await sb.rpc('exam_admin_remove_run', { p_run_id: id });
+      if (error) { $('dMsg').textContent = error.message; return; }
+      $('drawer').classList.remove('on'); loadMq(); loadAll();
+    };
+  }
+  async function saveMqMax() {
+    const v = parseInt($('mqMax').value, 10), m = $('mqMaxMsg');
+    if (!(v > 0)) { m.textContent = 'Enter a number above 0.'; return; }
+    const { error } = await sb.from('room_settings').update({ max_attempts: v }).eq('room', MQ.exam);
+    m.textContent = error ? error.message : 'Saved ✓'; if (!error) { MQ.max = v; D.settings[MQ.exam] = v; renderMq(); }
+  }
+  function exportMq() {
+    const cols = ['name', 'niat_id', 'email', 'university', 'section', 'attempt', 'status', 'score', 'max_score', 'league', 'correct', 'questions', 'coding_score', 'warnings', 'minutes', 'started', 'submitted'];
+    csvDownload(MQ.exam, cols, mqFiltered().map(r => [r.name, r.user_id, r.email, r.batch, r.section, r.attempt_no, r.stat, r.score, r.max_score, r.status === 'playing' ? '' : r.rank, r.correct, r.total_qs, r.coding_score, r.warnings, r.mins, r.started_at, r.finished_at || '']));
+  }
+
+  /* ---------------- export, tooltip ---------------- */
+  function csvDownload(name, cols, rows) {
     const csv = [cols, ...rows].map(r => r.map(v => `"${String(v ?? '').replace(/"/g, '""')}"`).join(',')).join('\n');
-    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `escape-room-${S.room}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
+    const a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([csv], { type: 'text/csv' })); a.download = `${name}-${new Date().toISOString().slice(0, 10)}.csv`; a.click();
   }
   function showTip(e, html) { tip.innerHTML = html; tip.style.display = 'block'; const w = tip.offsetWidth, h = tip.offsetHeight; tip.style.left = Math.min(innerWidth - w - 10, e.clientX + 14) + 'px'; tip.style.top = Math.min(innerHeight - h - 10, e.clientY + 14) + 'px'; }
   function hideTip() { tip.style.display = 'none'; }

@@ -563,6 +563,9 @@ pre.code.bug .ln.got{background:rgba(155,229,100,.35)}
 .signnote{font-size:12.5px;color:var(--mute)}
 .attline{font-size:13px;color:var(--mute);margin-top:4px}
 .attline b{color:var(--amber)}
+.passline{margin:10px auto 2px;padding:6px 14px;border-radius:999px;font-size:13.5px;font-weight:800;letter-spacing:.04em;text-align:center;width:max-content;max-width:100%}
+.passline.ok{background:rgba(46,204,113,.16);color:#5fe39a;border:1px solid rgba(95,227,154,.45)}
+.passline.no{background:rgba(255,181,71,.12);color:#ffb547;border:1px solid rgba(255,181,71,.4)}
 .attleft{grid-column:1/-1;text-align:center;font-size:14px;color:var(--mute)}
 .attleft b{color:var(--amber)}
 .howerr{color:var(--coral);font-size:14px;align-self:center}

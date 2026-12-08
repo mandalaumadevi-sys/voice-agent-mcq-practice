@@ -329,8 +329,13 @@ b{font-weight:650}
 .lboard{position:absolute;right:12px;top:12px;min-width:170px;padding:10px 12px;border-radius:14px;background:rgba(255,255,255,.92);border:1px solid var(--line);box-shadow:var(--sh1);font:500 12px var(--mono)}
 .lboard .lbh{font:700 10.5px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:4px}
 .lbr{display:flex;justify-content:space-between;gap:12px;padding:2px 0;color:var(--faint)}.lbr b{color:var(--ink2);font-weight:600}.lbr.full span{color:var(--good);font-weight:600}
-.lstrip{padding:12px 16px;border-top:1px solid var(--line);background:var(--bg2)}
-.lpt{font:600 12px var(--mono)}.la{fill:none;stroke:#1C1A17;stroke-width:1.6}.la.back{stroke:var(--bad);stroke-dasharray:5 4}.idle{opacity:.45}
+.lstrip{padding:12px 16px 14px;border-top:1px solid var(--line2);background:#fff}
+.lsh{display:flex;align-items:center;gap:10px;margin-bottom:6px;font:600 12px var(--sans);color:var(--mute)}.lsh b{font:700 11px var(--sans);letter-spacing:.12em;text-transform:uppercase;color:var(--ink)}
+.lsh .lv{display:inline-flex;align-items:center;gap:6px}.lsh .lv:before{content:'';width:7px;height:7px;border-radius:50%;background:var(--good);box-shadow:0 0 0 3px rgba(30,155,106,.18);animation:nowp 1.6s ease-in-out infinite}
+.lleg{margin-left:auto;display:flex;align-items:center;gap:6px;font-size:11.5px}.lleg i{display:inline-block;width:20px;border-top:2.6px solid var(--ink);margin-left:8px}.lleg i.d{border-top:2.6px dashed #C9643F}.lleg span{margin-left:8px}
+.lsw{overflow-x:auto;padding:2px}
+.lstrip g.on rect{stroke:var(--gold);stroke-width:3.5;filter:drop-shadow(0 0 8px rgba(226,160,49,.6))}
+.lpt{font:700 14px var(--mono)}.la{fill:none;stroke:#1C1A17;stroke-width:2.6;stroke-linecap:round}.la.cond{stroke:#C9643F;stroke-dasharray:8 6}.la.back{stroke:var(--bad);stroke-dasharray:6 5}.idle{opacity:.45}
 .lres{position:absolute;left:50%;top:16px;transform:translateX(-50%);z-index:3}
 .lwin{display:flex;flex-direction:column;align-items:center;gap:4px;padding:16px 26px;border-radius:20px;background:rgba(255,255,255,.95);box-shadow:var(--sh3);animation:stamp .6s var(--spring) both;cursor:pointer;text-align:center}
 .lwin b{font:800 24px var(--head);color:var(--good)}.lwin.crash b{color:var(--clay2)}.lwin span{font-size:13px;color:var(--mute)}.lwin em{font-style:normal;font:700 14px var(--head);color:var(--gold)}
@@ -363,9 +368,11 @@ b{font-weight:650}
 .rhero .bdg{width:150px;height:150px;filter:drop-shadow(0 20px 34px rgba(28,26,23,.22))}
 .rhero h1{margin:4px 0 6px;font:800 clamp(38px,4.8vw,64px)/1 var(--head);letter-spacing:-.04em}
 .rhero p{margin:0;color:var(--ink2);font-size:16px}
-.rhero .tot{text-align:right}.rhero .tot b{display:block;font:800 64px/1 var(--head);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.rhero .tot small{color:var(--mute)}
+.rhero.nb{grid-template-columns:1fr auto}.rhero .tot{text-align:right}.rhero .tot b{display:block;font:800 64px/1 var(--head);letter-spacing:-.04em;font-variant-numeric:tabular-nums}.rhero .tot small{color:var(--mute)}
+.pverdict{display:inline-flex;align-items:center;gap:8px;margin:10px 10px 0 0;padding:7px 14px;border-radius:12px;font:700 14px var(--sans)}.pverdict.ok{background:var(--goodbg);color:var(--good)}.pverdict.no{background:var(--badbg);color:var(--bad)}.pverdict small{font-weight:500;opacity:.85}
+.rhero .tot .pct{display:block;margin-top:6px;font:700 18px var(--head);color:var(--ink2)}
 .ended{display:inline-flex;margin-top:10px;padding:6px 12px;border-radius:10px;background:var(--badbg);color:var(--bad);font:600 13px var(--sans)}
-.kpis{display:grid;grid-template-columns:repeat(5,1fr);gap:12px;margin-bottom:22px}
+.kpis{display:grid;grid-template-columns:repeat(6,1fr);gap:12px;margin-bottom:22px}
 .kpi{padding:18px;border-radius:22px;background:rgba(255,255,255,.9);border:1px solid var(--line);box-shadow:var(--sh1);animation:cardIn .7s var(--ease) both}
 .kpi small{font:700 10.5px var(--sans);letter-spacing:.14em;text-transform:uppercase;color:var(--mute)}.kpi b{display:block;margin-top:6px;font:800 30px/1 var(--head);letter-spacing:-.02em}
 .rgrid{display:grid;grid-template-columns:1.1fr .9fr;gap:16px;margin-bottom:22px}
@@ -706,9 +713,10 @@ function clawd(o={}){const id='gb'+(CLAWD_N++),ink='#2E2B27';
 function mood(el,m,ms=1600){if(!el)return;el.classList.remove('happy','sad');void el.getBBox;if(m)el.classList.add(m);clearTimeout(el._mt);if(m&&ms)el._mt=setTimeout(()=>el.classList.remove(m),ms)}
 
 /* ---------- rank badges ---------- */
-const TIERS=[{n:'Bronze',min:0,c:['#F1B88C','#B9693A']},{n:'Silver',min:.35,c:['#EEF1F5','#98A3AF']},{n:'Gold',min:.55,c:['#FFDF85','#D58F22']},{n:'Platinum',min:.72,c:['#C4F3E8','#3FA592']},{n:'Diamond',min:.88,c:['#D6DDFF','#6A7DF0']}];
+// leagues by the percent of the total points: Silver 80–84, Gold 85–90, Platinum 91–100. Under 80 is not a pass: no league, no badge
+const TIERS=[{n:'No league',min:0,none:true},{n:'Silver',min:80,c:['#EEF1F5','#98A3AF']},{n:'Gold',min:85,c:['#FFDF85','#D58F22']},{n:'Platinum',min:91,c:['#C4F3E8','#3FA592']}];
 let BADGE_N=0;
-function badge(t,cls='bdg'){const T=TIERS[t],id='bg'+(BADGE_N++),gems=Array.from({length:t+1},(_,i)=>`<circle cx="${50+(i-t/2)*9}" cy="77" r="2.6" fill="#fff" opacity=".95"/>`).join('');
+function badge(t,cls='bdg'){const T=TIERS[t];if(!T||T.none)return '';const id='bg'+(BADGE_N++),gems=Array.from({length:t},(_,i)=>`<circle cx="${50+(i-t/2)*9}" cy="77" r="2.6" fill="#fff" opacity=".95"/>`).join('');
  return `<svg class="${cls}" viewBox="0 0 100 100" aria-label="${T.n} rank"><defs><linearGradient id="${id}" x1="0" y1="0" x2="1" y2="1"><stop offset="0" stop-color="${T.c[0]}"/><stop offset="1" stop-color="${T.c[1]}"/></linearGradient>
   <linearGradient id="${id}s" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity="0"/></linearGradient></defs>
   <path d="M50 4 89 26v48L50 96 11 74V26z" fill="url(#${id})"/><path d="M50 4 89 26v48L50 96 11 74V26z" fill="none" stroke="#fff" stroke-opacity=".6" stroke-width="2"/>
@@ -743,10 +751,13 @@ const SFX={ctx:null,on:true,
 
 /* ---------- exam state, saved after every change ---------- */
 const BASE=10,HINT_COST=5;
-const LAB_PTS=[25,25,25,25,30,30,40]; // rocket 4 steps = 100, drone 3 steps = 100
+const LAB_PTS=[25,25,25,25,30,30,40]; // rocket 4 steps = 100 (ends with human in the loop), drone 3 steps = 100 (ends with a conditional edge)
 const LAB_MAX=LAB_PTS.reduce((a,b)=>a+b,0);
 const LAB_STEPS=7; // rocket 4 + drone 3
 const MAXPTS=QS.length*BASE+LAB_MAX; // 300 + 200 = 500
+const PASS_PCT=80; // a student passes with 80% of the total points or more (400 of 500)
+const pctOf=sc=>Math.floor(sc/MAXPTS*100); // rounded down, so 79.8% shows as 79% and doesn't look like a pass
+const passed=sc=>sc>=MAXPTS*PASS_PCT/100;
 let S=null;
 /* ---------- the database (Supabase, database/add-module-quiz.sql). Without shared/config.js it is a practice copy: nothing is saved ---------- */
 const EXAM=(function(){
@@ -779,7 +790,7 @@ const EXAM=(function(){
    for(let i=0;i<5;i++){try{return await rpc('exam_finish',{p_run_id:S.runId,p_state:snap(),p_terminated:!!S.terminated})}catch(e){if(!offline(e))return null;await pause(3000)}}return null}}})();
 // everything the database keeps about this attempt
 function snap(){const lab=S.lab.steps.filter(Boolean);
- return {phase:S.phase,score:S.score,rank:TIERS[tierFor(S.score)].n,warnings:S.warn,terminated:!!S.terminated,
+ return {phase:S.phase,score:S.score,percent:pctOf(S.score),passed:passed(S.score),pass_mark:PASS_PCT,rank:TIERS[tierFor(S.score)].n,warnings:S.warn,terminated:!!S.terminated,
   correct:QS.filter((q,i)=>S.answers[i]&&S.answers[i].ok).length,answered:Object.keys(S.answers).length,
   coding_score:lab.reduce((a,x)=>a+(x.pts||0),0),coding_steps:lab.length,best_streak:S.best,
   exits:S.log.map(l=>({at:new Date(l.t).toISOString(),why:l.why})),
@@ -793,7 +804,7 @@ function load(){if(/reset/.test(location.hash)){try{localStorage.removeItem(KEY)
  try{const s=JSON.parse(localStorage.getItem(KEY)||'null');if(s&&s.v===4)return s}catch(e){}return fresh()}
 const qAt=k=>QS[S.order[k]];
 const roundOf=q=>ROUNDS.find(R=>R.id===q.r);
-const tierFor=pts=>{let t=0;TIERS.forEach((T,i)=>{if(pts/MAXPTS>=T.min)t=i});return t};
+const tierFor=pts=>{let t=0;TIERS.forEach((T,i)=>{if(pctOf(pts)>=T.min)t=i});return t};
 
 /* ---------- screens ---------- */
 function show(html,cls=''){const app=$('#app');app.querySelectorAll('.screen').forEach(old=>{if(old.classList.contains('out'))return;old.classList.add('out');old.querySelectorAll('[id]').forEach(e=>e.removeAttribute('id'));setTimeout(()=>old.remove(),FAST?0:460)})
@@ -811,10 +822,10 @@ function landing(opt={}){setHue('#D97757');host(false);
   <div>
    <div class="brand"><div class="mk">${I('<circle cx="6" cy="7" r="2.3" fill="#fff"/><circle cx="18" cy="7" r="2.3" fill="#fff"/><circle cx="12" cy="17" r="2.3" fill="#D97757" stroke="#D97757"/><path d="M7.4 8.6l3.6 6.6M16.6 8.6 13 15.2M8.4 7h7.2" stroke="#fff"/>')}</div><div><b>LangGraph League</b><br><span>Module exam · Semester 4</span></div></div>
    <h1><span class="w">Prove</span> <span class="w" style="animation-delay:.08s">you</span> <span class="w" style="animation-delay:.16s">can</span><br><span class="w" style="animation-delay:.24s"><em>build</em></span> <span class="w" style="animation-delay:.32s"><em>agents.</em></span></h1>
-   <p class="lead">30 questions and 2 coding missions in one run. Your score and your league, from Bronze to Diamond, are revealed at the end.</p>
+   <p class="lead">30 questions and 2 coding missions in one run. Your score is revealed at the end. Pass with ${PASS_PCT}% or more to earn a league: Silver, Gold or Platinum.</p>
    <div id="who"></div>
   </div>
-  <div class="hero"><div class="orbit">${[0,1,2,3,4].map(i=>{const a=i/5*Math.PI*2;return `<div class="bd" style="left:calc(50% + ${Math.cos(a)*50}% - 31px);top:calc(50% + ${Math.sin(a)*50}% - 31px)">${badge(i)}</div>`}).join('')}</div><div class="orbit o2"></div>
+  <div class="hero"><div class="orbit">${TIERS.map((T,i)=>i).filter(i=>!TIERS[i].none).map((i,k,L)=>{const a=k/L.length*Math.PI*2;return `<div class="bd" style="left:calc(50% + ${Math.cos(a)*50}% - 31px);top:calc(50% + ${Math.sin(a)*50}% - 31px)">${badge(i)}</div>`}).join('')}</div><div class="orbit o2"></div>
    <div class="stage-card"><div class="podium"></div><div style="width:58%;position:relative">${clawd({cls:'walk'})}</div></div>
    <div class="float-node" style="left:6%;top:18%"><i style="background:#E9A23B"></i>StateGraph</div>
    <div class="float-node" style="right:4%;top:30%;animation-delay:-1.6s"><i style="background:#7C6FD6"></i>interrupt()</div>
@@ -979,7 +990,7 @@ addEventListener('keydown',e=>{if(GUARD)return;if($('#tour')){e.preventDefault()
 function roundSummary(R){host(false);const ids=QS.map((q,i)=>i).filter(i=>QS[i].r===R.id),ok=ids.filter(i=>S.answers[i]&&S.answers[i].ok).length,pts=ids.reduce((a,i)=>a+(S.answers[i]?S.answers[i].pts:0),0);
  const pct=ok/ids.length,C=2*Math.PI*72,medal=pct===1?'Perfect round':pct>=.67?'Strong round':pct>=.34?'Round cleared':'Tough round';
  const s=show(`${hud(R)}<div class="center"><div class="sum"><div class="ringbox"><svg viewBox="0 0 170 170"><circle cx="85" cy="85" r="72" stroke="rgba(28,26,23,.08)"/><circle id="rg" cx="85" cy="85" r="72" stroke="${R.hue}" stroke-dasharray="${C}" stroke-dashoffset="${C}" style="transition:stroke-dashoffset 1.4s var(--ease)"/></svg><div class="rval"><div><b>${ok}/${ids.length}</b><small>correct</small></div></div></div>
-  <div><div class="eyebrow">Round ${R.n} complete</div><h3>${medal}</h3><p>${esc(R.title)}</p><div class="row"><span class="chip">${IC.star}+${pts} points</span><span class="chip">${IC.flame}Best streak ${S.best}</span><span class="chip">${badge(S.tier,'')}${TIERS[S.tier].n}</span></div>
+  <div><div class="eyebrow">Round ${R.n} complete</div><h3>${medal}</h3><p>${esc(R.title)}</p><div class="row"><span class="chip">${IC.star}+${pts} points</span><span class="chip">${IC.flame}Best streak ${S.best}</span>${TIERS[Math.min(S.tier,TIERS.length-1)].none?'':`<span class="chip">${badge(Math.min(S.tier,TIERS.length-1),'')}${TIERS[Math.min(S.tier,TIERS.length-1)].n}</span>`}</div>
   <button class="btn pri" id="go">${R.n===5?'Go to the coding round':'Next round'} ${IC.arrow}</button></div></div></div>`);
  wireHud();s.querySelectorAll('.chip svg[aria-label]').forEach(x=>{x.style.width='18px';x.style.height='18px'});
  setTimeout(()=>{const g=s.querySelector('#rg');if(g)g.style.strokeDashoffset=C*(1-pct)},120);if(pct===1){confetti(120);SFX.rank()}
@@ -1138,8 +1149,8 @@ const TOUR=[
  {el:'#lock',text:'Sure of your answer? Lock it in. You can’t change it after that.',done:'Let’s go'}];
 const TOUR_LAB=[
  {el:'#lh',text:'Read the step. It says what your code must do.'},
- {el:'.scn',text:'Your graph runs here. The strip under the scene shows your nodes and edges.'},
- {el:'#eds',text:'Write your code here. Click a ___ blank and type to fill it.'},
+ {el:'.scn',text:'Your graph runs here. The graph under the scene is drawn live from your code as you type.'},
+ {el:'#eds',text:'Write your code here, all of it: the state, the nodes, the graph and invoke(). The comments say what each step needs.'},
  {el:'#lrun',text:'Run your code, or press Ctrl + Enter. You can run it as many times as you like.'},
  {el:'#lcons',text:'The output and any errors appear here.'},
  {el:'#lhint',text:'Stuck? A hint shows where to look, but it takes '+HINT_COST+' points off this step.'},
@@ -1187,14 +1198,14 @@ function motif(kind){const n=(x,y,r=14)=>`<circle cx="${x}" cy="${y}" r="${r}" c
 function finishExam(){if(S.phase==='done'&&S.ended)return results();RUN++;S.phase='done';S.ended=Date.now();save();document.querySelectorAll('.guard,.rankup,#tour').forEach(x=>x.remove());GUARD=false;
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{});results()}
 function stats(){const ok=QS.filter((q,i)=>S.answers[i]&&S.answers[i].ok).length,lab=S.lab.steps.reduce((a,s)=>a+(s&&s.pts||0),0),mins=Math.max(1,Math.round(((S.ended||Date.now())-S.started)/60000));return {ok,lab,mins}}
-async function reveal(t){if(FAST||S.revealed)return;S.revealed=true;save();SFX.rank();confetti(140);const o=document.createElement('div');o.className='rankup';
+async function reveal(t){if(FAST||S.revealed)return;if(TIERS[t].none){S.revealed=true;save();return}S.revealed=true;save();SFX.rank();confetti(140);const o=document.createElement('div');o.className='rankup';
  o.innerHTML=`<div class="rays"></div><div class="rb">${badge(t)}<h3>${TIERS[t].n} league</h3><p>Your results are in.</p></div>`;document.body.append(o);
  await new Promise(r=>{const end=()=>{o.remove();r()};o.onclick=end;setTimeout(end,2800)})}
-function results(){host(false);setHue('#D97757');const {ok,lab,mins}=stats(),t=tierFor(S.score);S.tier=Math.max(S.tier,t);reveal(t);
+function results(){host(false);setHue('#D97757');const {ok,lab,mins}=stats(),t=tierFor(S.score);S.tier=t;reveal(t);
  const rounds=ROUNDS.map(R=>{const ids=QS.map((q,i)=>i).filter(i=>QS[i].r===R.id),c=ids.filter(i=>S.answers[i]&&S.answers[i].ok).length;return {R,c,n:ids.length}});
- const s=show(`<div class="res"><div class="rhero">${badge(t)}<div><div class="eyebrow">LangGraph League · final result</div><h1>${TIERS[t].n} league</h1><p>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}${S.student?' · '+esc(S.student.university||S.student.batch||'')+' · Section '+esc(S.student.section):''}</p><span class="rsave" id="rsave"></span>${S.terminated?'<span class="ended">Exam ended: left full screen more than 3 times</span>':''}</div>
-  <div class="tot"><b id="tot">0</b><small>points out of ${MAXPTS}</small></div></div>
-  <div class="kpis"><div class="kpi"><small>Correct</small><b>${ok}/${QS.length}</b></div><div class="kpi"><small>Accuracy</small><b>${Math.round(ok/QS.length*100)}%</b></div><div class="kpi"><small>Best streak</small><b>${S.best}</b></div><div class="kpi"><small>Coding</small><b>${lab}/${LAB_MAX}</b></div><div class="kpi"><small>Warnings</small><b>${S.warn}/3</b></div></div>
+ const s=show(`<div class="res"><div class="rhero${TIERS[t].none?' nb':''}">${badge(t)}<div><div class="eyebrow">LangGraph League · final result</div><h1>${TIERS[t].none?'No league':TIERS[t].n+' league'}</h1><p>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}${S.student?' · '+esc(S.student.university||S.student.batch||'')+' · Section '+esc(S.student.section):''}</p><span class="pverdict ${passed(S.score)?'ok':'no'}">${passed(S.score)?'Passed':'Not passed'} <small>· ${pctOf(S.score)}% · pass mark ${PASS_PCT}%</small></span><span class="rsave" id="rsave"></span>${S.terminated?'<span class="ended">Exam ended: left full screen more than 3 times</span>':''}</div>
+  <div class="tot"><b id="tot">0</b><small>points out of ${MAXPTS}</small><span class="pct">${pctOf(S.score)}%</span></div></div>
+  <div class="kpis"><div class="kpi"><small>Score</small><b style="color:var(--${passed(S.score)?'good':'bad'})">${pctOf(S.score)}%</b></div><div class="kpi"><small>Correct</small><b>${ok}/${QS.length}</b></div><div class="kpi"><small>Accuracy</small><b>${Math.round(ok/QS.length*100)}%</b></div><div class="kpi"><small>Best streak</small><b>${S.best}</b></div><div class="kpi"><small>Coding</small><b>${lab}/${LAB_MAX}</b></div><div class="kpi"><small>Warnings</small><b>${S.warn}/3</b></div></div>
   <div class="rgrid"><div class="panel"><h4>By deck</h4>${rounds.map(x=>`<div class="bar" style="--c:${x.R.hue}"><span>${x.R.n}. ${esc(x.R.short)}</span><div class="tr"><i data-w="${x.c/x.n*100}"></i></div><b>${x.c}/${x.n}</b></div>`).join('')}
    <div class="bar" style="--c:#E2A031"><span>6. Coding missions</span><div class="tr"><i data-w="${lab/(LAB_MAX)*100}"></i></div><b>${lab}</b></div></div>
    <div class="panel"><h4>Coding missions</h4>${labRows()}<p style="margin:14px 0 0;font-size:13px;color:var(--mute)">${mins} min in the exam · ${S.log.length?S.log.length+' exit'+(S.log.length>1?'s':'')+' logged':'no exits logged'}</p></div></div>
@@ -1209,14 +1220,14 @@ function saveState(s){const tag=s.querySelector('#rsave'),out=s.querySelector('#
  paint();
  out.onclick=()=>{try{localStorage.removeItem(KEY)}catch(e){}EXAM.forget();location.reload()};
  if(EXAM.on&&S.runId&&!S.saved)EXAM.finish().then(r=>{if(r&&r.saved){S.saved=true;save()}paint()})}
-function labRows(){const names=['Rocket · design the state','Rocket · write a node','Rocket · build and launch','Rocket · crash test','Drone · read the state','Drone · fix the route','Drone · add a node'];
+function labRows(){const names=['Rocket · define the state','Rocket · write the nodes','Rocket · build and launch','Rocket · human in the loop','Drone · state and nodes','Drone · build and deliver','Drone · conditional edge'];
  return names.map((n,i)=>{const s=S.lab.steps[i];return `<div class="bar" style="--c:#E2A031;grid-template-columns:1fr 70px"><span>${n}</span><b>${s?s.pts+' pts':'—'}</b></div>`}).join('')}
-function downloadReport(){const {ok,lab,mins}=stats(),t=tierFor(S.score),data={name:S.name,roll:S.roll,score:S.score,max:MAXPTS,rank:TIERS[t].n,correct:ok,total:QS.length,coding:lab,warnings:S.warn,terminated:S.terminated,started:new Date(S.started).toISOString(),ended:new Date(S.ended||Date.now()).toISOString(),
+function downloadReport(){const {ok,lab,mins}=stats(),t=tierFor(S.score),data={name:S.name,roll:S.roll,score:S.score,max:MAXPTS,percent:pctOf(S.score),passed:passed(S.score),pass_mark:PASS_PCT,rank:TIERS[t].n,correct:ok,total:QS.length,coding:lab,warnings:S.warn,terminated:S.terminated,started:new Date(S.started).toISOString(),ended:new Date(S.ended||Date.now()).toISOString(),
   answers:S.order.map((qid,k)=>({q:k+1,type:QS[qid].type,ok:!!(S.answers[qid]&&S.answers[qid].ok),points:S.answers[qid]?S.answers[qid].pts:0})),coding_steps:S.lab.steps.map(s=>s?s.pts:0),exits:S.log.map(l=>({at:new Date(l.t).toISOString(),why:l.why}))};
  const code=hash(JSON.stringify(data)+'|lgl'),row=(k,v)=>`<tr><th>${k}</th><td>${v}</td></tr>`;
  const html=`<!doctype html><html><head><meta charset="utf-8"><title>LangGraph League result · ${esc(S.name)}</title><style>body{font:15px/1.5 system-ui,sans-serif;background:#F9F9F6;color:#1C1A17;margin:0;padding:40px}main{max-width:860px;margin:auto;background:#fff;border-radius:20px;padding:34px;box-shadow:0 20px 60px -20px rgba(0,0,0,.15)}h1{margin:0 0 4px;font-size:30px}table{border-collapse:collapse;width:100%;margin:18px 0}th,td{text-align:left;padding:8px 10px;border-bottom:1px solid #eee;vertical-align:top}th{color:#8C867A;font-weight:600;width:200px}.ok{color:#1E9B6A;font-weight:700}.no{color:#DC4B4B;font-weight:700}code{background:#FBEDE6;padding:1px 5px;border-radius:5px;font-size:13px}small{color:#8C867A}</style></head><body><main>
-  <small>LangGraph League · module exam result</small><h1>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}</h1><p>${TIERS[t].n} league · <b>${S.score}</b> / ${MAXPTS} points</p>
-  <table>${row('Correct answers',`${ok} / ${QS.length}`)}${row('Coding missions',`${lab} / ${LAB_MAX} points`)}${row('Best streak',S.best)}${row('Full-screen warnings',`${S.warn} / 3${S.terminated?' · exam ended early':''}`)}${row('Started',new Date(S.started).toLocaleString())}${row('Finished',new Date(S.ended||Date.now()).toLocaleString())}${row('Time in exam',mins+' min')}${row('Verification code',`<code>${code}</code>`)}</table>
+  <small>LangGraph League · module exam result</small><h1>${esc(S.name)}${S.roll?' · '+esc(S.roll):''}</h1><p>${TIERS[t].none?'No league':TIERS[t].n+' league'} · <b>${S.score}</b> / ${MAXPTS} points · <b>${pctOf(S.score)}%</b> · <span class="${passed(S.score)?'ok':'no'}">${passed(S.score)?'Passed':'Not passed'}</span> (pass mark ${PASS_PCT}%)</p>
+  <table>${row('Result',`<span class="${passed(S.score)?'ok':'no'}">${passed(S.score)?'Passed':'Not passed'}</span> · ${pctOf(S.score)}% (pass mark ${PASS_PCT}%)`)}${row('Correct answers',`${ok} / ${QS.length}`)}${row('Coding missions',`${lab} / ${LAB_MAX} points`)}${row('Best streak',S.best)}${row('Full-screen warnings',`${S.warn} / 3${S.terminated?' · exam ended early':''}`)}${row('Started',new Date(S.started).toLocaleString())}${row('Finished',new Date(S.ended||Date.now()).toLocaleString())}${row('Time in exam',mins+' min')}${row('Verification code',`<code>${code}</code>`)}</table>
   <h3>Questions</h3><table>${S.order.map((qid,k)=>{const q=QS[qid],a=S.answers[qid];return `<tr><th>Q${k+1} · ${KIND[q.type][0]}</th><td>${esc(plain(q.prompt))}<br><span class="${a&&a.ok?'ok':'no'}">${a?(a.ok?'Correct':'Wrong'):'Not answered'}</span>${a?` · ${a.pts} pts`:''}<br><small>Correct answer: ${esc(answerText(q))}</small></td></tr>`}).join('')}</table>
   ${S.log.length?`<h3>Exits from full screen</h3><table>${S.log.map(l=>row(new Date(l.t).toLocaleTimeString(),esc(l.why))).join('')}</table>`:''}
   <script type="application/json" id="data">${JSON.stringify({...data,code}).replace(/</g,'\\u003c')}<\/script></main></body></html>`;
@@ -1233,91 +1244,290 @@ function resume(){const p=S.phase;if(p==='land')return landing();if(p==='done')r
  go();GUARD=true;const g=document.createElement('div');g.className='guard';g.innerHTML=`<div class="gcard ${S.warn===3?'last':''}"><div class="gi">${IC.warn}</div><h3>Welcome back</h3><p>The exam page was reloaded, so this counts as warning ${S.warn} of 3. Your answers are saved.</p><div class="pips">${[1,2,3].map(i=>`<i class="${i<=S.warn?'on':''}"></i>`).join('')}</div><button class="btn pri" id="back">${IC.full}Back to full screen</button></div>`;
  document.body.append(g);g.querySelector('#back').onclick=async()=>{SFX.init();if(await enterFS()){g.remove();GUARD=false}}}
 
-/* ===== Final round: the two coding missions from the LangGraph blocks game (same engine, same checks, simpler words) ===== */
+/* ===== Final round: the two coding missions. The student writes the whole program: the state, the nodes, the graph, invoke() ===== */
 // a tiny reader for the LangGraph lines used in these missions. It is a simulation: the full code runs in Colab.
+// Like Python, only the indentation at the start of a line matters. Spaces inside a line are free: fuel:int, fuel: int and fuel : int all work.
 const LabErr=(line,msg,say,kind='syntax')=>({line,msg,say,kind});
 function splitTop(s){const out=[];let d=0,q=null,cur='';for(const c of s){if(q){cur+=c;if(c===q)q=null;continue}
  if(c==='"'||c==="'"){q=c;cur+=c;continue}if('([{'.includes(c))d++;if(')]}'.includes(c))d--;if(c===','&&d===0){out.push(cur.trim());cur='';continue}cur+=c}
  if(cur.trim())out.push(cur.trim());return out}
-function pyVal(s,ln){s=s.trim();let m;
- if((m=s.match(/^(["'])(.*)\1$/)))return {v:m[2]};if(/^-?\d+(\.\d+)?$/.test(s))return {v:+s};if(s==='True')return {v:true};if(s==='False')return {v:false};
- if(/^[A-Za-z_]\w*$/.test(s))return {ref:s};throw LabErr(ln,`I can’t read the value ${s}`,`Check the value <code>${esc(s)}</code>: text goes in quotes, like <code>"all green"</code>.`)}
-function pyDict(s,ln){s=s.trim();if(!/^\{.*\}$/.test(s))throw LabErr(ln,'expected a dict, like {"key": value}','This should be a dictionary, like <code>{"fuel": 100}</code>.');
- const o={};for(const part of splitTop(s.slice(1,-1))){const m=part.match(/^(["'])(\w+)\1\s*:\s*(.+)$/);if(!m)throw LabErr(ln,'each item is "key": value','Each item in a dictionary is <code>"key": value</code>, with the key in quotes.');o[m[2]]=pyVal(m[3],ln)}return o}
-const pyRepr=v=>typeof v==='string'?`'${v}'`:v===true?'True':v===false?'False':v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>`'${k}': ${pyRepr(x)}`).join(', ')+'}':String(v);
+// drop the comment; with tight, also drop the spaces Python ignores (one space stays only between two words: def fly, return x)
+function tidy(s,tight=true){let out='',q=null,sp=false;
+ for(let i=0;i<s.length;i++){const c=s[i];
+  if(q){out+=c;if(c==='\\'&&i+1<s.length){out+=s[++i];continue}if(c===q)q=null;continue}
+  if(c==='#')break;
+  if(tight&&(c===' '||c==='\t')){sp=true;continue}
+  if(sp&&/\w/.test(c)&&/\w$/.test(out))out+=' ';sp=false;
+  if(c==='"'||c==="'")q=c;out+=c}
+ return tight?out:out.replace(/\s+$/,'')}
+// where a word (if, else, and, or, in) or a symbol sits outside quotes and brackets; -1 if it doesn't
+function topAt(s,w,from=0){let q=null,d=0;const word=/^\w+$/.test(w);
+ for(let i=0;i<s.length;i++){const c=s[i];if(q){if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}
+  if('([{'.includes(c)){d++;continue}if(')]}'.includes(c)){d--;continue}
+  if(d===0&&i>=from&&s.startsWith(w,i)&&(!word||(!/\w/.test(s[i-1]||'')&&!/\w/.test(s[i+w.length]||''))))return i}
+ return -1}
+const pyRepr=v=>typeof v==='string'?`'${v}'`:v===true?'True':v===false?'False':v===null||v===undefined?'None':Array.isArray(v)?'['+v.map(pyRepr).join(', ')+']':v&&v.__int?`Interrupt(value=${pyRepr(v.value)})`:v&&typeof v==='object'?'{'+Object.entries(v).map(([k,x])=>`'${k}': ${pyRepr(x)}`).join(', ')+'}':String(v);
+const pyStr=v=>typeof v==='string'?v:pyRepr(v);
 function balance(t,ln){let q=null;const st=[];for(const c of t){if(q){if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}
   if('([{'.includes(c))st.push(c);else if(')]}'.includes(c)){const o=st.pop();if(!o||'([{'.indexOf(o)!==')]}'.indexOf(c))throw LabErr(ln,`unmatched ${c}`,`There’s an extra or wrong bracket <code>${c}</code> on this line.`)}}
  if(q)throw LabErr(ln,'missing closing quote','A quote isn’t closed on this line.');
  if(st.length){const c=')]}'['([{'.indexOf(st.pop())];throw LabErr(ln,`missing closing ${c}`,`A bracket isn’t closed on this line. Look for the missing <code>${c}</code>.`)}}
-function parsePy(src){const L=src.replace(/\t/g,'    ').split('\n'),S=[];
- for(let i=0;i<L.length;i++){const t=L[i].replace(/\s+$/,''),ln=i+1;if(!t.trim())continue;
-  if(t.includes('___'))throw LabErr(ln,'blank not filled','Fill in the blank <code>___</code> on line '+ln+'.','blank');
-  if(/^\s/.test(t))throw LabErr(ln,'IndentationError: unexpected indent','This line starts with spaces, but it isn’t inside a <code>class</code> or a <code>def</code>.');
-  balance(t,ln);let m;
-  if((m=t.match(/^from ([\w.]+) import (.+)$/))){S.push({k:'import',ln,names:m[2].split(',').map(x=>x.trim())});continue}
-  if(/^(class|def)\b/.test(t)&&!t.endsWith(':'))throw LabErr(ln,'SyntaxError: expected ":"','A <code>class</code> or <code>def</code> line ends with a colon <code>:</code>.');
-  if((m=t.match(/^class (\w+)\((\w+)\):$/))){const f={};let j=i+1;
-   for(;j<L.length;j++){const u=L[j].replace(/\s+$/,'');if(!u.trim())continue;if(!/^\s/.test(u))break;if(u.includes('___'))throw LabErr(j+1,'blank not filled','Fill in the blank <code>___</code> on line '+(j+1)+'.','blank');
-    const g=u.match(/^    (\w+): ([\w\[\]]+)$/);if(!g)throw LabErr(j+1,'expected name: type','In the state class, each line is one field: <code>name: type</code>, like <code>fuel: int</code>.');f[g[1]]=g[2]}
-   if(!Object.keys(f).length)throw LabErr(ln,'class has no fields','The state class needs at least one field.');S.push({k:'class',ln,name:m[1],base:m[2],fields:f});i=j-1;continue}
-  if((m=t.match(/^def (\w+)\((\w+)(?:: (\w+))?\):$/))){const fn={name:m[1],p:m[2],ann:m[3],reads:[],ret:null,ln};let j=i+1;
-   for(;j<L.length;j++){const u=L[j].replace(/\s+$/,''),l2=j+1;if(!u.trim())continue;if(!/^\s/.test(u))break;if(u.includes('___'))throw LabErr(l2,'blank not filled','Fill in the blank <code>___</code> on line '+l2+'.','blank');balance(u,l2);
-    let g;if(!/^    \S/.test(u))throw LabErr(l2,'IndentationError','Lines inside a <code>def</code> start with 4 spaces.');
-    if((g=u.match(new RegExp(`^    (\\w+) = ${fn.p}\\[(["'])(\\w+)\\2\\]$`)))){fn.reads.push({v:g[1],key:g[3],ln:l2});continue}
-    if((g=u.match(/^    return (\{.*\})$/))){fn.ret=pyDict(g[1],l2);fn.retLn=l2;continue}
-    if(/=\s*state\[/.test(u)&&fn.p!=='state')throw LabErr(l2,'NameError','This function calls its input <code>'+fn.p+'</code>, not <code>state</code>.');
-    throw LabErr(l2,'not used here','Here, a node reads the state (<code>name = state["key"]</code>) and returns a dict (<code>return {"key": value}</code>).')}
-   if(!fn.ret)throw LabErr(ln,'no return','A node returns its update: <code>return {"key": value}</code>.');S.push({k:'def',ln,fn});i=j-1;continue}
-  if((m=t.match(/^(\w+) = StateGraph\((\w*)\)$/))){S.push({k:'builder',ln,v:m[1],cls:m[2]});continue}
+const depth=t=>{let q=null,d=0;for(const c of t){if(q){if(c===q)q=null;continue}if(c==='"'||c==="'"){q=c;continue}if('([{'.includes(c))d++;else if(')]}'.includes(c))d--}return d};
+const blankErr=ln=>LabErr(ln,'blank not filled','Fill in the blank <code>___</code> on line '+ln+'.','blank');
+const HEAD=/^(class|def|if|elif|else|for|while|with|try|except)\b/;
+// the code lines, without comments; a line with an open bracket continues on the next lines, like in Python.
+// A """docstring""" becomes "" (on as many lines, so line numbers stay right). "if x: return y" on one line becomes two lines.
+function codeLines(src){src=src.replace(/\r/g,'').replace(/("""|''')[\s\S]*?\1/g,m=>'""'+'\n'.repeat((m.match(/\n/g)||[]).length));
+ const L=src.replace(/\t/g,'    ').split('\n'),out=[];
+ const curly=(t,ln)=>{if(/[“”‘’]/.test(t))throw LabErr(ln,'SyntaxError: invalid character','This line has curly quotes (“ ” or ‘ ’), usually from copied text. Type straight quotes instead: <code>"</code> or <code>\'</code>.')};
+ for(let i=0;i<L.length;i++){const raw=L[i].replace(/\s+$/,''),ln=i+1;let t=tidy(raw);if(!t)continue;
+  if(t.includes('___'))throw blankErr(ln);curly(t,ln);
+  // an open bracket, or a \ at the end, carries the line on to the next one
+  while((depth(t)>0||t.endsWith('\\'))&&i+1<L.length){t=t.replace(/\\$/,'');const nx=tidy(L[i+1]);if(nx.includes('___'))throw blankErr(i+2);curly(nx,i+2);i++;if(nx)t+=(/\w$/.test(t)&&/^\w/.test(nx)?' ':'')+nx}
+  balance(t,ln);const ind=raw.match(/^ */)[0].length;
+  if(HEAD.test(t)){const k=topAt(t,':');
+   if(k<0)throw LabErr(ln,'SyntaxError: expected \':\'','A <code>class</code>, <code>def</code>, <code>if</code> or <code>else</code> line ends with a colon <code>:</code>.');
+   if(k<t.length-1){out.push({ln,ind,t:t.slice(0,k+1),kids:[]});out.push({ln,ind:ind+1,t:t.slice(k+1),kids:[]});continue}}
+  // a; b on one line is two statements
+  let k;while((k=topAt(t,';'))>=0){const a=t.slice(0,k);if(a)out.push({ln,ind,t:a,kids:[]});t=t.slice(k+1)}
+  if(t)out.push({ln,ind,t,kids:[]})}
+ return out}
+// group the lines into blocks by their indentation, and check it the way Python does
+function blocks(ls){const root={ind:-1,body:0,kids:[]},st=[root];let open=null;
+ const head=n=>'<code>'+esc(n.t.replace(/:$/,'').slice(0,40))+'</code>';
+ for(const n of ls){
+  if(open){if(n.ind<=open.ind)throw LabErr(n.ln,'IndentationError: expected an indented block',`The lines inside ${head(open)} (line ${open.ln}) must be indented more than it.`,'indent');open.body=n.ind;st.push(open);open=null}
+  else{let popped=false;while(st.length>1&&n.ind<st[st.length-1].body){st.pop();popped=true}const top=st[st.length-1];
+   if(n.ind!==top.body)throw popped&&n.ind>top.body?LabErr(n.ln,'IndentationError: unindent does not match any outer indentation level','This line’s indentation doesn’t line up with the lines above it. Use the same indentation as the other lines in its block.','indent')
+    :LabErr(n.ln,'IndentationError: unexpected indent',top===root?'This line is indented, but it isn’t inside a <code>class</code>, a <code>def</code> or an <code>if</code>.':'This line is indented more than the lines above it in the same block.','indent')}
+  st[st.length-1].kids.push(n);if(n.t.endsWith(':'))open=n}
+ if(open)throw LabErr(open.ln,'IndentationError: expected an indented block',`${head(open)} on line ${open.ln} needs indented lines under it.`,'indent');
+ return root.kids}
+const STR=/^(["'])((?:(?!\1).)*)\1$/,FSTR=/^f(["'])((?:(?!\1).)*)\1$/;
+function dictItems(s,ln){if(!/^\{.*\}$/.test(s))throw LabErr(ln,'expected a dict, like {"key": value}','This should be a dictionary, like <code>{"fuel": 100}</code>.');
+ return splitTop(s.slice(1,-1)).map(part=>{const m=part.match(/^(["'])(\w+)\1:(.+)$/);if(!m)throw LabErr(ln,'each item is "key": value','Each item in a dictionary is <code>"key": value</code>, with the key in quotes.');return [m[2],m[3]]})}
+const truthy=v=>!(v===false||v===null||v===undefined||v===0||v===''||(Array.isArray(v)&&!v.length)||(v&&typeof v==='object'&&!Array.isArray(v)&&!Object.keys(v).length));
+// read a key from a dict; reading a missing key from the node's own state is the error the scene shows
+function keyOf(b,k,name,c,ln){if(c.fn&&name===c.fn.p&&b&&typeof b==='object'&&!(k in b))throw {kind:'key',key:k,node:c.fn.name,ln};
+ if(!b||typeof b!=='object'||!(k in b))throw LabErr(ln,`KeyError: '${k}'`,`<code>${name}</code> has no key <code>${k}</code>.`,'key');return b[k]}
+// one value: "text", f"text {x}", 100, True, None, a name, a dict, a list, name["key"], name.get("key"), x.lower(),
+// a if cond else b, interrupt(...). c.get(name) looks a name up; c.dry only checks the spelling
+function evalX(s,c,ln){s=s.trim();let m,i;
+ if((i=topAt(s,'if'))>0){const j=topAt(s,'else',i);if(j<0)throw LabErr(ln,'SyntaxError','A value with <code>if</code> needs an <code>else</code>: <code>"fly" if x == "clear" else "stay"</code>.');
+  const ok=evalBool(s.slice(i+2,j),c,ln);if(c.dry){evalX(s.slice(0,i),c,ln);evalX(s.slice(j+4),c,ln);return null}return evalX(ok?s.slice(0,i):s.slice(j+4),c,ln)}
+ if((m=s.match(STR)))return m[2];
+ if((m=s.match(FSTR)))return m[2].replace(/\{([^{}]+)\}/g,(_,x)=>{const v=evalX(x,c,ln);return c.dry?'':pyStr(v)});
+ if(/^-?\d+(\.\d+)?$/.test(s))return +s;
+ if(s==='True')return true;if(s==='False')return false;if(s==='None')return null;
+ if(/^\(.*\)$/.test(s)&&depth(s.slice(1,-1))===0){const inner=s.slice(1,-1);
+  // (x) is just x; (a, b) is a tuple, used like a list here
+  return topAt(inner,',')<0?evalX(inner,c,ln):splitTop(inner).map(x=>evalX(x,c,ln))}
+ if(s[0]==='{')return Object.fromEntries(dictItems(s,ln).map(([k,x])=>[k,evalX(x,c,ln)]));
+ if(/^\[.*\]$/.test(s))return splitTop(s.slice(1,-1)).map(x=>evalX(x,c,ln));
+ if((m=s.match(/^interrupt\((.*)\)$/))){const v=evalX(m[1]||'None',c,ln);if(c.dry)return null;
+  if(!c.intr)throw LabErr(ln,'interrupt() outside a node','<code>interrupt()</code> only works inside a node, while the graph runs.');return c.intr(v,ln)}
+ if((m=s.match(/^(.+)\.(lower|upper|strip|title|capitalize)\(\)$/))){const v=evalX(m[1],c,ln);if(c.dry)return null;
+  if(typeof v!=='string')throw LabErr(ln,`AttributeError: .${m[2]}()`,`<code>.${m[2]}()</code> works on text, but this value is ${esc(pyRepr(v))}.`);
+  return m[2]==='lower'?v.toLowerCase():m[2]==='upper'?v.toUpperCase():m[2]==='strip'?v.trim():v.charAt(0).toUpperCase()+v.slice(1).toLowerCase()}
+ if((m=s.match(/^(\w+)\.get\((.+)\)$/))){const a=splitTop(m[2]);if(a.length>2)throw LabErr(ln,'get() takes a key','<code>.get()</code> takes the key, and maybe a default: <code>state.get("fuel", 0)</code>.');
+  const k=evalX(a[0],c,ln),d=a[1]!==undefined?evalX(a[1],c,ln):null;if(c.dry)return null;const b=c.get(m[1],ln);
+  if(!b||typeof b!=='object')throw LabErr(ln,'get() on a dict',`<code>${m[1]}</code> isn’t a dict.`);return k in b?b[k]:d}
+ if((m=s.match(/^(\w+)((?:\[(?:"[^"]*"|'[^']*'|\d+)\])+)$/))){if(c.dry)return null;let v=c.get(m[1],ln);
+  for(const p of m[2].match(/\[[^\]]+\]/g)){const k=p.slice(1,-1).replace(/^["']|["']$/g,'');v=Array.isArray(v)&&/^\d+$/.test(k)?v[+k]:keyOf(v,k,m[1],c,ln)}return v}
+ if(/^[A-Za-z_]\w*$/.test(s))return c.dry?null:c.get(s,ln);
+ throw LabErr(ln,`I can’t read the value ${s}`,`Check the value <code>${esc(s)}</code>: text goes in quotes, like <code>"all green"</code>.`)}
+// a condition: a == b, a != b, a < b, a in b, a not in b, not a, a and b, a or b, or just a value
+function evalBool(s,c,ln){s=s.trim();let i;
+ if((i=topAt(s,'or'))>0){const a=evalBool(s.slice(0,i),c,ln),b=evalBool(s.slice(i+2),c,ln);return a||b}
+ if((i=topAt(s,'and'))>0){const a=evalBool(s.slice(0,i),c,ln),b=evalBool(s.slice(i+3),c,ln);return a&&b}
+ if(/^not\b/.test(s)&&topAt(s,'not')===0)return !evalBool(s.slice(3),c,ln);
+ if(/^\(.*\)$/.test(s)&&depth(s.slice(1,-1))===0)return evalBool(s.slice(1,-1),c,ln);
+ for(const op of ['==','!=','>=','<=','>','<']){const k=topAt(s,op);if(k>0&&!(op.length===1&&'=!<>'.includes(s[k+1]||''))&&!(op.length===1&&'=!<>'.includes(s[k-1]))){
+  const a=evalX(s.slice(0,k),c,ln),b=evalX(s.slice(k+op.length),c,ln);if(c.dry)return false;
+  return op==='=='?a===b:op==='!='?a!==b:op==='>='?a>=b:op==='<='?a<=b:op==='>'?a>b:a<b}}
+ if((i=topAt(s,'in'))>0){const L=s.slice(0,i).trim(),neg=/\bnot$/.test(L);const a=evalX(neg?L.replace(/\bnot$/,''):L,c,ln),b=evalX(s.slice(i+2),c,ln);if(c.dry)return false;
+  const r=typeof b==='string'?typeof a==='string'&&b.includes(a):Array.isArray(b)?b.includes(a):b&&typeof b==='object'?a in b:false;return neg?!r:r}
+ const v=evalX(s,c,ln);return c.dry?false:truthy(v)}
+const DRY={dry:true};
+// the lines inside a def: name = value, return value, if/elif/else, print(...), interrupt(...)
+function parseBody(kids,fn){const out=[];
+ const track=x=>{for(const r of x.matchAll(new RegExp(`\\b${fn.p}(?:\\[(["'])(\\w+)\\1\\]|\\.get\\((["'])(\\w+)\\3)`,'g'))){const k=r[2]||r[4];if(!fn.reads.some(e=>e.key===k))fn.reads.push({key:k})}
+  if(/\binterrupt\(/.test(x))fn.asks=true};
+ const cond=(x,ln)=>{evalBool(x,DRY,ln);track(x);return x};
+ for(let i=0;i<kids.length;i++){const n=kids[i],t=n.t,ln=n.ln;let g;
+  if((g=t.match(/^if\b ?(.+):$/))){const st={k:'if',arms:[{c:cond(g[1],ln),body:parseBody(n.kids,fn),ln}],els:null,ln};
+   while(i+1<kids.length){const x=kids[i+1];let h;if((h=x.t.match(/^elif\b ?(.+):$/))){st.arms.push({c:cond(h[1],x.ln),body:parseBody(x.kids,fn),ln:x.ln});i++;continue}
+    if(x.t==='else:'){st.els=parseBody(x.kids,fn);i++}break}
+   out.push(st);continue}
+  if(/^(elif|else)\b/.test(t))throw LabErr(ln,'SyntaxError: invalid syntax','An <code>elif</code> or <code>else</code> comes right after an <code>if</code> block, at the same indentation.');
+  if(/^(for|while|with|try)\b/.test(t))throw LabErr(ln,'not used here',`This simulation doesn’t run <code>${t.split(/\W/)[0]}</code> blocks. A node here reads the state, maybe uses <code>if</code>/<code>else</code>, and returns.`);
+  if(n.kids.length)throw LabErr(ln,'not used here','Inside a node, only an <code>if</code> / <code>else</code> has lines inside it.');
+  if(t==='pass'||STR.test(t))continue;
+  if((g=t.match(/^return\b ?(.*)$/))){const x=g[1].trim()||'None';evalX(x,DRY,ln);track(x);fn.rets.push({x,ln});out.push({k:'ret',x,ln});continue}
+  if((g=t.match(/^print\((.*)\)$/))){const a=splitTop(g[1]).filter(x=>!/^(sep|end|flush)=/.test(x));a.forEach(x=>{evalX(x,DRY,ln);track(x)});out.push({k:'print',a,ln});continue}
+  if((g=t.match(/^interrupt\((.*)\)$/))){evalX(t,DRY,ln);track(t);out.push({k:'expr',x:t,ln});continue}
+  if((g=t.match(/^(\w+)=(.+)$/))&&g[2][0]!=='='){
+   if(/^state\b/.test(g[2])&&fn.p!=='state')throw LabErr(ln,'NameError','This function calls its input <code>'+fn.p+'</code>, not <code>state</code>.','name');
+   if(/^interrupt$/.test(g[2]))throw LabErr(ln,'SyntaxError','Call it with brackets: <code>answer = interrupt("Launch?")</code>.');
+   evalX(g[2],DRY,ln);track(g[2]);out.push({k:'set',v:g[1],x:g[2],ln});continue}
+  throw LabErr(ln,'not used here','Inside a node, read the state (<code>name = state["key"]</code>) and return a dict (<code>return {"key": value}</code>). A router returns the name of the next node.')}
+ return out}
+function parsePy(src){const S=[];
+ // the lines under if __name__ == "__main__": run like the lines around them
+ const top=[];for(const n of blocks(codeLines(src))){if(/^if __name__==(["'])__main__\1:$/.test(n.t))top.push(...n.kids);else top.push(n)}
+ for(const n of top){const t=n.t,ln=n.ln;let m;
+  if((m=t.match(/^class (\w+)\((\w+)(?:,total=(?:True|False))?\):$/))){const f={};
+   for(const k of n.kids){if(k.t==='pass'||STR.test(k.t))continue;const g=k.t.match(/^(\w+):([\w\[\]."', |]+)$/);
+    if(!g||k.kids.length)throw LabErr(k.ln,'expected name: type','In the state class, each line is one field: <code>name: type</code>, like <code>fuel: int</code>.');f[g[1]]=g[2]}
+   if(!Object.keys(f).length)throw LabErr(ln,'class has no fields','The state class needs at least one field.');S.push({k:'class',ln,name:m[1],base:m[2],fields:f});continue}
+  if((m=t.match(/^def (\w+)\((\w+)(?::(\w+))?\)(?:->.+)?:$/))){const fn={name:m[1],p:m[2],ann:m[3],reads:[],rets:[],asks:false,ln};fn.body=parseBody(n.kids,fn);S.push({k:'def',ln,fn});continue}
+  if(/^def (\w+)\(\)/.test(t))throw LabErr(ln,'a node takes the state','A node takes the state as its input: <code>def launch(state: RocketState):</code>.');
+  if(/^(class|def)\b/.test(t))throw LabErr(ln,'SyntaxError',/^class/.test(t)?'A state class looks like <code>class RocketState(TypedDict):</code>.':'A node looks like <code>def launch(state: RocketState):</code>.');
+  if(/^(if|while|for|with|try)\b/.test(t))throw LabErr(ln,'not used here',`This simulation runs the main code line by line, without <code>${t.split(/\W/)[0]}</code> blocks. Call <code>invoke()</code> and <code>print()</code> directly.`);
+  if(n.kids.length)throw LabErr(ln,'not used here','Here, only a <code>class</code> or a <code>def</code> has lines inside it.');
+  if(STR.test(t)||t==='pass')continue;
+  if((m=t.match(/^from ([\w.]+) import ?\(?([\w, *]+?)\)?$/))){S.push({k:'import',ln,mod:m[1],names:m[2].split(',').map(x=>x.trim()).filter(Boolean)});continue}
+  if(/^import [\w., ]+$/.test(t))continue;
+  if((m=t.match(/^(\w+)=StateGraph\((\w*)\)$/))){S.push({k:'builder',ln,v:m[1],cls:m[2]});continue}
   if((m=t.match(/^(\w+)\.add_node\((.*)\)$/))){S.push({k:'node',ln,b:m[1],args:splitTop(m[2])});continue}
   if((m=t.match(/^(\w+)\.add_edge\((.*)\)$/))){S.push({k:'edge',ln,b:m[1],args:splitTop(m[2])});continue}
-  if((m=t.match(/^(\w+) = (\w+)\.compile\(\)$/))){S.push({k:'compile',ln,v:m[1],b:m[2]});continue}
-  if((m=t.match(/^(\w+) = (\w+)\.invoke\((.*)\)$/))){S.push({k:'invoke',ln,v:m[1],app:m[2],input:pyDict(m[3],ln)});continue}
-  if((m=t.match(/^print\((.*)\)$/))){S.push({k:'print',ln,x:m[1].trim()});continue}
+  if((m=t.match(/^(\w+)\.set_entry_point\((.*)\)$/))){S.push({k:'edge',ln,b:m[1],args:['@START',m[2]]});continue}
+  if((m=t.match(/^(\w+)\.set_finish_point\((.*)\)$/))){S.push({k:'edge',ln,b:m[1],args:[m[2],'@END']});continue}
+  if((m=t.match(/^(\w+)\.add_conditional_edges\((.*)\)$/))){S.push({k:'cond',ln,b:m[1],args:splitTop(m[2])});continue}
+  if((m=t.match(/^(?:(\w+)=)?(\w+)\.compile\((.*)\)$/))){S.push({k:'compile',ln,v:m[1],b:m[2],args:splitTop(m[3])});continue}
+  if((m=t.match(/^(?:(\w+)=)?(\w+)\.invoke\((.*)\)$/))){S.push({k:'invoke',ln,v:m[1],app:m[2],args:splitTop(m[3])});continue}
+  if((m=t.match(/^print\((.*)\)$/))){S.push({k:'print',ln,args:splitTop(m[1]).filter(x=>!/^(sep|end|flush)=/.test(x))});continue}
+  if((m=t.match(/^(\w+)=(InMemorySaver|MemorySaver)\(\)$/))){S.push({k:'saver',ln,v:m[1],cls:m[2]});continue}
+  if((m=t.match(/^(\w+)=(.+)$/))&&m[2][0]!=='='){evalX(m[2],DRY,ln);S.push({k:'set',ln,v:m[1],x:m[2]});continue}
   throw LabErr(ln,'SyntaxError','I can’t read line '+ln+'. Look for a typo, or a missing bracket or quote.')}
  return S}
-function execPy(S){const env={names:new Set(),cls:null,fns:{},b:null,nodes:{},order:[],edges:[],apps:{},vars:{}},out=[],ev=[];
+// run a function with a state. A node returns a dict; a router returns the next node’s name.
+// opt.resume = {has, v}: the answer interrupt() gives back when a paused run is resumed. fn.glob: the program's own variables
+function callFn(fn,st,opt={}){const loc={},c={fn,get:(n,ln)=>{if(n===fn.p)return st;if(n in loc)return loc[n];if(n==='END'||n==='START')return n;if(fn.glob&&n in fn.glob)return fn.glob[n];
+  throw LabErr(ln,`NameError: name '${n}' is not defined`,`<code>${n}</code> isn’t defined in <code>${fn.name}</code>. Read it from the state first, like <code>${n} = ${fn.p}["${n}"]</code>.`,'name')},
+  intr:(v,ln)=>{if(fn.names&&!fn.names.has('interrupt'))throw LabErr(ln,"NameError: name 'interrupt' is not defined",'Import it first: <code>from langgraph.types import interrupt</code>.','name');if(opt.resume&&opt.resume.has){opt.resume.has=false;return opt.resume.v}throw {kind:'interrupt',value:v,ln}}};
+ const run=body=>{for(const s of body){
+  if(s.k==='set')loc[s.v]=evalX(s.x,c,s.ln);
+  else if(s.k==='expr')evalX(s.x,c,s.ln);
+  else if(s.k==='ret')return {r:evalX(s.x,c,s.ln)};
+  else if(s.k==='print'){const v=s.a.map(x=>pyStr(evalX(x,c,s.ln))).join(' ');if(opt.out)opt.out.push({o:v})}
+  else if(s.k==='if'){let b=s.els;for(const a of s.arms)if(evalBool(a.c,c,a.ln)){b=a.body;break}if(b){const r=run(b);if(r)return r}}}
+  return null};
+ const r=run(fn.body);return r?r.r:null}
+const KNOWN={TypedDict:['typing_extensions','typing'],StateGraph:['langgraph.graph'],START:['langgraph.graph'],END:['langgraph.graph'],
+ InMemorySaver:['langgraph.checkpoint.memory'],MemorySaver:['langgraph.checkpoint.memory'],interrupt:['langgraph.types'],Command:['langgraph.types']};
+function execPy(S){const env={names:new Set(),vals:{},cls:null,fns:{},b:null,nodes:{},order:[],edges:[],conds:[],app:null},out=[],ev=[];
  const need=(n,ln)=>{if(!env.names.has(n))throw LabErr(ln,`NameError: name '${n}' is not defined`,`Python doesn’t know <code>${n}</code> yet. Check the spelling, and that it is imported or defined above this line.`,'name')};
- const callNode=(fn,st)=>{const loc={};for(const r of fn.reads){if(!(r.key in st))throw {kind:'key',key:r.key,node:fn.name,ln:r.ln};loc[r.v]=st[r.key]}
-  const up={};for(const [k,x] of Object.entries(fn.ret)){if('ref' in x){if(!(x.ref in loc))throw LabErr(fn.retLn,`NameError: name '${x.ref}' is not defined`,`<code>${x.ref}</code> isn’t defined in <code>${fn.name}</code>. Read it from the state first.`,'name');up[k]=loc[x.ref]}else up[k]=x.v}return up};
+ const G0={get:(n,ln)=>{need(n,ln);if(n in env.vals)return env.vals[n];if(n==='START'||n==='END')return n;return {name:n}}};
+ const nodeName=(x,ln,what)=>{if(x==='@START'||x==='@END')return x.slice(1);if(x==='START'||x==='END'){need(x,ln);return x}
+  if(/^(["'])(START|END)\1$/.test(x))throw LabErr(ln,`${x.slice(1,-1)} has no quotes`,`<code>${x.slice(1,-1)}</code> is a name you import from <code>langgraph.graph</code>, so it has no quotes: <code>${x.slice(1,-1)}</code>, not <code>${esc(x)}</code>.`);
+  const q=x.match(/^(["'])(\w+)\1$/);if(!q)throw LabErr(ln,'node names go in quotes',`${what||'Node names'} go in quotes, like <code>"launch"</code>. Only <code>START</code> and <code>END</code> have no quotes.`);return q[2]};
+ const fnArg=(f,ln,what)=>{if(/\(\)$/.test(f))throw LabErr(ln,'pass the function, not a call','The brackets <b>call</b> the function right now. Pass the function itself, without <code>()</code>.');
+  if(/^["']/.test(f))throw LabErr(ln,'the function has no quotes',`The ${what} is the function itself, without quotes.`);need(f,ln);if(!env.fns[f])throw LabErr(ln,`${f} is not a function`,`<code>${f}</code> isn’t a function you wrote with <code>def</code>.`);return env.fns[f]};
+ const saverOf=(x,ln)=>{let m;if((m=x.match(/^(?:checkpointer=)?(InMemorySaver|MemorySaver)\(\)$/))){need(m[1],ln);return {threads:{}}}
+  const v=x.replace(/^checkpointer=/,'');if(/^\w+$/.test(v)){need(v,ln);if(env.vals[v]&&env.vals[v].threads)return env.vals[v]}
+  throw LabErr(ln,'compile() takes a checkpointer','Give <code>compile()</code> a checkpointer, like <code>builder.compile(checkpointer=InMemorySaver())</code>.')};
+ // run a compiled graph. Returns {result, stop}; a run that stops early ends the program, like an error in Python
+ const invoke=(appName,args,ln)=>{need(appName,ln);const G=env.vals[appName]&&env.vals[appName].app;if(!G)throw LabErr(ln,`${appName} is not a compiled graph`,`Only a compiled graph can run. Call <code>invoke()</code> on what <code>compile()</code> returned.`);
+  args=args.filter(x=>x);if(!args.length||args.length>2)throw LabErr(ln,'invoke() takes the input, then the config','<code>invoke()</code> takes the starting state, and (with a checkpointer) the config: <code>invoke({"fuel": 0}, config)</code>.');
+  let cmd=null,inp={},cm;const a0=args[0].replace(/^input=/,'');
+  if((cm=a0.match(/^Command\((.*)\)$/))){need('Command',ln);const r=cm[1].match(/^resume=(.+)$/);if(!r)throw LabErr(ln,'Command(resume=...)','Resume with the human’s answer: <code>Command(resume="yes")</code>.');cmd={resume:evalX(r[1],G0,ln)}}
+  else{inp=evalX(a0,G0,ln);if(!inp||typeof inp!=='object'||Array.isArray(inp)||inp.app||inp.threads)throw LabErr(ln,'the input is a dict','The starting state is a dictionary, like <code>{"fuel": 0}</code>.')}
+  const cfg=args[1]!==undefined?evalX(args[1].replace(/^config=/,''),G0,ln):null,tid=cfg&&cfg.configurable?cfg.configurable.thread_id:undefined;
+  if(G.saver&&tid===undefined)throw LabErr(ln,"ValueError: Checkpointer requires one or more of the following 'configurable' keys: thread_id",'With a checkpointer, every <code>invoke()</code> needs a config with a thread: <code>config = {"configurable": {"thread_id": "1"}}</code>, then <code>invoke(..., config)</code>.','compile');
+  let cp=null;if(cmd){if(!G.saver)throw LabErr(ln,'no checkpointer','<code>Command(resume=...)</code> continues a paused run, so the graph needs a checkpointer: <code>compile(checkpointer=InMemorySaver())</code>.','compile');
+   cp=G.saver.threads[tid];if(!cp||!cp.next)throw LabErr(ln,'nothing to resume',`Thread <code>${esc(String(tid))}</code> has no paused run. Invoke it first, so it pauses at <code>interrupt()</code>, then resume with the same config.`,'compile')}
+  for(const k of Object.keys(inp))if(env.cls&&!(k in env.cls.fields))throw LabErr(ln,`the state has no field ${k}`,`The starting state has <code>${k}</code>, but the state class has no field called <code>${k}</code>.`);
+  const st=cmd?{...cp.st}:{...(G.saver&&G.saver.threads[tid]?G.saver.threads[tid].st:{}),...inp},st0={...st},tr=[],res=cmd?{has:true,v:cmd.resume}:null;
+  let cur=cmd?null:'START',next=cmd?cp.next:null,n=0,stop=null,pause=null;
+  while(true){
+   if(next===null){const outs=G.edges.filter(e=>e[0]===cur),cs=G.conds.filter(c=>c.src===cur);
+    if(outs.length+cs.length>1){stop={kind:'two',at:cur};break}if(!outs.length&&!cs.length){stop={kind:'stop',at:cur};break}
+    if(outs.length)next=outs[0][1];
+    else{const c=cs[0];let v;try{v=callFn(c.fn,st,{out})}catch(e){if(e.kind==='key'){stop={...e,node:c.fn.name};break}if(e.kind==='interrupt'){stop={kind:'route',fn:c.fn.name,v:'interrupt',at:cur};break}throw e}
+     const tgt=c.map?c.map[v]:v;if(typeof v!=='string'||!tgt||(tgt!=='END'&&!G.nodes[tgt])){stop={kind:'route',fn:c.fn.name,v,at:cur,list:c.map?Object.keys(c.map):null};break}
+     tr.push({route:c.fn.name,from:cur,to:tgt});next=tgt}}
+   if(next==='END')break;if(++n>25){stop={kind:'loop'};break}
+   const fn=G.nodes[next];let up;
+   try{up=callFn(fn,st,{resume:res,out})}catch(e){if(e.kind==='key'){stop={...e,node:next};break}
+    if(e.kind==='interrupt'){if(!G.saver)throw LabErr(ln,'ValueError: No checkpointer set',`<code>interrupt()</code> in <code>${next}</code> can only pause a graph that has a checkpointer: <code>builder.compile(checkpointer=InMemorySaver())</code>.`,'compile');
+     pause={node:next,value:e.value};G.saver.threads[tid]={st:{...st},next};break}throw e}
+   if(up===null||typeof up!=='object'||Array.isArray(up))throw LabErr(fn.rets.length?fn.rets[0].ln:fn.ln,`InvalidUpdateError: Expected dict, got ${pyRepr(up)}`,`<code>${fn.name}</code> runs as a node, so it must return a dict, like <code>return {"key": value}</code>.`,'node');
+   const bad=Object.keys(up).find(k=>env.cls&&!(k in env.cls.fields));if(bad){stop={kind:'field',node:next,key:bad};break}
+   Object.assign(st,up);tr.push({node:next,fn:fn.name,up,st:{...st}});cur=next;next=null}
+  if(G.saver&&!pause&&!stop)G.saver.threads[tid]={st:{...st},next:null};
+  const result={...st};if(pause)result.__interrupt__=[{__int:true,value:pause.value}];
+  ev.push({k:'run',tr,stop,pause,resumed:!!cmd,st:{...st},input:st0});return {result,stop}};
+ // a value in print(): result["status"], result["__interrupt__"][0].value, app.invoke(...)["status"], or any plain value
+ const look=(x,ln)=>{let m=x.match(/^(\w+)\.invoke\((.*)\)((?:\[(?:"[^"]*"|'[^']*'|\d+)\]|\.\w+)*)$/),v,base;
+  if(m){const r=invoke(m[1],splitTop(m[2]),ln);if(r.stop)throw {kind:'stopped'};v=r.result;base='the result';x=m[3]}
+  else{m=x.match(/^(\w+)((?:\[(?:"[^"]*"|'[^']*'|\d+)\]|\.\w+)*)$/);if(!m||!m[2]||/\.(get|lower|upper|strip|title|capitalize)$/.test(m[2]))return evalX(x,G0,ln);need(m[1],ln);base=m[1];v=m[1] in env.vals?env.vals[m[1]]:m[1];x=m[2]}
+  for(const p of x.match(/\[[^\]]+\]|\.\w+/g)||[]){const k=p[0]==='.'?p.slice(1):p.slice(1,-1).replace(/^["']|["']$/g,'');
+   if(v&&v.__int&&k==='value'){v=v.value;continue}if(Array.isArray(v)&&/^\d+$/.test(k)&&+k<v.length){v=v[+k];continue}
+   if(v===null||typeof v!=='object'||!(k in v))throw {kind:'pkey',key:k,base,val:v};v=v[k]}return v};
  for(const s of S){const ln=s.ln;
-  if(s.k==='import')s.names.forEach(n=>env.names.add(n));
+  if(s.k==='import'){for(const n of s.names){if(n==='*'){Object.keys(KNOWN).filter(k=>KNOWN[k].includes(s.mod)).forEach(k=>env.names.add(k));continue}
+   if(KNOWN[n]&&!KNOWN[n].includes(s.mod))throw LabErr(ln,`ImportError: cannot import name '${n}' from '${s.mod}'`,`<code>${n}</code> comes from <code>${KNOWN[n][0]}</code>: <code>from ${KNOWN[n][0]} import ${n}</code>.`,'name');env.names.add(n)}}
   else if(s.k==='class'){need(s.base,ln);if(s.base!=='TypedDict')throw LabErr(ln,'not a TypedDict','A state class is written with <code>TypedDict</code>.');env.cls=s;env.names.add(s.name)}
-  else if(s.k==='def'){if(s.fn.ann)need(s.fn.ann,ln);env.fns[s.fn.name]=s.fn;env.names.add(s.fn.name)}
-  else if(s.k==='builder'){need('StateGraph',ln);if(!s.cls)throw LabErr(ln,'StateGraph needs the state class','<code>StateGraph</code> is created with your state class, like <code>StateGraph(RocketState)</code>.');need(s.cls,ln);env.b=s.v;env.names.add(s.v);env.nodes={};env.order=[];env.edges=[]}
-  else if(s.k==='node'){need(s.b,ln);if(s.args.length!==2)throw LabErr(ln,'add_node takes 2 things','<code>add_node</code> takes two things: the name, then the function.');
-   const [a,f]=s.args,nm=a.match(/^(["'])(\w+)\1$/);if(!nm)throw LabErr(ln,'the name goes in quotes','The node’s name is text, so it goes in quotes: <code>"launch"</code>.');
-   if(/\(\)$/.test(f))throw LabErr(ln,'pass the function, not a call','The brackets <b>call</b> the function right now. <code>add_node</code> needs the function itself, without <code>()</code>.');
-   if(/^["']/.test(f))throw LabErr(ln,'the function has no quotes','The second thing is the function itself, without quotes.');need(f,ln);if(!env.fns[f])throw LabErr(ln,`${f} is not a function`,`<code>${f}</code> isn’t a node function.`);
-   if(env.nodes[nm[2]])throw LabErr(ln,`ValueError: Node \`${nm[2]}\` already present.`,`The node <code>${nm[2]}</code> was already added.`);env.nodes[nm[2]]=env.fns[f];env.order.push(nm[2])}
+  else if(s.k==='def'){if(s.fn.ann)need(s.fn.ann,ln);s.fn.glob=env.vals;s.fn.names=env.names;env.fns[s.fn.name]=s.fn;env.names.add(s.fn.name)}
+  else if(s.k==='builder'){need('StateGraph',ln);if(!s.cls)throw LabErr(ln,'StateGraph needs the state class','<code>StateGraph</code> is created with your state class, like <code>StateGraph(RocketState)</code>.');need(s.cls,ln);
+   if(env.fns[s.cls]||!env.cls||env.cls.name!==s.cls)throw LabErr(ln,'StateGraph needs the state class',`<code>StateGraph</code> is created with your state class (the <code>TypedDict</code>), not <code>${s.cls}</code>.`);env.b=s.v;env.names.add(s.v);env.nodes={};env.order=[];env.edges=[];env.conds=[]}
+  else if(s.k==='saver'){need(s.cls,ln);env.vals[s.v]={threads:{}};env.names.add(s.v)}
+  else if(s.k==='set'){env.vals[s.v]=evalX(s.x,G0,ln);env.names.add(s.v)}
+  else if(s.k==='node'){need(s.b,ln);let a,f;if(s.args.length===1&&/^\w+$/.test(s.args[0])){f=s.args[0];a='"'+f+'"'}else if(s.args.length===2)[a,f]=s.args;
+   else throw LabErr(ln,'add_node takes 2 things','<code>add_node</code> takes two things: the name, then the function.');
+   const nm=a.match(/^(["'])(\w+)\1$/);if(!nm)throw LabErr(ln,'the name goes in quotes','The node’s name is text, so it goes in quotes: <code>"launch"</code>.');
+   const fn=fnArg(f,ln,'second thing');if(env.nodes[nm[2]])throw LabErr(ln,`ValueError: Node \`${nm[2]}\` already present.`,`The node <code>${nm[2]}</code> was already added.`);
+   if(nm[2]==='START'||nm[2]==='END')throw LabErr(ln,`ValueError: Node \`${nm[2]}\` is reserved.`,`<code>${nm[2]}</code> is a reserved name. Give the node another name.`);
+   if(env.cls&&nm[2] in env.cls.fields)throw LabErr(ln,`ValueError: '${nm[2]}' is already being used as a state key`,`A node can’t have the same name as a field in the state. <code>${nm[2]}</code> is a field of <code>${env.cls.name}</code>, so give the node another name, like <code>"${fn.name===nm[2]?nm[2]+'_node':fn.name}"</code>.`);
+   env.nodes[nm[2]]=fn;env.order.push(nm[2])}
   else if(s.k==='edge'){need(s.b,ln);if(s.args.length!==2)throw LabErr(ln,'add_edge takes 2 things','<code>add_edge</code> takes two things: where the edge starts, and the node that runs next.');
-   const ends=s.args.map(x=>{if(x==='START'||x==='END'){need(x,ln);return x}const q=x.match(/^(["'])(\w+)\1$/);if(!q)throw LabErr(ln,'node names go in quotes','Node names go in quotes, like <code>"fuel_rocket"</code>. Only <code>START</code> and <code>END</code> have no quotes.');return q[2]});
+   const ends=s.args.map(x=>nodeName(x,ln));
    if(ends[0]==='END')throw LabErr(ln,'END cannot be a start node','<code>END</code> is where a run finishes. No edge can start from it.');
    if(ends[1]==='START')throw LabErr(ln,'START cannot be an end node','<code>START</code> is where runs begin. No edge can point into it.');env.edges.push([...ends,ln])}
-  else if(s.k==='compile'){need(s.b,ln);
+  else if(s.k==='cond'){need(s.b,ln);if(s.args.length<2||s.args.length>3)throw LabErr(ln,'add_conditional_edges takes 2 or 3 things','<code>add_conditional_edges</code> takes the node it starts from, the router function, and the list of nodes it can go to.');
+   const src=nodeName(s.args[0],ln,'The start node’s name');if(src==='END')throw LabErr(ln,'END cannot be a start node','No edge can start from <code>END</code>.');
+   const fn=fnArg(s.args[1],ln,'router');let map=null;const p=s.args[2]&&s.args[2].replace(/^path_map=/,'');
+   if(p){if(/^\[.*\]$/.test(p)){map={};splitTop(p.slice(1,-1)).forEach(x=>{const n=nodeName(x,ln);map[n]=n})}
+    else if(/^\{.*\}$/.test(p)){map={};dictItems(p,ln).forEach(([k,x])=>{map[k]=nodeName(x,ln)})}
+    else throw LabErr(ln,'the third thing is a list','The third thing lists where the router can go, like <code>["fly", "stay"]</code>.')}
+   env.conds.push({src,fn,map,ln})}
+  else if(s.k==='compile'){need(s.b,ln);if(s.args.length>1)throw LabErr(ln,'compile() takes a checkpointer','Here, <code>compile()</code> takes nothing, or a checkpointer: <code>compile(checkpointer=InMemorySaver())</code>.');
+   if(!env.vals[s.b]&&s.b!==env.b)throw LabErr(ln,`${s.b} is not a builder`,`Call <code>compile()</code> on the builder you made with <code>StateGraph(...)</code>.`);
+   const saver=s.args.length?saverOf(s.args[0],ln):null;
    for(const [a,b,l] of env.edges){if(a!=='START'&&!env.nodes[a])throw LabErr(ln,`ValueError: Found edge starting at unknown node '${a}'`,`compile() stopped: an edge (line ${l}) starts at <code>${a}</code>, but no node has that name.`,'compile');
     if(b!=='END'&&!env.nodes[b])throw LabErr(ln,`ValueError: Found edge ending at unknown node '${b}'`,`compile() stopped: an edge (line ${l}) points to <code>${b}</code>, but no node has that name.`,'compile')}
-   if(!env.edges.some(e=>e[0]==='START'))throw LabErr(ln,'ValueError: Graph must have an entrypoint','compile() stopped: there’s no edge from <code>START</code>, so it doesn’t know where a run begins.','compile');
-   env.apps[s.v]={nodes:{...env.nodes},order:[...env.order],edges:env.edges.map(e=>[...e])};env.names.add(s.v);ev.push({k:'compiled'})}
-  else if(s.k==='invoke'){need(s.app,ln);const G=env.apps[s.app];if(!G)throw LabErr(ln,`${s.app} is not a compiled graph`,`Only a compiled graph can run. Call <code>invoke()</code> on what <code>compile()</code> returned.`);
-   const st={};for(const [k,x] of Object.entries(s.input)){if('ref' in x)throw LabErr(ln,'use a value','The starting state uses plain values.');st[k]=x.v}
-   const tr=[],st0={...st};let cur='START',n=0,stop=null;
-   while(true){const outs=G.edges.filter(e=>e[0]===cur);if(!outs.length){stop={kind:'stop',at:cur};break}
-    if(outs.length>1){stop={kind:'two',at:cur};break}const nx=outs[0][1];if(nx==='END')break;if(++n>25){stop={kind:'loop'};break}
-    const fn=G.nodes[nx];let up;try{up=callNode(fn,st)}catch(e){if(e.kind==='key'){stop={...e,node:nx};break}throw e}
-    const bad=Object.keys(up).find(k=>!(k in env.cls.fields));if(bad){stop={kind:'field',node:nx,key:bad};break}
-    Object.assign(st,up);tr.push({node:nx,up,st:{...st}});cur=nx}
-   env.vars[s.v]={...st};env.names.add(s.v);ev.push({k:'run',tr,stop,st:{...st},input:st0});if(stop)break}
-  else if(s.k==='print'){const x=s.x;let m;
-   if((m=x.match(/^(\w+)\((\{.*\})\)$/))){need(m[1],ln);const fn=env.fns[m[1]];const inp={};for(const [k,v] of Object.entries(pyDict(m[2],ln)))inp[k]=v.v;
-    let up;try{up=callNode(fn,inp)}catch(e){if(e.kind==='key'){out.push({e:`KeyError: '${e.key}'`});ev.push({k:'test',fn:fn.name,err:e,input:inp});return {env,out,ev,err:LabErr(e.ln,`KeyError: '${e.key}'`,`<code>${fn.name}</code> reads <code>state["${e.key}"]</code>, but the test input has no <code>${e.key}</code>.`,'key')}}throw e}
-    out.push({o:pyRepr(up)});ev.push({k:'test',fn:fn.name,up,input:inp})}
-   else if((m=x.match(/^(\w+)\[(["'])(\w+)\2\]$/))){need(m[1],ln);const v=env.vars[m[1]];if(!(m[3] in v)){out.push({e:`KeyError: '${m[3]}'`});return {env,out,ev,err:LabErr(ln,`KeyError: '${m[3]}'`,`The final state has no <code>${m[3]}</code>.`,'key')}}out.push({o:typeof v[m[3]]==='string'?v[m[3]]:pyRepr(v[m[3]])})}
-   else throw LabErr(ln,'print what?','Here, print a node test like <code>print(fly({...}))</code>, or a result like <code>print(result["status"])</code>.')}}
+   for(const c of env.conds){if(c.src!=='START'&&!env.nodes[c.src])throw LabErr(ln,`ValueError: Found edge starting at unknown node '${c.src}'`,`compile() stopped: the conditional edge (line ${c.ln}) starts at <code>${c.src}</code>, but no node has that name.`,'compile');
+    for(const b of Object.values(c.map||{}))if(b!=='END'&&!env.nodes[b])throw LabErr(ln,`ValueError: Found edge ending at unknown node '${b}'`,`compile() stopped: the conditional edge (line ${c.ln}) can go to <code>${b}</code>, but no node has that name.`,'compile')}
+   if(!env.edges.some(e=>e[0]==='START')&&!env.conds.some(c=>c.src==='START'))throw LabErr(ln,'ValueError: Graph must have an entrypoint','compile() stopped: there’s no edge from <code>START</code>, so it doesn’t know where a run begins.','compile');
+   const app={nodes:{...env.nodes},order:[...env.order],edges:env.edges.map(e=>[...e]),conds:env.conds.map(c=>({...c})),saver};env.app=app;if(s.v){env.vals[s.v]={app};env.names.add(s.v)}ev.push({k:'compiled'})}
+  else if(s.k==='invoke'){const r=invoke(s.app,s.args,ln);if(s.v){env.vals[s.v]=r.result;env.names.add(s.v)}if(r.stop)break}
+  else if(s.k==='print'){const a=s.args;let m;
+   if(a.length===1&&(m=a[0].match(/^(\w+)\((.*)\)$/))&&env.fns[m[1]]){const fn=env.fns[m[1]];const inp=m[2]?evalX(m[2].replace(/^\w+=/,''),G0,ln):{};
+    if(!inp||typeof inp!=='object'||Array.isArray(inp))throw LabErr(ln,'test a node with a dict','Test a node with a state dictionary, like <code>'+fn.name+'({"fuel": 100})</code>.');
+    let up;try{up=callFn(fn,inp,{out})}catch(e){if(e.kind==='key'){out.push({e:`KeyError: '${e.key}'`});ev.push({k:'test',fn:fn.name,err:e,input:inp});return {env,out,ev,err:LabErr(e.ln,`KeyError: '${e.key}'`,`<code>${fn.name}</code> reads <code>state["${e.key}"]</code>, but the test input has no <code>${e.key}</code>.`,'key')}}
+     if(e.kind==='interrupt')throw LabErr(ln,'interrupt() outside a graph run',`<code>${fn.name}</code> calls <code>interrupt()</code>, which only pauses inside a graph run. Test it with <code>invoke()</code>.`);throw e}
+    out.push({o:pyStr(up)});ev.push({k:'test',fn:fn.name,up,input:inp});continue}
+   const parts=[];let stopped=false;
+   for(const x of a){try{parts.push(pyStr(look(x,ln)))}catch(e){if(e.kind==='stopped'){stopped=true;break}if(e.kind!=='pkey')throw e;out.push({e:`KeyError: '${e.key}'`});
+     const why=e.key==='__interrupt__'?'The run didn’t pause, so the result has no <code>__interrupt__</code>.'
+      :e.val&&e.val.__interrupt__?`The run paused before anything saved <code>${e.key}</code>. Resume it with <code>Command(resume=...)</code>, then print.`:`<code>${e.base}</code> has no <code>${e.key}</code>.`;
+     return {env,out,ev,err:LabErr(ln,`KeyError: '${e.key}'`,why,'key')}}}
+   if(stopped)break;out.push({o:parts.join(' ')})}}
  return {env,out,ev}}
-function fieldsOf(src){const m=src.match(/class \w+\(TypedDict\):\n((?:    .*\n?)*)/);return m?[...m[1].matchAll(/^    (\w+):/gm)].map(x=>x[1]):[]}
-function liveGraph(src){const nodes=[],edges=[];let m;const rn=/add_node\(\s*["'](\w+)["']/g,re=/add_edge\(\s*(START|END|["']\w+["'])\s*,\s*(START|END|["']\w+["'])\s*\)/g;
- while((m=rn.exec(src)))if(!nodes.includes(m[1]))nodes.push(m[1]);while((m=re.exec(src)))edges.push([m[1],m[2]].map(x=>x.replace(/["']/g,'')));return {nodes,edges}}
+function fieldsOf(src){const m=src.match(/class \w+\s*\(\s*TypedDict[^)]*\)\s*:[^\n]*\n((?:[ \t]+.*\n?|[ \t]*\n)*)/);return m?[...m[1].matchAll(/^[ \t]+(\w+)\s*:/gm)].map(x=>x[1]):[]}
+// the graph drawn under the scene, read straight from the code as the student types
+function liveGraph(src){src=src.split('\n').map(l=>tidy(l,false)).join('\n');const nodes=[],edges=[],asks=new Set(),fnOf={};let m;
+ const body=f=>{const b=src.match(new RegExp(`def\\s+${f}\\s*\\([^)]*\\)[^:\\n]*:[^\\n]*\\n((?:[ \\t]+.*\\n?|[ \\t]*\\n)*)`));return b?b[1]:''};
+ const rn=/add_node\(\s*(?:["'](\w+)["']\s*,\s*(\w+)|(\w+)\s*\))/g,re=/add_edge\(\s*(START|END|["']\w+["'])\s*,\s*(START|END|["']\w+["'])\s*\)/g,rc=/add_conditional_edges\(\s*(START|["']\w+["'])\s*,\s*(\w+)\s*(?:,\s*(\[[^\]]*\]|\{[^}]*\}))?/g;
+ while((m=rn.exec(src))){const n=m[1]||m[3];if(!nodes.includes(n))nodes.push(n);fnOf[n]=m[2]||m[3]}
+ while((m=re.exec(src)))edges.push([m[1],m[2]].map(x=>x.replace(/["']/g,'')));
+ for(const x of src.matchAll(/set_entry_point\(\s*["'](\w+)["']\s*\)/g))edges.push(['START',x[1]]);
+ for(const x of src.matchAll(/set_finish_point\(\s*["'](\w+)["']\s*\)/g))edges.push([x[1],'END']);
+ while((m=rc.exec(src))){const a=m[1].replace(/["']/g,'');const p=m[3]?(m[3][0]==='{'?m[3].replace(/(["'])\w+\1\s*:/g,''):m[3]):body(m[2]).replace(/^(?![ \t]*return).*$/gm,'');
+  [...new Set([...p.matchAll(/["'](\w+)["']|\b(END)\b/g)].map(x=>x[1]||x[2]))].forEach(b=>edges.push([a,b,1]))}
+ nodes.forEach(n=>{if(fnOf[n]&&/\binterrupt\s*\(/.test(body(fnOf[n])))asks.add(n)});
+ return {nodes,edges,asks}}
 
 /* ---------- the two scenes ---------- */
 const SKY='<defs><linearGradient id="lsky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FBF9F5"/><stop offset="1" stop-color="#EDE7DD"/></linearGradient></defs><rect width="640" height="280" fill="url(#lsky)"/><g fill="#D9D1C4">'+[[60,40],[180,24],[420,30],[560,52],[300,70],[120,96],[600,110]].map(([x,y])=>`<circle cx="${x}" cy="${y}" r="1.6"/>`).join('')+'</g><rect y="248" width="640" height="32" fill="#E3DACC"/>';
@@ -1356,18 +1566,22 @@ const SCENES={
   reset(){$('#rk').style.transform='';$('#fuelbar').setAttribute('height',0);$('#fuelbar').setAttribute('y',214);$('#hose').style.opacity=0;[0,1,2].forEach(i=>$('#lp'+i).setAttribute('fill',INK2));$('#fl').style.opacity=0;$('#sm').style.opacity=0;$('#boom').style.opacity=0;$('#cd').textContent=''},
   async act(n,up){if(n==='fuel_rocket'){SFX.fuel();$('#hose').style.opacity=1;await sleep(300);const h=Math.max(0,Math.min(1,(+up.fuel||0)/100))*36;$('#fuelbar').setAttribute('height',h);$('#fuelbar').setAttribute('y',214-h);await sleep(800);$('#hose').style.opacity=0}
    else if(n==='run_checks'){for(let i=0;i<3;i++){$('#lp'+i).setAttribute('fill','#1E9B6A');SFX.lamp(i);await sleep(300)}}
+   else if('approval' in up){$('#cd').textContent=/^y/i.test(String(up.approval))?'GO ✓':'NO GO';SFX.chime();await sleep(800)}
    else if(n==='launch'){for(const c of ['3','2','1']){$('#cd').textContent=c;SFX.beep();await sleep(550)}$('#cd').textContent='Lift-off!';SFX.beep(1);SFX.launch();$('#fl').style.opacity=1;$('#sm').style.opacity=.9;await sleep(200);$('#rk').style.transform='translateY(-330px)';await sleep(1500)}
    else await sleep(500)},
+  async pause(p){$('#cd').textContent='GO? Waiting…';SFX.ding();await sleep(1000)},
   async fail(f){if(f.kind==='key'&&f.node==='launch'){$('#cd').textContent='3… 2… 1…';SFX.beep();await sleep(700);$('#fl').style.opacity=.6;$('#sm').style.opacity=1;$('#rk').style.transform='translateY(-26px)';await sleep(450);$('#fl').style.opacity=0;$('#rk').style.transform='translate(40px,6px) rotate(68deg)';$('#boom').style.opacity=1;SFX.crash();$('#cd').textContent='Launch failed';await sleep(900)}
    else if(f.kind==='key'&&f.node==='run_checks'){SFX.alarm();for(let k=0;k<3;k++){[0,1,2].forEach(i=>$('#lp'+i).setAttribute('fill','#DC4B4B'));await sleep(250);[0,1,2].forEach(i=>$('#lp'+i).setAttribute('fill',INK2));await sleep(200)}}
    else if(f.kind==='stop'){SFX.stuck();$('#cd').textContent='3… ⏸';await sleep(600)}
    else{$('#cd').textContent='⚠';await sleep(400)}}},
  drone:{svg:DRONE,cls:'DroneState',
-  reset(){$('#dr').style.transform='translate(90px,138px)';$('#drs').classList.remove('spin');$('#pc').style.opacity=0;$('#pin').style.opacity=0;$('#pin').style.transform='translateY(-30px)';$('#sign').style.opacity=0;$('#bx').style.opacity=0;$('#cl').style.opacity=0;$('#sun').style.opacity=0;$('#dq').style.opacity=0;$('#cmood').textContent=''},
+  reset(){$('#dr').style.transform='translate(90px,138px)';$('#drs').classList.remove('spin');$('#pc').style.opacity=0;$('#pin').style.opacity=0;$('#pin').style.transform='translateY(-30px)';$('#sign').style.opacity=0;$('#bx').style.opacity=0;$('#cl').style.opacity=0;$('#sun').style.opacity=0;$('#dq').style.opacity=0;$('#dq').textContent='?';$('#cmood').textContent=''},
+  async begin(inp){const w=inp.weather;if(typeof w!=='string')return;if(/clear|sun/i.test(w)){SFX.chime();$('#sun').style.opacity=1}else{SFX.rain();$('#cl').style.opacity=1}await sleep(700)},
   async act(n,up,st){if(n==='find_address'){SFX.ding();$('#adr').textContent=up.address;$('#sign').style.opacity=1;$('#pin').style.opacity=1;$('#pin').style.transform='none';await sleep(800)}
    else if(n==='pack_parcel'){SFX.pop();$('#pc').style.opacity=1;await sleep(600)}
    else if(n==='check_weather'){SFX.rain();$('#cl').style.opacity=1;await sleep(700);if(/clear|sun/i.test(String(up.weather))){SFX.chime();$('#cl').style.opacity=0;$('#sun').style.opacity=1}await sleep(600)}
    else if(n==='fly'){SFX.hum(1.7);$('#dr').style.transform='translate(320px,60px)';await sleep(700);$('#dr').style.transform='translate(524px,150px)';await sleep(900)}
+   else if(n==='stay'){SFX.stuck();$('#dq').textContent='🏠';$('#dq').style.opacity=1;$('#cmood').textContent='☔';await sleep(900)}
    else if(n==='drop_parcel'){SFX.drop();$('#pc').style.opacity=0;$('#bx').style.opacity=1;$('#cmood').textContent='😄';await sleep(800)}
    else await sleep(500)},
   async fail(f){if(f.kind==='key'&&f.node==='fly'){SFX.hum(2.4);$('#dr').style.transform='translate(250px,70px)';await sleep(700);$('#dq').style.opacity=1;$('#drs').classList.add('spin');SFX.lost();await sleep(1600)}
@@ -1375,74 +1589,114 @@ const SCENES={
    else if(f.kind==='stop'){SFX.stuck();$('#dq').textContent='⏸';$('#dq').style.opacity=1;await sleep(600);$('#dq').textContent='?'}
    else await sleep(400)}}};
 
-/* ---------- the missions (same steps and checks as the blocks game, shorter words) ---------- */
-const R_HEAD='from typing_extensions import TypedDict\nfrom langgraph.graph import END, START, StateGraph\n\nclass RocketState(TypedDict):\n    fuel: int\n    checks: str\n    status: str\n\ndef fuel_rocket(state: RocketState):\n    return {"fuel": 100}\n\ndef run_checks(state: RocketState):\n    fuel = state["fuel"]\n    return {"checks": "all green"}\n\ndef launch(state: RocketState):\n    checks = state["checks"]\n    return {"status": "launched"}\n\nbuilder = StateGraph(RocketState)\nbuilder.add_node("fuel_rocket", fuel_rocket)\nbuilder.add_node("run_checks", run_checks)\n';
-const R_TAIL='\nrocket = builder.compile()\nresult = rocket.invoke({"fuel": 0})\nprint(result["status"])';
-const D_HEAD=w=>`from typing_extensions import TypedDict\nfrom langgraph.graph import END, START, StateGraph\n\nclass DroneState(TypedDict):\n    address: str\n    parcel: str\n    position: str\n    delivered: bool\n${w?'    ___\n':''}\ndef find_address(state: DroneState):\n    return {"address": "12 MG Road"}\n\ndef pack_parcel(state: DroneState):\n    return {"parcel": "books"}\n\n${w?'def check_weather(state: DroneState):\n    ___\n\n':''}def fly(state: DroneState):\n    address = state["address"]\n    return {"position": address}\n\ndef drop_parcel(state: DroneState):\n    parcel = state["parcel"]\n    return {"delivered": True}\n\nbuilder = StateGraph(DroneState)\nbuilder.add_node("find_address", find_address)\nbuilder.add_node("pack_parcel", pack_parcel)\n${w?'___\n':''}builder.add_node("fly", fly)\nbuilder.add_node("drop_parcel", drop_parcel)\n\n`;
-const D_TAIL='\ndrone = builder.compile()\nresult = drone.invoke({"delivered": False})\nprint(result["delivered"])';
-const D_GOOD='builder.add_edge(START, "find_address")\nbuilder.add_edge("find_address", "pack_parcel")\nbuilder.add_edge("pack_parcel", "fly")\nbuilder.add_edge("fly", "drop_parcel")\nbuilder.add_edge("drop_parcel", END)\n';
-const ranTo=R=>R.ev.find(e=>e.k==='run');
+/* ---------- the missions: the student writes the whole program, step by step. Each step starts from their own code of the step before ---------- */
+const IMPORTS='from typing_extensions import TypedDict\nfrom langgraph.graph import END, START, StateGraph\n';
+const R1=IMPORTS+'\nclass RocketState(TypedDict):\n    fuel: int\n    checks: str\n    status: str\n';
+const R2=R1+'\ndef fuel_rocket(state: RocketState):\n    return {"fuel": 100}\n\ndef run_checks(state: RocketState):\n    fuel = state["fuel"]\n    return {"checks": "all green"}\n\ndef launch(state: RocketState):\n    checks = state["checks"]\n    return {"status": "launched"}\n';
+const R3=R2+'\nbuilder = StateGraph(RocketState)\nbuilder.add_node("fuel_rocket", fuel_rocket)\nbuilder.add_node("run_checks", run_checks)\nbuilder.add_node("launch", launch)\n\nbuilder.add_edge(START, "fuel_rocket")\nbuilder.add_edge("fuel_rocket", "run_checks")\nbuilder.add_edge("run_checks", "launch")\nbuilder.add_edge("launch", END)\n\nrocket = builder.compile()\nresult = rocket.invoke({"fuel": 0})\nprint(result["status"])\n';
+const R4=IMPORTS+'from langgraph.checkpoint.memory import InMemorySaver\nfrom langgraph.types import Command, interrupt\n\nclass RocketState(TypedDict):\n    fuel: int\n    checks: str\n    approval: str\n    status: str\n'
+ +R2.slice(R1.length).replace('\ndef launch(','\ndef ask_control(state: RocketState):\n    answer = interrupt("Launch?")\n    return {"approval": answer}\n\ndef launch(')
+ +'\nbuilder = StateGraph(RocketState)\nbuilder.add_node("fuel_rocket", fuel_rocket)\nbuilder.add_node("run_checks", run_checks)\nbuilder.add_node("ask_control", ask_control)\nbuilder.add_node("launch", launch)\n\nbuilder.add_edge(START, "fuel_rocket")\nbuilder.add_edge("fuel_rocket", "run_checks")\nbuilder.add_edge("run_checks", "ask_control")\nbuilder.add_edge("ask_control", "launch")\nbuilder.add_edge("launch", END)\n\nrocket = builder.compile(checkpointer=InMemorySaver())\nconfig = {"configurable": {"thread_id": "1"}}\n\nresult = rocket.invoke({"fuel": 0}, config)\nprint(result["__interrupt__"])\n\nresult = rocket.invoke(Command(resume="yes"), config)\nprint(result["status"])\n';
+const D1=IMPORTS+'\nclass DroneState(TypedDict):\n    address: str\n    weather: str\n    position: str\n    delivered: bool\n\ndef find_address(state: DroneState):\n    return {"address": "12 MG Road"}\n\ndef fly(state: DroneState):\n    address = state["address"]\n    return {"position": address}\n\ndef drop_parcel(state: DroneState):\n    return {"delivered": True}\n';
+const D2=D1+'\nbuilder = StateGraph(DroneState)\nbuilder.add_node("find_address", find_address)\nbuilder.add_node("fly", fly)\nbuilder.add_node("drop_parcel", drop_parcel)\n\nbuilder.add_edge(START, "find_address")\nbuilder.add_edge("find_address", "fly")\nbuilder.add_edge("fly", "drop_parcel")\nbuilder.add_edge("drop_parcel", END)\n\ndrone = builder.compile()\nresult = drone.invoke({"weather": "clear"})\nprint(result["delivered"])\n';
+const D3=D1+'\ndef stay(state: DroneState):\n    return {"position": "depot"}\n\ndef route(state: DroneState):\n    if state["weather"] == "clear":\n        return "fly"\n    else:\n        return "stay"\n'
+ +'\nbuilder = StateGraph(DroneState)\nbuilder.add_node("find_address", find_address)\nbuilder.add_node("fly", fly)\nbuilder.add_node("drop_parcel", drop_parcel)\nbuilder.add_node("stay", stay)\n\nbuilder.add_edge(START, "find_address")\nbuilder.add_conditional_edges("find_address", route, ["fly", "stay"])\nbuilder.add_edge("fly", "drop_parcel")\nbuilder.add_edge("drop_parcel", END)\nbuilder.add_edge("stay", END)\n\ndrone = builder.compile()\nresult = drone.invoke({"weather": "storm"})\nprint(result["position"])\n';
+// the starting code of a step: the student's code from the step before (or the model answer), then what to write next as comments
+const from=(prev,todo)=>p=>(String(p||prev).replace(/\s+$/,'')+'\n\n'+todo+'\n');
+const runsOf=R=>R.ev.filter(e=>e.k==='run'),ranTo=R=>runsOf(R)[0];
+const upOf=(R,f,i=0)=>{const t=R.ev.filter(e=>e.k==='test'&&e.fn===f&&!e.err);return t[i]&&t[i].up};
+const TYPE={int:'a number',str:'text',bool:'True or False'};
+function needState(R,cls,list){const c=R.env.cls;if(!c)return `Define the state: <code>class ${cls}(TypedDict):</code>, then one indented line per field.`;if(c.name!==cls)return `Call the state class <code>${cls}</code>.`;
+ for(const [k,t] of list){if(!(k in c.fields))return `<code>${cls}</code> needs a field called <code>${k}</code>.`;if(c.fields[k]!==t)return `<code>${k}</code> holds ${TYPE[t]}, so its type is <code>${t}</code>.`}return null}
+function needFns(R,list){for(const f of list)if(!R.env.fns[f])return `Write a function called <code>${f}</code>: <code>def ${f}(state: ...):</code>`;return null}
+const reads=(R,f,k)=>R.env.fns[f].reads.some(r=>r.key===k)?null:`<code>${f}</code> reads the ${k} first: <code>${k} = state["${k}"]</code>.`;
+const noRun=a=>`Build the graph, compile it, and run it: <code>result = ${a}.invoke(...)</code>.`;
+const order=(r,list)=>r.tr.filter(x=>x.node).map(x=>x.fn).join(',')===list.join(',');
 const MISSIONS=[
- {key:'rocket',title:'Rocket launch',file:'rocket.py',intro:'Launch a rocket. Its graph has three nodes: fuel_rocket, run_checks and launch.',steps:[
-  {h:'Design the state',
-   brief:'The state has three fields: <code>fuel</code> is a number (<code>int</code>), and <code>checks</code> and <code>status</code> are text (<code>str</code>). Type the two missing fields.',
-   code:'from typing_extensions import TypedDict\n\nclass RocketState(TypedDict):\n    fuel: int\n    ___\n    ___',
-   check(R){const f=R.env.cls&&R.env.cls.fields||{};for(const [k,t] of [['fuel','int'],['checks','str'],['status','str']]){if(!(k in f))return `The state needs a field called <code>${k}</code>.`;if(f[k]!==t)return `<code>${k}</code> holds ${t==='int'?'a number':'text'}, so its type is <code>${t}</code>.`}
-    if(Object.keys(f).length>3)return 'The rocket needs only three fields: fuel, checks and status.';return null},
+ {key:'rocket',title:'Rocket launch',file:'rocket.py',intro:'Launch a rocket, but only after mission control says yes.',steps:[
+  {h:'Define the state',
+   brief:'Write <code>RocketState</code>, a <code>TypedDict</code> with three fields: <code>fuel</code> is a number (<code>int</code>), <code>checks</code> and <code>status</code> are text (<code>str</code>).',
+   start:()=>IMPORTS+'\n# Step 1: define the state.\n# RocketState is a TypedDict with 3 fields: fuel (a number), checks (text), status (text).\n',
+   check:R=>needState(R,'RocketState',[['fuel','int'],['checks','str'],['status','str']]),
    good:'Three fields. Each node will fill one of them.',
-   hints:['Each field is one line, <code>name: type</code>, indented like <code>fuel: int</code>.','<code>checks: str</code> on one line, <code>status: str</code> on the next.'],
-   answer:'from typing_extensions import TypedDict\n\nclass RocketState(TypedDict):\n    fuel: int\n    checks: str\n    status: str'},
-  {h:'Write a node',
-   brief:'<code>run_checks</code> reads the fuel. Write its last line so it returns <code>"all green"</code> in the <code>checks</code> field. The <code>print</code> line tests it.',
-   code:'from typing_extensions import TypedDict\n\nclass RocketState(TypedDict):\n    fuel: int\n    checks: str\n    status: str\n\ndef fuel_rocket(state: RocketState):\n    return {"fuel": 100}\n\ndef run_checks(state: RocketState):\n    fuel = state["fuel"]\n    ___\n\nprint(run_checks({"fuel": 100}))',
-   check(R){const t=R.ev.find(e=>e.k==='test'&&e.fn==='run_checks');if(!t||!t.up)return 'Keep the test line: <code>print(run_checks({"fuel": 100}))</code>.';if(!('checks' in t.up))return 'The update goes in the <code>checks</code> field.';if(typeof t.up.checks!=='string')return '<code>checks</code> is text, so its value goes in quotes.';return null},
-   good:'It returned only its update. A node is a plain function, so you can test it alone.',
-   hints:['A node returns a dictionary: <code>return {"key": value}</code>.','<code>return {"checks": "all green"}</code>, indented 4 spaces.'],
-   answer:'from typing_extensions import TypedDict\n\nclass RocketState(TypedDict):\n    fuel: int\n    checks: str\n    status: str\n\ndef fuel_rocket(state: RocketState):\n    return {"fuel": 100}\n\ndef run_checks(state: RocketState):\n    fuel = state["fuel"]\n    return {"checks": "all green"}\n\nprint(run_checks({"fuel": 100}))'},
-  {h:'Build it and launch',
-   brief:'Add the <code>launch</code> node, then 4 edges: <code>START</code> → fuel_rocket → run_checks → launch → <code>END</code>.',
-   code:R_HEAD+'___\n\n___\n___\n___\n___\n'+R_TAIL,
-   check(R){const r=ranTo(R);if(!r)return 'Keep the last lines: <code>compile()</code>, <code>invoke()</code> and <code>print()</code>.';if(r.stop)return 'fail';const n=r.tr.map(x=>x.node).join(',');if(n!=='fuel_rocket,run_checks,launch')return 'All three nodes must run, in order: fuel_rocket, run_checks, launch.';return null},
+   hints:['<code>class RocketState(TypedDict):</code>, then one indented line per field: <code>name: type</code>.','<code>fuel: int</code>, <code>checks: str</code>, <code>status: str</code>, each on its own indented line.'],
+   answer:R1},
+  {h:'Write the nodes',
+   brief:'Write three nodes. <code>fuel_rocket</code> returns <code>{"fuel": 100}</code>. <code>run_checks</code> reads <code>state["fuel"]</code> and returns <code>{"checks": "all green"}</code>. <code>launch</code> reads <code>state["checks"]</code> and returns <code>{"status": "launched"}</code>. Run tests each one.',
+   start:from(R1,'# Step 2: write the three nodes. Each one takes the state and returns a dict.\n#   fuel_rocket: returns {"fuel": 100}\n#   run_checks: reads state["fuel"], returns {"checks": "all green"}\n#   launch: reads state["checks"], returns {"status": "launched"}'),
+   demo:[['fuel_rocket',{fuel:0}],['run_checks',{fuel:100}],['launch',{fuel:100,checks:'all green'}]],
+   check(R){const e=needFns(R,['fuel_rocket','run_checks','launch'])||reads(R,'run_checks','fuel')||reads(R,'launch','checks');if(e)return e;
+    const a=upOf(R,'fuel_rocket'),b=upOf(R,'run_checks'),c=upOf(R,'launch');
+    if(!a||typeof a.fuel!=='number')return '<code>fuel_rocket</code> returns the fuel as a number: <code>{"fuel": 100}</code>.';
+    if(!b||typeof b.checks!=='string')return '<code>run_checks</code> returns text in the <code>checks</code> field: <code>{"checks": "all green"}</code>.';
+    if(!c||c.status!=='launched')return '<code>launch</code> returns <code>{"status": "launched"}</code>.';return null},
+   good:'Each node returned only its update. A node is a plain function, so it can be tested alone.',
+   hints:['A node is <code>def name(state: RocketState):</code> with an indented <code>return {"key": value}</code>.','In <code>run_checks</code>: <code>fuel = state["fuel"]</code>, then <code>return {"checks": "all green"}</code>. <code>launch</code> is the same with <code>checks</code> and <code>status</code>.'],
+   answer:R2},
+  {h:'Build the graph and launch',
+   brief:'Create the builder with <code>StateGraph(RocketState)</code>, add the 3 nodes, then the edges <code>START</code> → fuel_rocket → run_checks → launch → <code>END</code>. Compile it, run it with <code>invoke({"fuel": 0})</code>, and print the status.',
+   start:from(R2,'# Step 3: build the graph and run it.\n#   Create the builder from RocketState and add the 3 nodes.\n#   Edges: START -> fuel_rocket -> run_checks -> launch -> END\n#   Compile it, run it with invoke({"fuel": 0}), and print result["status"].'),
+   check(R){const r=ranTo(R);if(!r)return noRun('rocket');if(r.stop)return 'fail';if(!order(r,['fuel_rocket','run_checks','launch']))return 'The three functions must run in order: fuel_rocket, then run_checks, then launch. Check your edges.';if(r.st.status!=='launched')return 'The status should be <code>launched</code>.';return null},
    good:'Lift-off! invoke() ran every node along your edges.',
-   hints:['Add it like the others: <code>builder.add_node("launch", launch)</code>. An edge is <code>builder.add_edge("a", "b")</code>.','<code>(START, "fuel_rocket")</code>, <code>("fuel_rocket", "run_checks")</code>, <code>("run_checks", "launch")</code>, <code>("launch", END)</code>.'],
-   answer:R_HEAD+'builder.add_node("launch", launch)\n\nbuilder.add_edge(START, "fuel_rocket")\nbuilder.add_edge("fuel_rocket", "run_checks")\nbuilder.add_edge("run_checks", "launch")\nbuilder.add_edge("launch", END)\n'+R_TAIL},
-  {h:'Crash test',
-   brief:'Break it on purpose: change the edges so <code>launch</code> runs <b>before</b> <code>run_checks</code>. Then run it.',
-   code:null,
-   check(R){const r=ranTo(R);if(r&&r.stop&&r.stop.kind==='key'&&r.stop.node==='launch')return null;if(r&&!r.stop)return 'It still launched. Make <code>launch</code> run before <code>run_checks</code>.';return 'fail'},
-   expectFail:true,
-   good:'<code>launch</code> reads <code>state["checks"]</code>, but run_checks hadn’t saved it yet. A node can only read what earlier nodes saved.',
-   hints:['Point the edge after <code>fuel_rocket</code> to <code>"launch"</code>.','<code>(START, "fuel_rocket")</code>, <code>("fuel_rocket", "launch")</code>, <code>("launch", "run_checks")</code>, <code>("run_checks", END)</code>.'],
-   answer:R_HEAD+'builder.add_node("launch", launch)\n\nbuilder.add_edge(START, "fuel_rocket")\nbuilder.add_edge("fuel_rocket", "launch")\nbuilder.add_edge("launch", "run_checks")\nbuilder.add_edge("run_checks", END)\n'+R_TAIL}]},
- {key:'drone',title:'Delivery drone',file:'drone.py',intro:'A delivery drone: find the address, pack the parcel, fly there, drop the parcel.',steps:[
-  {h:'Read the state',
-   brief:'<code>fly</code> needs the address. Fill its first line: read <code>state["address"]</code> into a variable called <code>address</code>.',
-   code:'from typing_extensions import TypedDict\n\nclass DroneState(TypedDict):\n    address: str\n    parcel: str\n    position: str\n    delivered: bool\n\ndef fly(state: DroneState):\n    ___\n    return {"position": address}\n\nprint(fly({"address": "12 MG Road"}))',
-   check(R){const f=R.env.fns.fly;if(!f||!f.reads.some(r=>r.key==='address'&&r.v==='address'))return 'Read it into <code>address</code>, from <code>state["address"]</code>.';return null},
+   hints:['<code>builder = StateGraph(RocketState)</code>, then <code>builder.add_node("launch", launch)</code> for each node, and <code>builder.add_edge("a", "b")</code> for each edge.','<code>rocket = builder.compile()</code>, <code>result = rocket.invoke({"fuel": 0})</code>, <code>print(result["status"])</code>.'],
+   answer:R3},
+  {h:'Human in the loop',
+   brief:'Mission control must say yes before launch. Add <code>approval: str</code> to the state. Write <code>ask_control</code>: <code>answer = interrupt("Launch?")</code>, then return it in <code>approval</code>. Run it between run_checks and launch. Compile with a checkpointer, invoke with a <code>thread_id</code> config so the run pauses, then resume it with <code>Command(resume="yes")</code>.',
+   start:from(R3,'# Step 4: human in the loop. Mission control must say "yes" before launch.\n#   Import InMemorySaver from langgraph.checkpoint.memory, and Command, interrupt from langgraph.types.\n#   Add approval (text) to RocketState.\n#   Write ask_control: answer = interrupt("Launch?"), return the answer in approval.\n#   Run ask_control between run_checks and launch.\n#   Compile with a checkpointer, and make a config with a thread_id.\n#   invoke(..., config) pauses at ask_control. Resume it with Command(resume="yes") and the same config.'),
+   check(R){const e=needState(R,'RocketState',[['fuel','int'],['checks','str'],['approval','str'],['status','str']]);if(e)return e;
+    const ask=Object.values(R.env.fns).find(f=>f.asks);if(!ask)return 'Write a node that pauses: <code>answer = interrupt("Launch?")</code>.';
+    const rs=runsOf(R);if(!rs.length)return noRun('rocket');const a=rs[0];if(a.stop)return 'fail';
+    if(!a.pause)return 'The run didn’t pause. Add your <code>interrupt()</code> node to the graph, between run_checks and launch.';
+    if(a.tr.some(x=>x.fn==='launch'))return '<code>launch</code> ran before the pause. Mission control must answer before launch.';
+    if(!a.tr.some(x=>x.fn==='run_checks'))return 'Pause after <code>run_checks</code>, so mission control sees the checks first.';
+    const b=rs.find(x=>x.resumed);if(!b)return 'The run is paused. Resume it with the same config: <code>rocket.invoke(Command(resume="yes"), config)</code>.';if(b.stop)return 'fail';
+    if(!/^y(es)?$/i.test(String(b.st.approval)))return 'Answer <code>"yes"</code>, and save it: <code>return {"approval": answer}</code>.';
+    if(b.st.status!=='launched')return 'After the resume, <code>launch</code> must run.';return null},
+   good:'Paused for a human, then resumed with their answer. The checkpointer kept the run on thread 1 while it waited.',
+   hints:['<code>answer = interrupt("Launch?")</code>, then <code>return {"approval": answer}</code>. Edges: run_checks → ask_control → launch.','<code>rocket = builder.compile(checkpointer=InMemorySaver())</code>, <code>config = {"configurable": {"thread_id": "1"}}</code>, <code>rocket.invoke({"fuel": 0}, config)</code>, then <code>rocket.invoke(Command(resume="yes"), config)</code>.'],
+   answer:R4}]},
+ {key:'drone',title:'Delivery drone',file:'drone.py',intro:'A delivery drone flies in clear weather, and stays at the depot in a storm.',steps:[
+  {h:'The state and the nodes',
+   brief:'Write <code>DroneState</code> with <code>address</code>, <code>weather</code>, <code>position</code> (text) and <code>delivered</code> (<code>bool</code>). Then three nodes: <code>find_address</code> returns <code>{"address": "12 MG Road"}</code>, <code>fly</code> reads <code>state["address"]</code> and returns it as the <code>position</code>, <code>drop_parcel</code> returns <code>{"delivered": True}</code>.',
+   start:()=>IMPORTS+'\n# Step 1: define the state and write three nodes.\n#   DroneState fields: address, weather, position (text), delivered (True or False)\n#   find_address: returns {"address": "12 MG Road"}\n#   fly: reads state["address"], returns it as the position\n#   drop_parcel: returns {"delivered": True}\n',
+   demo:[['find_address',{weather:'clear'}],['fly',{weather:'clear',address:'12 MG Road'}],['drop_parcel',{weather:'clear',address:'12 MG Road',position:'12 MG Road'}]],
+   check(R){const e=needState(R,'DroneState',[['address','str'],['weather','str'],['position','str'],['delivered','bool']])||needFns(R,['find_address','fly','drop_parcel'])||reads(R,'fly','address');if(e)return e;
+    const a=upOf(R,'find_address'),b=upOf(R,'fly'),c=upOf(R,'drop_parcel');
+    if(!a||typeof a.address!=='string')return '<code>find_address</code> returns text in <code>address</code>: <code>{"address": "12 MG Road"}</code>.';
+    if(!b||b.position!=='12 MG Road')return '<code>fly</code> returns the address it read: <code>{"position": address}</code>.';
+    if(!c||c.delivered!==true)return '<code>drop_parcel</code> returns <code>{"delivered": True}</code>.';return null},
    good:'fly read the address from the state, and flew there.',
-   hints:['The pattern is <code>name = state["key"]</code>, indented 4 spaces.','<code>address = state["address"]</code>'],
-   answer:'from typing_extensions import TypedDict\n\nclass DroneState(TypedDict):\n    address: str\n    parcel: str\n    position: str\n    delivered: bool\n\ndef fly(state: DroneState):\n    address = state["address"]\n    return {"position": address}\n\nprint(fly({"address": "12 MG Road"}))'},
-  {h:'Fix the route',
-   brief:'A teammate wired the edges. Run it first and watch. Then fix the edges and run it again.',
-   code:D_HEAD(false)+'builder.add_edge(START, "fly")\nbuilder.add_edge("fly", "find_address")\nbuilder.add_edge("find_address", "pack_parcel")\nbuilder.add_edge("pack_parcel", "drop_parcel")\nbuilder.add_edge("drop_parcel", END)\n'+D_TAIL,
-   check(R){const r=ranTo(R);if(!r)return 'Keep the last lines: <code>compile()</code>, <code>invoke()</code> and <code>print()</code>.';if(r.stop)return 'fail';if(r.st.delivered!==true)return 'The parcel wasn’t delivered. Every node must run.';return null},
-   failNote:'Each node must run <b>after</b> the node that saves what it reads.',
+   hints:['<code>delivered: bool</code> holds True or False. The others are <code>str</code>.','In <code>fly</code>: <code>address = state["address"]</code>, then <code>return {"position": address}</code>.'],
+   answer:D1},
+  {h:'Build it and deliver',
+   brief:'Build the graph from <code>DroneState</code>: add the 3 nodes and the edges <code>START</code> → find_address → fly → drop_parcel → <code>END</code>. Compile it, run it with <code>invoke({"weather": "clear"})</code>, and print <code>delivered</code>.',
+   start:from(D1,'# Step 2: build the graph and deliver.\n#   Create the builder from DroneState and add the 3 nodes.\n#   Edges: START -> find_address -> fly -> drop_parcel -> END\n#   Compile it, run it with invoke({"weather": "clear"}), and print result["delivered"].'),
+   check(R){const r=ranTo(R);if(!r)return noRun('drone');if(r.stop)return 'fail';if(!order(r,['find_address','fly','drop_parcel']))return 'The functions must run in order: find_address, then fly, then drop_parcel. Check your edges.';if(r.st.delivered!==true)return 'The parcel wasn’t delivered.';return null},
    good:'Delivered! Each node ran after the node whose field it reads.',
-   hints:['<code>fly</code> reads <code>address</code>, so it runs after <code>find_address</code>. <code>drop_parcel</code> reads <code>parcel</code>, so it runs after <code>pack_parcel</code>.','START → find_address → pack_parcel → fly → drop_parcel → END'],
-   answer:D_HEAD(false)+D_GOOD+D_TAIL},
-  {h:'Add a node in the middle',
-   brief:'Check the weather before flying: add a field <code>weather: str</code>, make <code>check_weather</code> return <code>{"weather": "clear"}</code>, add the node, and run it between <code>pack_parcel</code> and <code>fly</code>.',
-   code:D_HEAD(true)+D_GOOD+D_TAIL,
-   check(R){const f=R.env.cls&&R.env.cls.fields||{};if(!('weather' in f))return 'Add the field <code>weather: str</code> to <code>DroneState</code>.';const r=ranTo(R);if(!r)return 'Keep the last lines: <code>compile()</code>, <code>invoke()</code> and <code>print()</code>.';if(r.stop)return 'fail';
-    const n=r.tr.map(x=>x.node),a=n.indexOf('pack_parcel'),b=n.indexOf('check_weather'),c=n.indexOf('fly');if(b<0)return 'check_weather didn’t run. Add an edge to it.';if(!(a<b&&b<c))return 'check_weather should run after pack_parcel, and before fly.';return null},
-   good:'Weather checked, parcel delivered. You changed the builder code and ran it again: a fresh builder.',
-   hints:['Field: <code>weather: str</code>. Node: <code>return {"weather": "clear"}</code>. Add it: <code>builder.add_node("check_weather", check_weather)</code>.','Replace <code>("pack_parcel", "fly")</code> with <code>("pack_parcel", "check_weather")</code> and <code>("check_weather", "fly")</code>.'],
-   answer:D_HEAD(false).replace('    delivered: bool\n','    delivered: bool\n    weather: str\n').replace('def fly(','def check_weather(state: DroneState):\n    return {"weather": "clear"}\n\ndef fly(').replace('builder.add_node("fly", fly)','builder.add_node("check_weather", check_weather)\nbuilder.add_node("fly", fly)')+D_GOOD.replace('builder.add_edge("pack_parcel", "fly")\n','builder.add_edge("pack_parcel", "check_weather")\nbuilder.add_edge("check_weather", "fly")\n')+D_TAIL}]}];
+   hints:['<code>builder = StateGraph(DroneState)</code>, three <code>add_node</code> lines, four <code>add_edge</code> lines.','<code>drone = builder.compile()</code>, <code>result = drone.invoke({"weather": "clear"})</code>, <code>print(result["delivered"])</code>.'],
+   answer:D2},
+  {h:'A conditional edge',
+   brief:'In a storm the drone must stay at the depot. Write <code>stay</code> (returns <code>{"position": "depot"}</code>) and a router <code>route</code>: if <code>state["weather"]</code> is <code>"clear"</code> it returns <code>"fly"</code>, otherwise <code>"stay"</code>. Swap the edge find_address → fly for a conditional edge that calls <code>route</code>. <code>stay</code> goes to <code>END</code>. Run it with <code>{"weather": "storm"}</code>.',
+   start:from(D2,'# Step 3: a conditional edge. In a storm, the drone stays at the depot.\n#   Write stay: returns {"position": "depot"}\n#   Write route: if state["weather"] is "clear", return "fly". Otherwise return "stay".\n#   Replace the edge find_address -> fly with a conditional edge from find_address that calls route.\n#   Add stay as a node, with an edge from stay to END.\n#   Run it with {"weather": "storm"} and print result["position"].'),
+   demo:[['route',{weather:'clear',address:'12 MG Road'}],['route',{weather:'storm',address:'12 MG Road'}]],
+   check(R){const e=needFns(R,['stay','route']);if(e)return e;
+    if(upOf(R,'route',0)!=='fly')return '<code>route</code> should return <code>"fly"</code> when the weather is <code>"clear"</code>.';
+    if(upOf(R,'route',1)!=='stay')return '<code>route</code> should return <code>"stay"</code> in a storm.';
+    const G=R.env.app;if(!G)return noRun('drone');if(!Object.values(G.nodes).some(f=>f.name==='stay'))return 'Add the node: <code>builder.add_node("stay", stay)</code>.';
+    if(!G.conds.some(c=>G.nodes[c.src]&&G.nodes[c.src].name==='find_address'&&c.fn.name==='route'))return 'Add a conditional edge from <code>find_address</code> that calls <code>route</code>.';
+    const rs=runsOf(R);if(!rs.length)return noRun('drone');if(rs.some(r=>r.stop))return 'fail';
+    const storm=rs.find(r=>r.input.weather!=='clear');if(!storm)return 'Now run it in a storm: <code>drone.invoke({"weather": "storm"})</code>.';
+    if(storm.tr.some(x=>x.fn==='fly'))return 'In a storm the drone must not fly.';if(storm.st.position!=='depot')return 'In a storm, <code>stay</code> must run and set the position to <code>"depot"</code>.';
+    const clear=rs.find(r=>r.input.weather==='clear');if(clear&&clear.st.delivered!==true)return 'In clear weather the parcel must still be delivered.';return null},
+   good:'In a storm, route sent the drone to stay. In clear weather it flies. One edge, two paths: that is a conditional edge.',
+   hints:['<code>route</code>: <code>if state["weather"] == "clear":</code> <code>return "fly"</code>, <code>else:</code> <code>return "stay"</code>.','<code>builder.add_conditional_edges("find_address", route, ["fly", "stay"])</code> and <code>builder.add_edge("stay", END)</code>.'],
+   answer:D3}]}];
 
 // where each hint points in the editor: one pattern per hint, matched line by line
-const SPOTS={rocket:[[/___|^\s+(checks|status)\b/,/___|^\s+(checks|status)\b/],[/___|^\s+return \{"checks/,/___|^\s+return \{"checks/],[/___|add_node\("launch"/,/___|add_edge\(/],[/add_edge\(\s*"fuel_rocket"/,/add_edge\(/]],
- drone:[[/___|^\s+address\s*=/,/___|^\s+address\s*=/],[/add_edge\(/,/add_edge\(/],[/___|weather|add_node\("fly"/,/add_edge\(\s*"(pack_parcel|check_weather)"/]]};
-MISSIONS.forEach(M=>M.steps.forEach((s,i)=>s.spot=SPOTS[M.key][i]));
+const SPOTS={rocket:[[/class RocketState|^\s+\w+\s*:\s*\w+\s*$/,/^\s+\w+\s*:\s*\w+\s*$/],[/^def /,/^\s+(\w+\s*=\s*state|return)/],[/StateGraph|add_node/,/compile|invoke|print/],[/interrupt|approval/,/compile|config|Command/]],
+ drone:[[/class DroneState|^\s+\w+\s*:\s*\w+\s*$/,/def fly|^\s+(address\s*=|return \{\s*"position")/],[/StateGraph|add_node|add_edge/,/compile|invoke|print/],[/def route|^\s+(if|else|return\s*["'])/,/add_conditional_edges|add_edge\(\s*["'](find_address|stay)["']/]]};
+// the first hint of a step also points at that step's own comment block, so it shows where to write even before there's code
+MISSIONS.forEach(M=>M.steps.forEach((s,i)=>{const sp=SPOTS[M.key][i],todo=new RegExp(`^# Step ${i+1}\\b`);s.spot=[new RegExp(`(?:${sp[0].source})|(?:${todo.source})`),sp[1]]}));
 
 /* ---------- the lab screen, in the exam's style ---------- */
 const LABR={n:6,title:'Coding missions',short:'Code it',hue:'#E2A031',icon:'code',sub:'Final part',head:'Coding missions'};
@@ -1465,27 +1719,44 @@ function mkEditor(host){host.innerHTML='<div class="edw"><div class="gut" id="gu
   else if(e.key==='Enter'&&(e.ctrlKey||e.metaKey)){e.preventDefault();labRun()}
   else if(e.key==='Enter'&&v.indexOf('___',a)>=0){e.preventDefault();edt.selectionStart=edt.selectionEnd=v.indexOf('___',a)}
   else if(e.key==='Enter'){e.preventDefault();const ls=v.lastIndexOf('\n',a-1)+1,line=v.slice(ls,a),ind=line.match(/^ */)[0].length+(/:\s*$/.test(line)?4:0);put('\n'+' '.repeat(ind))}})}
-function drawStrip(){const s=$('#lstrip');if(!s||!edt)return;const {nodes,edges}=liveGraph(edt.value),known=new Set(['START','END',...nodes]);
- const ghosts=[...new Set(edges.flat().filter(n=>!known.has(n)))],order=['START'],seen=new Set(order);let cur='START';
- while(true){const e=edges.find(([a,b])=>a===cur&&!seen.has(b)&&known.has(b));if(!e)break;cur=e[1];order.push(cur);seen.add(cur);if(cur==='END')break}
- nodes.forEach(n=>{if(!seen.has(n)){order.push(n);seen.add(n)}});if(!seen.has('END'))order.push('END');order.push(...ghosts);
- const used=new Set(edges.flat()),back=edges.some(([a,b])=>order.indexOf(b)>=0&&order.indexOf(b)<order.indexOf(a)),over=edges.some(([a,b])=>order.indexOf(b)>order.indexOf(a)+1),G=40,PH=28,Y=over?40:20,H=Y+PH/2+(back?36:8),pos={};let x=8;
- order.forEach(n=>{const w=22+n.length*7.3;pos[n]={x,w,c:x+w/2};x+=w+G});const W=x-G+8;
- const ix=n=>order.indexOf(n),pill=n=>{const p=pos[n],end=n==='END',st=n==='START',gh=ghosts.includes(n),idle=!used.has(n)&&!st&&!end;
-  return `<g class="${idle?'idle':''}"><rect x="${p.x}" y="${Y-PH/2}" width="${p.w}" height="${PH}" rx="${st||end?14:8}" fill="${end||st?'#1C1A17':gh?'#FCEBEA':'#fff'}" stroke="${gh?'#DC4B4B':st||end?'#1C1A17':'#CFC9BD'}" stroke-width="1.5" ${gh?'stroke-dasharray="4 3"':''}/>
-   <text x="${p.c}" y="${Y+4.5}" text-anchor="middle" class="lpt" fill="${end||st?'#fff':gh?'#DC4B4B':'#1C1A17'}">${n}${gh?' ?':''}</text></g>`};
- const arrows=edges.filter(([a,b])=>pos[a]&&pos[b]).map(([a,b])=>{const A=pos[a],B=pos[b],i=ix(a),j=ix(b);
-  if(j===i+1)return `<path d="M${A.x+A.w+3} ${Y} L${B.x-4} ${Y}" class="la" marker-end="url(#lah)"/>`;
-  if(j>i){const h=Math.min(Y-PH/2-4,10+(j-i)*7);return `<path d="M${A.c} ${Y-PH/2-2} C${A.c} ${Y-PH/2-h-6} ${B.c} ${Y-PH/2-h-6} ${B.c} ${Y-PH/2-4}" class="la" marker-end="url(#lah)"/>`}
-  const h=Math.min(H-Y-PH/2-4,10+(i-j)*7);return `<path d="M${A.c} ${Y+PH/2+2} C${A.c} ${Y+PH/2+h+6} ${B.c} ${Y+PH/2+h+6} ${B.c} ${Y+PH/2+4}" class="la back" marker-end="url(#lah2)"/>`}).join('');
- s.innerHTML=`<svg viewBox="0 0 ${W} ${H}" style="width:100%;max-width:${W}px;height:auto;display:block"><defs><marker id="lah" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#1C1A17"/></marker><marker id="lah2" viewBox="0 0 10 10" refX="9" refY="5" markerWidth="7" markerHeight="7" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="#DC4B4B"/></marker></defs>${arrows}${order.map(pill).join('')}</svg>`}
+// the live graph under the scene: big pills and thick arrows, redrawn as the student types
+function drawStrip(){const s=$('#lstrip');if(!s||!edt)return;const {nodes,edges,asks}=liveGraph(edt.value),known=new Set(['START','END',...nodes]);
+ const ghosts=[...new Set(edges.flatMap(e=>[e[0],e[1]]).filter(n=>!known.has(n)))],order=['START'],seen=new Set(order);let cur='START';
+ while(true){const e=edges.find(([a,b])=>a===cur&&!seen.has(b)&&known.has(b)&&b!=='END');if(!e)break;cur=e[1];order.push(cur);seen.add(cur)}
+ nodes.forEach(n=>{if(!seen.has(n)){order.push(n);seen.add(n)}});order.push('END',...ghosts);
+ const ix=n=>order.indexOf(n),E=edges.filter(([a,b])=>ix(a)>=0&&ix(b)>=0),used=new Set(edges.flatMap(e=>[e[0],e[1]]));
+ const up=[],dn=E.filter(([a,b])=>ix(b)<=ix(a)),lift=new Map(),under=new Set();
+ // forward arcs go above the row; one that would cross another arc above goes under the row instead
+ E.filter(([a,b])=>ix(b)>ix(a)+1).sort((p,q)=>(ix(p[1])-ix(p[0]))-(ix(q[1])-ix(q[0]))).forEach(e=>{const a=ix(e[0]),b=ix(e[1]);
+  (up.some(f=>{const c=ix(f[0]),d=ix(f[1]);return (a<c&&c<b&&b<d)||(c<a&&a<d&&d<b)})?(under.add(e),dn):up).push(e)});
+ // arcs over the same stretch stack at different heights, so they never cross
+ [up,dn].forEach(L=>{const span=e=>[Math.min(ix(e[0]),ix(e[1])),Math.max(ix(e[0]),ix(e[1]))],placed=[];
+  [...L].sort((p,q)=>(span(p)[1]-span(p)[0])-(span(q)[1]-span(q)[0])).forEach(e=>{const [a,b]=span(e);let lv=1;
+   placed.forEach(([c,d,l])=>{if(a<d&&c<b)lv=Math.max(lv,l+1)});placed.push([a,b,lv]);lift.set(e,4+lv*14)})});
+ const hU=e=>lift.get(e),hD=hU;
+ const mu=up.length?Math.max(...up.map(hU)):0,md=dn.length?Math.max(...dn.map(hD)):0;
+ const PH=38,G=46,Y=PH/2+8+mu,H=Y+PH/2+8+md,pos={};let x=8;
+ order.forEach(n=>{const w=30+n.length*8.6+(asks.has(n)?20:0);pos[n]={x,w,c:x+w/2};x+=w+G});const W=x-G+8;
+ const pill=n=>{const p=pos[n],end=n==='END',st=n==='START',gh=ghosts.includes(n),idle=!used.has(n)&&!st&&!end,ask=asks.has(n),dark=st||end;
+  return `<g class="${idle?'idle':''}" data-n="${n}"><rect x="${p.x}" y="${Y-PH/2}" width="${p.w}" height="${PH}" rx="${dark?19:10}" fill="${dark?'#1C1A17':gh?'#FCEBEA':ask?'#FCF3DF':'#fff'}" stroke="${gh?'#DC4B4B':dark?'#1C1A17':ask?'#E2A031':'#8C867A'}" stroke-width="2" ${gh?'stroke-dasharray="5 4"':''}/>
+   <text x="${p.c}" y="${Y+5}" text-anchor="middle" class="lpt" fill="${dark?'#fff':gh?'#DC4B4B':'#1C1A17'}">${n}${gh?' ?':''}${ask?' ✋':''}</text></g>`};
+ const arrows=E.map(e=>{const [a,b,cd]=e,A=pos[a],B=pos[b],i=ix(a),j=ix(b),back=j<=i,cls='la'+(cd?' cond':back?' back':''),mk=cd?'lah3':back?'lah2':'lah';
+  if(j===i+1)return `<path d="M${A.x+A.w+3} ${Y} L${B.x-5} ${Y}" class="${cls}" marker-end="url(#${mk})"/>`;
+  if(j>i&&!under.has(e)){const k=hU(e)/.75,t=Y-PH/2-2;return `<path d="M${A.c+6} ${t} C${A.c+6} ${t-k} ${B.c-6} ${t-k} ${B.c-6} ${t-3}" class="${cls}" marker-end="url(#${mk})"/>`}
+  if(j>i){const k=hD(e)/.75,t=Y+PH/2+2;return `<path d="M${A.c+6} ${t} C${A.c+6} ${t+k} ${B.c-6} ${t+k} ${B.c-6} ${t+3}" class="${cls}" marker-end="url(#${mk})"/>`}
+  const k=hD(e)/.75,t=Y+PH/2+2;return `<path d="M${A.c-6} ${t} C${A.c-6} ${t+k} ${B.c+6} ${t+k} ${B.c+6} ${t+3}" class="${cls}" marker-end="url(#${mk})"/>`}).join('');
+ const mark=(id,c)=>`<marker id="${id}" viewBox="0 0 10 10" refX="8" refY="5" markerWidth="5.5" markerHeight="5.5" orient="auto-start-reverse"><path d="M0 0L10 5L0 10z" fill="${c}"/></marker>`;
+ s.innerHTML=`<div class="lsh"><b>Your graph</b><span class="lv">live from your code</span><span class="lleg"><i></i>edge<i class="d"></i>conditional${asks.size?'<span>✋ waits for a human</span>':''}</span></div>
+  <div class="lsw"><svg viewBox="0 0 ${W} ${H}" style="display:block;width:100%;min-width:${Math.round(W*.8)}px;max-width:${Math.round(W*1.15)}px;height:auto;margin:0 auto"><defs>${mark('lah','#1C1A17')}${mark('lah2','#DC4B4B')}${mark('lah3','#C9643F')}</defs>${arrows}${order.map(pill).join('')}</svg></div>`}
+// while the graph runs, light up the node that is running
+function liveOn(n){document.querySelectorAll('#lstrip g[data-n]').forEach(g=>g.classList.toggle('on',g.dataset.n===n))}
 function board(st){const f=LB.fields||[],b=$('#lboard');if(!b)return;b.innerHTML=`<div class="lbh">${SCENES[MISSIONS[S.lab.mi].key].cls}</div>${f.length?f.map(k=>`<div class="lbr ${st&&k in st?'full':''}"><b>${k}</b><span>${st&&k in st?esc(pyRepr(st[k])):'—'}</span></div>`).join(''):'<div class="lbr"><span>no fields yet</span></div>'}`}
 const stepPts=()=>S.lab.shown?0:Math.max(0,LAB_PTS[labFlat()]-HINT_COST*(S.lab.h||0));
 function note(h,cls){const n=$('#lnote');if(!n)return;n.hidden=!h;n.className='lnote '+(cls||'');n.innerHTML=h||''}
 
 function labIntro(){setHue(LABR.hue);host(false);
  const s=show(`<div class="center"><div class="rintro"><div class="big">30/30</div><div class="eyebrow">Questions done</div><h2>Now, code it</h2><p>2 missions · write real LangGraph code · ${LAB_MAX} points</p>
-  <div class="kinds"><span class="chip">${IC.rocket}Rocket launch · 4 steps</span><span class="chip">${IC.graph}Delivery drone · 3 steps</span><span class="chip">${IC.star}100 points a mission · each hint costs 5</span></div>
+  <div class="kinds"><span class="chip">${IC.rocket}Rocket launch · human in the loop · 4 steps</span><span class="chip">${IC.graph}Delivery drone · conditional edge · 3 steps</span><span class="chip">${IC.star}100 points a mission · each hint costs 5</span></div>
   <button class="btn pri" id="go">Start coding ${IC.arrow}</button></div></div>`);
  SFX.whoosh();const go=()=>{S.phase='lab';save();labMission()};s.querySelector('#go').onclick=go;if(FAST)setTimeout(go,5)}
 function labMission(){RUN++;setHue(LABR.hue);host(false);const M=MISSIONS[S.lab.mi],Sx=M.steps[S.lab.si];
@@ -1495,9 +1766,9 @@ function labMission(){RUN++;setHue(LABR.hue);host(false);const M=MISSIONS[S.lab.
    <div class="lcard scn"><div class="sbox">${SCENES[M.key].svg}<div class="lboard" id="lboard"></div><div class="lres" id="lres"></div></div><div class="lstrip" id="lstrip"></div></div></div>
   <div class="lcard edc"><div class="edtab"><i></i>${M.file}<span class="sim">Simulation · the full code runs in Colab</span></div><div class="edscroll" id="eds"></div><div class="cons" id="lcons"><span class="d"># your output appears here</span></div><div class="lnote" id="lnote" hidden></div>
    <div class="lbtns"><button class="btn pri" id="lrun">${IC.play}Run<kbd>Ctrl ↵</kbd></button><button class="btn ghost" id="lhint" ${S.lab.h>=Sx.hints.length?'disabled':''}>${hintLabel(Sx)}</button><button class="btn ghost" id="lreset">${IC.undo}Reset</button><span class="pts">This step: <b id="lpts">${stepPts()}</b> pts</span></div></div></div>`);
- wireHud();mkEditor(s.querySelector('#eds'));edt.value=Sx.code!==null?Sx.code:(S.lab.code||'');LB={busy:false,err:null,st:null,fields:fieldsOf(edt.value)};edPaint();SCENES[M.key].reset();board(null);
+ wireHud();mkEditor(s.querySelector('#eds'));edt.value=Sx.start(S.lab.code);LB={busy:false,err:null,st:null,fields:fieldsOf(edt.value)};edPaint();SCENES[M.key].reset();board(null);
  if(S.lab.h){note(Sx.hints[Math.min(S.lab.h,Sx.hints.length)-1],'hint');LB.spot=Sx.spot&&Sx.spot[Math.min(S.lab.h,Sx.hints.length)-1];edPaint()}
- s.querySelector('#lrun').onclick=labRun;s.querySelector('#lhint').onclick=labHint;s.querySelector('#lreset').onclick=()=>{if(Sx.code!==null){edt.value=Sx.code;LB.err=null;edPaint()}};
+ s.querySelector('#lrun').onclick=labRun;s.querySelector('#lhint').onclick=labHint;s.querySelector('#lreset').onclick=()=>{edt.value=Sx.start(S.lab.code);LB.err=null;edPaint()};
  if(!FAST)setTimeout(()=>edt.focus(),600);
  if(!S.seenLabTour&&labFlat()===0)setTimeout(()=>{if(S.phase==='lab')startTour(TOUR_LAB,'seenLabTour')},900)}
 const hintLabel=Sx=>S.lab.h>=Sx.hints.length?'No hints left':`Hint <small>−${HINT_COST}</small>`;
@@ -1515,13 +1786,15 @@ function labHint(){const Sx=MISSIONS[S.lab.mi].steps[S.lab.si];if(S.lab.h>=Sx.hi
    ${n?`<p class="hwhere"><i></i>The highlighted line${n>1?'s':''} in the editor show${n>1?'':'s'} where.</p>`:''}<div class="hrow"><button class="btn pri" id="hok">Got it</button></div>`;
   m.querySelector('#hok').focus();m.querySelector('#hok').onclick=()=>{close();const h=edh.querySelector('.el2.hl');if(h)h.scrollIntoView({block:'center',behavior:'smooth'})}}}
 async function labRun(){if(LB.next){LB.next();return}if(LB.busy)return;const M=MISSIONS[S.lab.mi],Sx=M.steps[S.lab.si],SC=SCENES[M.key],t=RUN;LB.busy=true;LB.err=null;edPaint();SC.reset();SFX.run();note('');
- const cons=$('#lcons'),put=h=>cons.insertAdjacentHTML('beforeend',h);cons.innerHTML='<span class="d">&gt;&gt;&gt; run</span>';$('#lres').innerHTML='';$('#lrun').disabled=true;
+ let nRun=0;const cons=$('#lcons'),put=h=>cons.insertAdjacentHTML('beforeend',h);cons.innerHTML='<span class="d">&gt;&gt;&gt; run</span>';$('#lres').innerHTML='';$('#lrun').disabled=true;
  let R;try{R=execPy(parsePy(edt.value))}catch(e){R={err:e.line?e:LabErr(0,String(e.message||e),'Something went wrong. Check your code.'),ev:[],out:[],env:{cls:null,fns:{}}}}
+ if(!R.err&&Sx.demo)for(const [f,inp] of Sx.demo){const fn=R.env.fns[f];if(!fn)continue;try{const up=callFn(fn,{...inp});R.ev.push({k:'test',fn:f,up,input:inp});R.out.push({d:`# test: ${f}(${pyRepr(inp)}) → ${pyRepr(up)}`})}
+  catch(e){if(e.kind==='key')R.err=LabErr(e.ln,`KeyError: '${e.key}'`,`<code>${f}</code> reads <code>state["${e.key}"]</code>, but the test state ${esc(pyRepr(inp))} has no <code>${e.key}</code>. Read only the field the step says.`,'key');else if(e.kind!=='interrupt')R.err=e;break}}
  LB.fields=R.env&&R.env.cls?Object.keys(R.env.cls.fields):fieldsOf(edt.value);board(null);
  const done=async(ok,msg)=>{LB.busy=false;const b=$('#lrun');if(b)b.disabled=false;if(t!==RUN)return;
   if(!ok){SFX.fail();note(msg,'bad');return}
   const pts=stepPts(),k=labFlat();S.lab.steps[k]={pts,hints:S.lab.h,shown:!!S.lab.shown};const prev=S.score;S.score+=pts;
-  S.lab.code=Sx.expectFail?'':edt.value;if(S.lab.si===2&&S.lab.mi===0)S.lab.code=edt.value;save();EXAM.sync();drawTrack();countTo($('#scv'),prev,S.score);
+  S.lab.code=edt.value;save();EXAM.sync();drawTrack();countTo($('#scv'),prev,S.score);
   SFX.win();confetti(70);const last=S.lab.mi===MISSIONS.length-1&&S.lab.si===M.steps.length-1;
   $('#lres').innerHTML=`<div class="lwin ${Sx.expectFail?'crash':''}"><b>${Sx.expectFail?'It crashed, as expected':'It works'}</b><em>+${pts} points</em><span style="max-width:340px">${msg}</span><span>Press ${last?'See results':'Next step'}, or click the scene</span></div>`;
   // the Run button becomes Next, so it's clear how to move on
@@ -1529,16 +1802,20 @@ async function labRun(){if(LB.next){LB.next();return}if(LB.busy)return;const M=M
   await new Promise(r=>{if(FAST){setTimeout(r,5);return}LB.next=()=>{LB.next=null;r()};rb.onclick=()=>LB.next&&LB.next();$('#lres').onclick=()=>LB.next&&LB.next()});if(t!==RUN)return;labNext()};
  if(R.err&&!R.ev.length){LB.err=R.err;edPaint();put(`\n<span class="e">Line ${R.err.line}: ${esc(R.err.msg)}</span>`);await done(false,R.err.say);return}
  for(const e of R.ev){if(t!==RUN)return;
-  if(e.k==='test'){if(e.err){await SC.fail({kind:'key',node:e.fn});continue}await SC.act(e.fn,e.up,{...e.input,...e.up});LB.st={...e.input,...e.up};board(LB.st)}
-  if(e.k==='run'){LB.st={...e.input};for(const x of e.tr){await SC.act(x.node,x.up,x.st);LB.st=x.st;board(x.st)}
+  if(e.k==='test'){if(e.err){await SC.fail({kind:'key',node:e.fn});continue}if(!e.up||typeof e.up!=='object')continue;await SC.act(e.fn,e.up,{...e.input,...e.up});LB.st={...e.input,...e.up};board(LB.st)}
+  if(e.k==='run'){if(nRun++&&!e.resumed)SC.reset();if(!e.resumed&&SC.begin)await SC.begin(e.input);LB.st={...e.input};
+   if(e.resumed)put(`\n<span class="d">▶ resumed at ${e.tr.length&&e.tr[0].node||'the paused node'}</span>`);
+   for(const x of e.tr){if(!x.node){put(`\n<span class="d">↳ ${x.route}() chose ${x.to}</span>`);continue}liveOn(x.node);await SC.act(x.fn,x.up,x.st);LB.st=x.st;board(x.st)}liveOn(null);
+   if(e.pause){liveOn(e.pause.node);LB.st=e.st;board(e.st);put(`\n<span class="d">⏸ paused at ${e.pause.node}: interrupt(${esc(pyRepr(e.pause.value))})</span>`);if(SC.pause)await SC.pause(e.pause);liveOn(null);continue}
    if(e.stop){const f=e.stop;await SC.fail(f);LB.st=e.st;board(e.st);
     const why=f.kind==='key'?`<code>${f.node}</code> reads <code>state["${f.key}"]</code>, but nothing has saved <code>${f.key}</code> yet. The node that saves it must run first.`
      :f.kind==='stop'?(f.at==='START'?'There’s no edge from <code>START</code>.':`No edge says what runs after <code>${f.at}</code>, so the run stopped there.`)
-     :f.kind==='two'?`<code>${f.at}</code> has two edges out. Here, each node has one edge to the next node.`
+     :f.kind==='two'?`<code>${f.at}</code> has two ways out. Give it one edge to the next node, or one conditional edge.`
+     :f.kind==='route'?(f.v==='interrupt'?`<code>${f.fn}</code> is a router, so it can’t pause. Put <code>interrupt()</code> in a node.`:`<code>${f.fn}</code> returned <code>${esc(pyRepr(f.v))}</code>${f.list?', but the conditional edge only lists '+f.list.map(x=>'<code>'+x+'</code>').join(', '):', but no node has that name'}. A router returns the name of the next node.`)
      :f.kind==='field'?`<code>${f.node}</code> returned <code>${f.key}</code>, but the state has no field called <code>${f.key}</code>.`:'The run kept looping, so LangGraph stopped it.';
-    put(`\n<span class="e">${f.kind==='key'?`KeyError: '${f.key}'  (in ${f.node})`:f.kind==='stop'?`the run stopped after ${f.at}`:f.kind==='loop'?'GraphRecursionError':esc(why.replace(/<[^>]+>/g,''))}</span>`);
+    put(`\n<span class="e">${f.kind==='key'?`KeyError: '${f.key}'  (in ${f.node})`:f.kind==='stop'?`the run stopped after ${f.at}`:f.kind==='loop'?'GraphRecursionError':f.kind==='route'?'the router chose no node':esc(why.replace(/<[^>]+>/g,''))}</span>`);
     if(Sx.expectFail&&Sx.check(R)===null){await done(true,Sx.good);return}await done(false,why+(Sx.failNote?' '+Sx.failNote:''));return}}}
- R.out.forEach(o=>put(`\n<span class="${o.e?'e':'o'}">${esc(o.e||o.o)}</span>`));
+ R.out.forEach(o=>put(`\n<span class="${o.e?'e':o.d?'d':'o'}">${esc(o.e||o.d||o.o)}</span>`));
  if(R.err){LB.err=R.err;edPaint();await done(false,R.err.say);return}
  const c=Sx.check(R);if(c===null){await done(true,Sx.good);return}
  await done(false,c==='fail'?'Something stopped the run. Read the message in the output.':c)}
