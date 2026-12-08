@@ -140,6 +140,7 @@ b{font-weight:650}
 .stat.streak.hot .ic{animation:flame .5s ease-in-out infinite alternate}@keyframes flame{to{transform:scale(1.15) rotate(-6deg)}}
 .stat.score .ic{background:var(--claybg);color:var(--clay2)}
 .stat.rank .bdg{width:30px;height:30px}
+.coctime{display:flex;gap:10px;align-items:flex-start;margin:0 0 14px;padding:12px 14px;border-radius:14px;background:var(--goldbg);color:var(--ink,#1C1A17);font-size:14px;line-height:1.45}.coctime svg{width:18px;height:18px;flex:none;margin-top:1px;color:var(--gold)}
 .stat.clock .ic{background:var(--goldbg);color:var(--gold)}.stat.clock.low .ic{background:var(--badbg);color:var(--bad)}.stat.clock.low b{color:var(--bad)}
 .stat.shield .ic{background:var(--goodbg);color:var(--good)}.stat.shield.w1 .ic,.stat.shield.w2 .ic{background:var(--goldbg);color:var(--gold)}.stat.shield.w3 .ic{background:var(--badbg);color:var(--bad)}
 .iconbtn{width:44px;height:44px;border-radius:14px;display:grid;place-items:center;background:rgba(255,255,255,.82);border:1px solid var(--line);box-shadow:var(--sh1);color:var(--ink2)}.iconbtn svg{width:18px;height:18px}
@@ -892,6 +893,7 @@ const COC=['I declare that I am not in possession of or not wearing or not carry
 function conduct(){setHue('#D97757');host(false);
  const s=show(`<div class="center"><div class="coc"><div class="eyebrow">Part 1 · MCQ</div><h2>Code of Conduct</h2>
   <ol>${COC.map(t=>`<li>${esc(t)}</li>`).join('')}</ol>
+  <p class="coctime">${IC.clock}<span><b>50 minutes</b> for the whole exam, MCQ and coding. The clock starts when you click Start Assessment and shows at the top as Time left. At 0:00 the exam closes and your answers are submitted.</span></p>
   <label class="agree"><input type="checkbox" id="agree"><span>I have read and understood all the above instructions.</span></label>
   <div class="cocbtns"><button class="btn ghost" id="cback">${IC.undo}Back</button><button class="btn pri" id="go" disabled>${IC.full}Start Assessment</button></div><small class="cocmsg" id="gomsg"></small></div></div>`);
  const go=s.querySelector('#go'),gm=s.querySelector('#gomsg'),ag=s.querySelector('#agree');
@@ -1148,6 +1150,7 @@ const TOUR=[
  {el:'#ref2',text:'Tap View code to see the deck’s code. Lines that a question tests are hidden.'},
  {el:'#qb',text:'Answer here. The tip at the bottom of the card says how.'},
  {el:'.stat.prog',text:'Your progress. Right and wrong stay hidden until you finish.'},
+ {el:'.stat.clock',text:'Time left for the whole exam, MCQ and coding. At 0:00 the exam closes and your answers are submitted.'},
  {el:'.stat.shield',text:'Leaving full screen counts as a warning. The 4th exit ends the exam.'},
  {el:'#lock',text:'Sure of your answer? Lock it in. You can’t change it after that.',done:'Let’s go'}];
 const TOUR_LAB=[
