@@ -843,6 +843,10 @@ window.TRACK = (function () {
       if (error) throw new Error(authError(error.message));
     },
     signOut: () => sb ? sb.auth.signOut({ scope: 'local' }) : Promise.resolve(),
+    async resetPassword(niat, email, newPassword) {
+      const { error } = await sb.rpc('reset_student_password', { p_niat: niat, p_email: email, p_new_password: newPassword });
+      if (error) throw new Error(authError(error.message));
+    },
     check: room => rpc('my_status', { p_room: room }),
     async start(room, total, locksTotal) {
       const j = await rpc('start_my_run', { p_room: room, p_total: total, p_locks_total: locksTotal });
@@ -1332,7 +1336,7 @@ function gate(msg) {
       <div class="signerr" id="signErr" role="alert"></div>
       <button class="btn" id="signGo" type="submit"></button>
       <p class="galt gswitch"></p>
-      <p class="gnote li">Forgot your password? Ask your instructor to reset it.</p>
+      <p class="gnote li"><button type="button" class="linkbtn" id="forgotBtn">Forgot your password?</button></p>
     </form>`;
   const f = $('#signForm');
   let tab = '';
@@ -1363,6 +1367,40 @@ function gate(msg) {
     go.textContent = 'Loading your attempts…';
     afterLogin();
   };
+  $('#forgotBtn').onclick = () => forgotPassword();
+}
+
+/* forgot password: verify NIAT + email, set new password */
+function forgotPassword(msg = '') {
+  const box = $('#sbox');
+  box.dataset.tab = '';
+  box.innerHTML = `<div class="gpane">
+    <h2 class="gh">Reset your password</h2>
+    <p class="signsub">Verify your NIAT ID and email to set a new password.</p>
+    <form id="resetForm" novalidate>
+      <label>NIAT ID<input name="niat" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234"></label>
+      <label>Email<input name="mail" type="email" maxlength="120" placeholder="The email you registered with"></label>
+      ${pwField('pw', 'New password', 'Create a new password', '')}
+      <div class="signerr" id="signErr" role="alert">${esc(msg)}</div>
+      <button class="btn" type="submit">Reset password</button>
+      <p class="galt"><button type="button" class="linkbtn" id="backLogin">Back to login</button></p>
+    </form>
+  </div>`;
+  const f = $('#resetForm');
+  f.niat.focus();
+  const validate = CHECK.wire(f, { niat: 'niat', mail: 'email', pw: 'newpw' });
+  f.onsubmit = async e => {
+    e.preventDefault();
+    $('#signErr').textContent = '';
+    if (!(await validate())) return shake(box);
+    const go = f.querySelector('button[type="submit"]');
+    go.disabled = true; go.textContent = 'Resetting…';
+    try {
+      await TRACK.resetPassword(f.niat.value.trim().toUpperCase(), f.mail.value.trim().toLowerCase(), f.pw.value);
+      gate('Password reset! Log in with your new password.');
+    } catch (er) { forgotPassword(er.message); shake(box); }
+  };
+  $('#backLogin').onclick = () => gate();
 }
 
 /* logged in: name, attempts and best score come from the database */

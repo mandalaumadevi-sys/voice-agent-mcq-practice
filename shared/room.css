@@ -560,6 +560,10 @@ pre.code.bug .ln.got{background:rgba(155,229,100,.35)}
 .signbox input[readonly]{opacity:.75}
 .signbox input:focus{border-color:var(--amber);box-shadow:0 0 0 3px rgba(255,181,71,.2)}
 .signerr{min-height:18px;color:var(--coral);font-size:14px}
+.signtabs{display:flex;gap:6px;justify-content:center;margin-bottom:4px}
+.signtabs .tabt{font:inherit;font-size:14px;font-weight:600;letter-spacing:.5px;padding:10px 20px;border:1px solid #4a372b;border-radius:999px;background:transparent;color:var(--mute);cursor:pointer;transition:all .2s}
+.signtabs .tabt:hover{border-color:var(--amber);color:var(--ink)}
+.signtabs .tabt.on{background:var(--amber);border-color:var(--amber);color:#1a120e}
 .signnote{font-size:12.5px;color:var(--mute)}
 .attline{font-size:13px;color:var(--mute);margin-top:4px}
 .attline b{color:var(--amber)}

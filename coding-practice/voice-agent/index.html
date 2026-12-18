@@ -2082,6 +2082,7 @@ const CP={on:false,sb:null,me:null,name:'',chain:Promise.resolve(),MAIL:'@studen
   if(/invalid login/i.test(m))return 'NIAT number or password is wrong.';if(/rate|too many/i.test(m))return 'Too many tries. Wait a minute and try again.';if(/fetch|network/i.test(m))return 'Can’t reach the server. Check your internet and try again.';return m.replace(/^.*?: /,'')},
  async logIn(niat,pw){const r=await this.sb.auth.signInWithPassword({email:niat.trim().toLowerCase()+this.MAIL,password:pw});if(r.error)throw new Error(this.authErr(r.error.message));return r.data.session},
  async signUp(niat,name,email,pw){const {error}=await this.sb.rpc('create_student_account',{p_niat:niat,p_name:name,p_email:email,p_password:pw});if(error)throw new Error(this.authErr(error.message));return this.logIn(niat,pw)},
+ async resetPassword(niat,email,newPw){const {error}=await this.sb.rpc('reset_student_password',{p_niat:niat,p_email:email,p_new_password:newPw});if(error)throw new Error(this.authErr(error.message))},
  async logOut(){try{await this.sb.auth.signOut({scope:'local'})}catch(e){}this.me=null;this.name='';SRV=null},
  // writes go one after another and retry, so a short network drop loses nothing
  queue(fn,a){if(!this.me)return;this.chain=this.chain.then(async()=>{const x=typeof a==='function'?a():a;if(!x)return;for(let k=0;k<4;k++){try{return await this.rpc(fn,x)}catch(e){await sleep(1500*(k+1))}}});return this.chain}};
@@ -2161,8 +2162,9 @@ function login(mode='in',msg=''){const v=$('#ov');document.body.classList.add('l
    ${up?'<label>Confirm password<input name="pw2" type="password" required maxlength="72" autocomplete="new-password" placeholder="Type it again"></label>':''}
    <div class="err" id="sue" ${msg?'':'hidden'}>${esc(msg)}</div>
    <div class="row"><button class="go" type="submit">${up?'Create account':'Log in'} ${ICO.play}</button></div>
-   ${up?'':'<p class="note">Forgot your password? Ask your instructor to reset it.</p>'}</form></div>`;
+   ${up?'':'<p class="note"><button type="button" class="lnk" id="forgotBtn">Forgot your password?</button></p>'}</form></div>`;
  $$('.tabs [data-m]').forEach(b=>b.onclick=()=>login(b.dataset.m));
+ if($('#forgotBtn'))$('#forgotBtn').onclick=()=>forgotPassword();
  const validate=!window.CHECK?async()=>true:CHECK.wire($('#suf'),up?{niat:'niat',name:'name',email:'email',pw:'newpw',pw2:'confirm'}:{niat:'niat',pw:'pw'});
  $('#suf').onsubmit=async ev=>{ev.preventDefault();const btn=ev.target.querySelector('.go'),e=$('#sue');e.hidden=true;
   if(!(await validate()))return;
@@ -2170,6 +2172,24 @@ function login(mode='in',msg=''){const v=$('#ov');document.body.classList.add('l
   const fail=m=>{e.hidden=false;e.textContent=m;btn.disabled=false;btn.innerHTML=btn.dataset.t};
   btn.dataset.t=btn.innerHTML;btn.disabled=true;btn.textContent=up?'Creating…':'Logging in…';
   try{if(up)await CP.signUp(f.niat,f.name,f.email,f.pw);else await CP.logIn(f.niat,f.pw);afterLogin()}catch(x){fail(x.message)}}}
+function forgotPassword(msg=''){const v=$('#ov');document.body.classList.add('lobby');v.hidden=false;v.className='ov gi su';
+ v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words('Reset your password',.1,.1)}</h1>
+  <p class="lead">Verify your NIAT ID and email to set a new password.</p>
+  <form id="rpf" class="suf" autocomplete="on" novalidate>
+   <label>NIAT ID<input name="niat" required maxlength="16" autocapitalize="characters" spellcheck="false" placeholder="e.g. NIAT24A1234"></label>
+   <label>Email<input name="email" type="email" required maxlength="120" placeholder="The email you registered with"></label>
+   <label>New password<input name="pw" type="password" required maxlength="72" autocomplete="new-password" placeholder="Create a new password"></label>
+   <div class="err" id="rpe" ${msg?'':'hidden'}>${esc(msg)}</div>
+   <div class="row"><button class="go" type="submit">Reset password ${ICO.play}</button></div>
+   <p class="note"><button type="button" class="lnk" id="backLogin">Back to login</button></p></form></div>`;
+ $('#backLogin').onclick=()=>login();
+ const validate=!window.CHECK?async()=>true:CHECK.wire($('#rpf'),{niat:'niat',email:'email',pw:'newpw'});
+ $('#rpf').onsubmit=async ev=>{ev.preventDefault();const btn=ev.target.querySelector('.go'),e=$('#rpe');e.hidden=true;
+  if(!(await validate()))return;
+  const f=Object.fromEntries(new FormData(ev.target).entries());f.niat=f.niat.trim().toUpperCase();f.email=f.email.trim().toLowerCase();
+  const fail=m=>{e.hidden=false;e.textContent=m;btn.disabled=false;btn.innerHTML=btn.dataset.t};
+  btn.dataset.t=btn.innerHTML;btn.disabled=true;btn.textContent='Resetting…';
+  try{await CP.resetPassword(f.niat,f.email,f.pw);login('in','Password reset! Log in with your new password.')}catch(x){fail(x.message)}}}
 async function signIn(){if(await CP.session())afterLogin();else login()}
 
 // results: this attempt, the best one, and every attempt with the code written in it
