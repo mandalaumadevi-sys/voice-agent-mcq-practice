@@ -186,11 +186,11 @@
   }
 
   /* ---------------- intro ---------------- */
-  /* ---------------- start: the student’s details with password, remembered in this browser ---------------- */
-  const signBox = $(‘#signBox’);
+  /* ---------------- start: the student's details with password, remembered in this browser ---------------- */
+  const signBox = $('#signBox');
   const signHead = `<span class="tag">ESCAPE ROOM · ${QR.esc(R.session.toUpperCase())}</span><h1>${QR.esc(R.title)}</h1>`;
   // the opening pop plays once; otherwise it replays after every error shake
-  signBox.addEventListener(‘animationend’, e => { if (e.animationName === ‘pop’) signBox.classList.remove(‘pop’); });
+  signBox.addEventListener('animationend', e => { if (e.animationName === 'pop') signBox.classList.remove('pop'); });
 
   /* practice mode (no database): name only, nothing is saved */
   function practiceForm() {
@@ -202,27 +202,27 @@
         <div class="signerr" id="signErr"></div>
         <button class="btn" id="signGo" type="submit">Continue</button>
       </form>`;
-    $(‘#signForm’).onsubmit = e => {
+    $('#signForm').onsubmit = e => {
       e.preventDefault();
-      const st = { user_id: $(‘#fUser’).value.trim(), roll_no: $(‘#fRoll’).value.trim(), name: $(‘#fName’).value.trim() };
-      if (!st.user_id || !st.roll_no || !st.name) { $(‘#signErr’).textContent = ‘Fill in all three.’; return; }
-      S.student = st; S.att = null; $(‘#signOv’).classList.remove(‘on’); intro();
+      const st = { user_id: $('#fUser').value.trim(), roll_no: $('#fRoll').value.trim(), name: $('#fName').value.trim() };
+      if (!st.user_id || !st.roll_no || !st.name) { $('#signErr').textContent = 'Fill in all three.'; return; }
+      S.student = st; S.att = null; $('#signOv').classList.remove('on'); intro();
     };
   }
 
-  let signTab = ‘login’;  // ‘login’ or ‘register’
+  let signTab = 'login';  // 'login' or 'register'
 
   /* tabs for login / register */
   function tabsHtml() {
     return `<div class="signtabs">
-      <button type="button" class="tabt ${signTab === ‘login’ ? ‘on’ : ‘’}" data-tab="login">Log in</button>
-      <button type="button" class="tabt ${signTab === ‘register’ ? ‘on’ : ‘’}" data-tab="register">Create account</button>
+      <button type="button" class="tabt ${signTab === 'login' ? 'on' : ''}" data-tab="login">Log in</button>
+      <button type="button" class="tabt ${signTab === 'register' ? 'on' : ''}" data-tab="register">Create account</button>
     </div>`;
   }
 
   /* login form: email + password */
-  function loginForm(email = ‘’, msg = ‘’) {
-    signTab = ‘login’;
+  function loginForm(email = '', msg = '') {
+    signTab = 'login';
     signBox.innerHTML = signHead + tabsHtml() + `
       <form id="signForm" class="gpane" novalidate>
         <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" value="${QR.esc(email)}"></label>
@@ -232,50 +232,50 @@
         <p class="galt"><button type="button" class="linkbtn" id="forgotBtn">Forgot password?</button></p>
       </form>`;
     wireTabs();
-    const f = $(‘#signForm’);
+    const f = $('#signForm');
     (email ? f.pw : f.mail).focus();
-    const validate = CHECK.wire(f, { mail: ‘email’, pw: ‘pw’ });
+    const validate = CHECK.wire(f, { mail: 'email', pw: 'pw' });
     f.onsubmit = async e => {
       e.preventDefault();
-      $(‘#signErr’).textContent = ‘’;
+      $('#signErr').textContent = '';
       if (!(await validate())) return nope(signBox);
-      const go = $(‘#signGo’);
-      go.disabled = true; go.textContent = ‘Logging in…’;
+      const go = $('#signGo');
+      go.disabled = true; go.textContent = 'Logging in…';
       try {
         const a = await TRACK.login(f.mail.value.trim().toLowerCase(), f.pw.value, R.id);
         finishAuth(a);
       } catch (er) { loginForm(f.mail.value, er.message); nope(signBox); }
     };
-    $(‘#forgotBtn’).onclick = () => forgotForm();
+    $('#forgotBtn').onclick = () => forgotForm();
   }
 
   /* register form: all details + password */
-  function registerForm(d = {}, msg = ‘’) {
-    signTab = ‘register’;
-    const v = k => QR.esc(d[k] || ‘’);
+  function registerForm(d = {}, msg = '') {
+    signTab = 'register';
+    const v = k => QR.esc(d[k] || '');
     signBox.innerHTML = signHead + tabsHtml() + `
       <form id="signForm" class="gpane" novalidate>
-        <label class="half">NIAT ID<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234" value="${v(‘niat’)}"></label>
-        <label class="half">Full name<input name="fullname" autocomplete="name" maxlength="80" placeholder="As on your NIAT ID" value="${v(‘name’)}"></label>
-        <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" value="${v(‘email’)}"></label>
-        <label class="half">University<input name="university" maxlength="100" autocomplete="organization" placeholder="Your university" value="${v(‘university’)}"></label>
-        <label class="half">Section<input name="section" maxlength="3" placeholder="e.g. B" value="${v(‘section’)}"></label>
+        <label class="half">NIAT ID<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234" value="${v('niat')}"></label>
+        <label class="half">Full name<input name="fullname" autocomplete="name" maxlength="80" placeholder="As on your NIAT ID" value="${v('name')}"></label>
+        <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" value="${v('email')}"></label>
+        <label class="half">University<input name="university" maxlength="100" autocomplete="organization" placeholder="Your university" value="${v('university')}"></label>
+        <label class="half">Section<input name="section" maxlength="3" placeholder="e.g. B" value="${v('section')}"></label>
         <label>Password<input name="pw" type="password" autocomplete="new-password" maxlength="72" placeholder="Create a password"></label>
         <div class="signerr" id="signErr" role="alert">${QR.esc(msg)}</div>
         <button class="btn" id="signGo" type="submit">▶ Create account</button>
       </form>`;
     wireTabs();
-    const f = $(‘#signForm’);
+    const f = $('#signForm');
     (d.niat ? f.fullname : f.niat).focus();
-    const validate = CHECK.wire(f, { niat: ‘niat’, fullname: ‘name’, mail: ‘email’, university: ‘university’, section: ‘section’, pw: ‘newpw’ });
+    const validate = CHECK.wire(f, { niat: 'niat', fullname: 'name', mail: 'email', university: 'university', section: 'section', pw: 'newpw' });
     f.onsubmit = async e => {
       e.preventDefault();
-      $(‘#signErr’).textContent = ‘’;
+      $('#signErr').textContent = '';
       if (!(await validate())) return nope(signBox);
-      const det = { niat: f.niat.value.trim().toUpperCase(), name: f.fullname.value.trim().replace(/\s+/g, ‘ ‘), email: f.mail.value.trim().toLowerCase(),
-                    university: f.university.value.trim().replace(/\s+/g, ‘ ‘), section: f.section.value.trim().toUpperCase(), password: f.pw.value };
-      const go = $(‘#signGo’);
-      go.disabled = true; go.textContent = ‘Creating account…’;
+      const det = { niat: f.niat.value.trim().toUpperCase(), name: f.fullname.value.trim().replace(/\s+/g, ' '), email: f.mail.value.trim().toLowerCase(),
+                    university: f.university.value.trim().replace(/\s+/g, ' '), section: f.section.value.trim().toUpperCase(), password: f.pw.value };
+      const go = $('#signGo');
+      go.disabled = true; go.textContent = 'Creating account…';
       try {
         const a = await TRACK.register(det, R.id);
         finishAuth(a);
@@ -284,7 +284,7 @@
   }
 
   /* forgot password form: NIAT + email + new password */
-  function forgotForm(msg = ‘’) {
+  function forgotForm(msg = '') {
     signBox.innerHTML = signHead + `
       <form id="signForm" class="gpane" novalidate>
         <p class="signsub">Reset your password by verifying your NIAT ID and email.</p>
@@ -295,26 +295,26 @@
         <button class="btn" id="signGo" type="submit">▶ Reset password</button>
         <p class="galt"><button type="button" class="linkbtn" id="backLogin">Back to login</button></p>
       </form>`;
-    const f = $(‘#signForm’);
+    const f = $('#signForm');
     f.niat.focus();
-    const validate = CHECK.wire(f, { niat: ‘niat’, mail: ‘email’, pw: ‘newpw’ });
+    const validate = CHECK.wire(f, { niat: 'niat', mail: 'email', pw: 'newpw' });
     f.onsubmit = async e => {
       e.preventDefault();
-      $(‘#signErr’).textContent = ‘’;
+      $('#signErr').textContent = '';
       if (!(await validate())) return nope(signBox);
-      const go = $(‘#signGo’);
-      go.disabled = true; go.textContent = ‘Resetting…’;
+      const go = $('#signGo');
+      go.disabled = true; go.textContent = 'Resetting…';
       try {
         await TRACK.resetPassword(f.niat.value.trim().toUpperCase(), f.mail.value.trim().toLowerCase(), f.pw.value);
-        loginForm(f.mail.value, ‘Password reset! Log in with your new password.’);
+        loginForm(f.mail.value, 'Password reset! Log in with your new password.');
       } catch (er) { forgotForm(er.message); nope(signBox); }
     };
-    $(‘#backLogin’).onclick = () => loginForm();
+    $('#backLogin').onclick = () => loginForm();
   }
 
   function wireTabs() {
-    signBox.querySelectorAll(‘.tabt’).forEach(btn => {
-      btn.onclick = () => { if (btn.dataset.tab === ‘login’) loginForm(); else registerForm(); };
+    signBox.querySelectorAll('.tabt').forEach(btn => {
+      btn.onclick = () => { if (btn.dataset.tab === 'login') loginForm(); else registerForm(); };
     });
   }
 
@@ -333,39 +333,39 @@
         <button class="btn gbig" id="signGo">▶ Continue</button>
         <p class="galt"><button type="button" class="linkbtn" id="cNot">Not you? Log in</button></p>
       </div>`;
-    $(‘#cNot’).onclick = () => { TRACK.forget(); loginForm(); };
-    $(‘#signGo’).onclick = () => beginSaved(d, $(‘#signGo’));
+    $('#cNot').onclick = () => { TRACK.forget(); loginForm(); };
+    $('#signGo').onclick = () => beginSaved(d, $('#signGo'));
   }
 
   /* for saved users: just load attempts */
   async function beginSaved(d, go) {
-    go.disabled = true; go.textContent = ‘Loading…’;
+    go.disabled = true; go.textContent = 'Loading…';
     try {
       const a = await TRACK.getAttempts(d.niat, R.id);
       finishAuth(a);
-    } catch (er) { confirmCard(d); $(‘#signErr’).textContent = er.message; nope(signBox); }
+    } catch (er) { confirmCard(d); $('#signErr').textContent = er.message; nope(signBox); }
   }
 
   /* after successful login/register */
   function finishAuth(a) {
     S.student = { user_id: a.user_id, roll_no: a.user_id, name: a.name, email: a.email, university: a.university, section: a.section }; S.att = a;
     if (a.attempts_left <= 0) return showBlocked(a);
-    $(‘#signOv’).classList.remove(‘on’); intro();
+    $('#signOv').classList.remove('on'); intro();
   }
 
-  /* legacy: save the details, load this student’s attempts, then the intro page */
+  /* legacy: save the details, load this student's attempts, then the intro page */
   async function begin(d, go, back) {
-    go.disabled = true; go.textContent = ‘Loading your attempts…’;
+    go.disabled = true; go.textContent = 'Loading your attempts…';
     let a;
     try { a = await TRACK.begin(d, R.id); }
-    catch (er) { back(); $(‘#signErr’).textContent = er.message; nope(signBox); return; }
+    catch (er) { back(); $('#signErr').textContent = er.message; nope(signBox); return; }
     S.student = { user_id: a.user_id, roll_no: a.user_id, name: a.name, email: a.email, university: a.university, section: a.section }; S.att = a;
     if (a.attempts_left <= 0) return showBlocked(a);
-    $(‘#signOv’).classList.remove(‘on’); intro();
+    $('#signOv').classList.remove('on'); intro();
   }
 
   if (!TRACK.on) practiceForm();
-  else if (!TRACK.ready) signBox.innerHTML = signHead + ‘<p class="signsub">Couldn’t load the game. Check your internet and reload the page.</p>’;
+  else if (!TRACK.ready) signBox.innerHTML = signHead + '<p class="signsub">Couldn\'t load the game. Check your internet and reload the page.</p>';
   else { const d = TRACK.saved(); if (d && d.niat) confirmCard(d); else loginForm(); }
 
   /* "Not you?": back to an empty form */
@@ -439,7 +439,7 @@
     if (!ended) showStep(k);
   }
   function endCard() { ended = true; clearTimeout(watch); playBtn(false); vid.pause(); if (!vidBroken) bars(); $('#howOv').classList.add('ended'); $('#enter').classList.add('glow'); $('#howAgain').hidden = vidBroken; }
-  /* if the browser blocks autoplay, a big Play button appears; if the clip can't load, go to the end card */
+  /* if the browser blocks autoplay, a big Play button appears; if the clip can\'t load, go to the end card */
   let vidBroken = false, watch = null;
   const playBtn = on => $('#reelPlay').classList.toggle('on', on);
   function tryPlay() {
@@ -467,7 +467,7 @@
     vid.addEventListener('playing', () => playBtn(false));
     vid.addEventListener('error', () => {
       vidBroken = true; playBtn(false);
-      $('#vidNote').textContent = 'The how-to video can’t play in this browser. Open the game in Chrome or Edge to watch it.';
+      $('#vidNote').textContent = 'The how-to video can\'t play in this browser. Open the game in Chrome or Edge to watch it.';
       endCard();
     });
     $('#reelPlay').onclick = e => { e.stopPropagation(); AU.wake(); playBtn(false); tryPlay(); };
@@ -525,8 +525,8 @@
         starting = false;
         $('#howOv').classList.add('on');
         $('#enter').textContent = 'Try again';
-        say('Can’t reach the server. Check your internet, then tap Try again.');
-        $('#howErr') && ($('#howErr').textContent = 'Can’t reach the server. Check your internet and try again.');
+        say('Can\'t reach the server. Check your internet, then tap Try again.');
+        $('#howErr') && ($('#howErr').textContent = 'Can\'t reach the server. Check your internet and try again.');
         return;
       }
       starting = false;
@@ -614,7 +614,7 @@
     const left = missing(o);
     if (!prevOpen(o) || (left.length && !left.includes(S.sel))) {
       AU.locked(); nope(el);
-      return say(S.sel ? `The ${R.items[S.sel].name} doesn’t work here.` : (prevOpen(o) && used(o).size ? o.more || o.locked : o.locked));
+      return say(S.sel ? `The ${R.items[S.sel].name} doesn\'t work here.` : (prevOpen(o) && used(o).size ? o.more || o.locked : o.locked));
     }
     if (left.length) return useItem(o, S.sel);
     if (S.sel) select(null);
@@ -753,7 +753,7 @@
     } else {
       AU.bad(); nope($('#panel'));
       fb.className = 'fb bad';
-      fb.innerHTML = `<b>${first ? 'Locked. This one won’t score now.' : 'Still locked.'}</b>${QR.inline(q.hint)}`;
+      fb.innerHTML = `<b>${first ? 'Locked. This one won\'t score now.' : 'Still locked.'}</b>${QR.inline(q.hint)}`;
       btn('Try again', () => { AU.click(); drawQ(); });
     }
   }
@@ -911,7 +911,7 @@
 
   /* ---------------- hints, notes, sound ---------------- */
   function nextTarget() {
-    if (!S.light) return { id: 'switch', line: (R.lines && R.lines.switchHint) || 'Look for the green glow on the wall. It’s a light switch.' };
+    if (!S.light) return { id: 'switch', line: (R.lines && R.lines.switchHint) || 'Look for the green glow on the wall. It\'s a light switch.' };
     for (const o of R.objects) if (!S.opened.has(o.id)) return { id: o.id, line: o.hint };
     return { id: 'door', line: 'Use the door key on the door.' };
   }
