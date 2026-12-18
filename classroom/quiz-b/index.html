@@ -764,7 +764,7 @@ body.theme-a .qcard{padding:20px 26px 20px} body.theme-a .qcard .play{padding:22
 #app.arena .top .dots i{width:22px}
 </style></head>
 <body>
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.js"></script>
 <script src="../../shared/validate.js"></script>
 <script src="../../shared/idle.js"></script>
 <script>/* Supabase project used by every room and the dashboard.
@@ -1221,7 +1221,7 @@ const ROBOT = `<svg viewBox="0 0 160 175" class="robot" aria-hidden="true">
 app.innerHTML = !ARENA ? `<header class="hud">
   <div class="brand"><span class="rec">${Q.kicker}</span>${Q.title}</div>
   <div class="dots" id="dots">${Q.levels.map(() => '<i></i>').join('')}</div>
-  <div class="pill" title="Time">⏱ <b id="time">0:00</b></div>
+  <div class="pill" title="Time left">⏱ <b id="time">15:00</b></div>
   <div class="pill" title="Score">✨ <b id="score">0</b></div>
   <div class="pill" id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b></div>
   <button class="iconbtn" id="fsBtn" title="Full screen" aria-label="Full screen">⛶</button>
@@ -1231,7 +1231,7 @@ app.innerHTML = !ARENA ? `<header class="hud">
       <div class="gamelogo"><span>${Q.logo[0]}</span><span>${Q.logo[1]}</span><i>⚡</i></div>
       <div class="motto">${Q.motto}</div>
       <div class="dots" id="dots">${Q.levels.map(() => '<i></i>').join('')}</div>
-      <div class="hudcap"><div title="Points">⭐ <b id="score">0</b><small>XP</small></div><div id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b>x<small>Combo</small></div><div title="Time">⏱ <b id="time">0:00</b></div></div>
+      <div class="hudcap"><div title="Points">⭐ <b id="score">0</b><small>XP</small></div><div id="streakP" title="First-try answers in a row">🔥 <b id="streak">0</b>x<small>Combo</small></div><div title="Time left">⏱ <b id="time">15:00</b></div></div>
       <button class="iconbtn" id="fsBtn" title="Full screen" aria-label="Full screen">⛶</button>
       <button class="iconbtn" id="mute" title="Sound on/off" aria-label="Sound on or off">🔊</button>
       <div class="avatar" id="avatar">?</div>
@@ -1264,10 +1264,13 @@ function hud() {
 }
 /* the clock reads the pause time while the game is paused (no activity for 2 minutes, shared/idle.js) */
 const nowT = () => S.pause || Date.now();
-function startClock() { clearInterval(S.timer); S.timer = setInterval(() => { $('#time').textContent = fmt((nowT() - S.t0) / 1000); }, 250); }
+/* each attempt has 15 minutes; the top clock counts down and at 0:00 the quiz ends with the levels cleared so far */
+const LIMIT = 15 * 60;
+const left = () => Math.max(0, LIMIT - (nowT() - S.t0) / 1000);
+function startClock() { clearInterval(S.timer); S.timer = setInterval(() => { $('#time').textContent = fmt(Math.ceil(left())); if (!left()) { S.timeUp = true; result(); } }, 250); }
 if (window.IdleGuard) IdleGuard({
   running: () => !!S.timer,
-  onPause: t => { S.pause = t; $('#time').textContent = fmt((t - S.t0) / 1000); },
+  onPause: t => { S.pause = t; $('#time').textContent = fmt(Math.ceil(left())); },
   onResume: ms => { S.t0 += ms; if (S.lt0) S.lt0 += ms; S.pause = 0; }
 });
 
@@ -1313,7 +1316,7 @@ function intro() {
       <div class="how">
         <div style="--i:0"><b>⚡</b>First try = max points + speed bonus. Streaks stack into combos.</div>
         <div style="--i:1"><b>🔁</b>Missed it? Fix it and run it back. Every level must be cleared.</div>
-        <div style="--i:2"><b>🎯</b>Pass mark: ${passNeed()} of ${Q.levels.length} levels on the first try (80%).</div>
+        <div style="--i:2"><b>🎯</b>Pass mark: ${passNeed()} of ${Q.levels.length} levels on the first try (80%). You have ${LIMIT / 60} minutes.</div>
       </div>
     </section>
     <section class="card signin" id="sbox"></section></div></div>`;
@@ -1473,7 +1476,7 @@ async function begin() {
       S.run = j;
     } catch (er) { if (go) { go.disabled = false; go.textContent = 'let’s go ▶'; } return alert('Can’t start: ' + er.message); }
   }
-  Object.assign(S, { i: 0, score: 0, streak: 0, res: [], t0: Date.now() });
+  Object.assign(S, { i: 0, score: 0, streak: 0, res: [], t0: Date.now(), timeUp: false });
   startClock(); music.start(); map();
 }
 const secsNow = () => Math.round((nowT() - S.t0) / 1000);
@@ -1576,13 +1579,15 @@ function win(lv, v, vi) {
 /* ---------- result ---------- */
 function result() {
   clearInterval(S.timer); S.timer = null;
-  const secs = (nowT() - S.t0) / 1000, firsts = S.res.filter(r => r.first).length;
+  const secs = Math.min(LIMIT, (nowT() - S.t0) / 1000), firsts = S.res.filter(r => r.first).length;
+  document.querySelectorAll('.win').forEach(e => e.remove());
   const rank = Q.ranks[Math.max(0, Q.levels.length - firsts)] || Q.ranks[Q.ranks.length - 1];
   store.set(`${KEY}:result:${S.roll.toLowerCase()}`, { score: S.score, secs, firsts, at: new Date().toISOString(), sets: S.res.map(r => r.set).join('') });
   hud(); sfx.level(); burst(innerWidth * .3, innerHeight * .4, 140); setTimeout(() => burst(innerWidth * .7, innerHeight * .4, 140), 450);
   view.innerHTML = `<div class="screen"><div class="result">
     <section class="card trophy">
       <div class="disc">${rank.icon}</div>
+      ${S.timeUp ? `<div class="rank">⏰ Time’s up · ${S.res.length} of ${Q.levels.length} levels cleared in ${LIMIT / 60} minutes</div>` : ''}
       <div class="rank">${firsts} of ${Q.levels.length} on the first try</div>
       <div class="passline ${firsts >= passNeed() ? 'ok' : 'no'}">${firsts >= passNeed() ? `PASSED · pass mark ${passNeed()}/${Q.levels.length}` : `Not passed yet · you need ${passNeed()}/${Q.levels.length} on the first try (80%)`}</div>
       <h2>${rank.name}</h2>

@@ -6,7 +6,7 @@
 <title>Practice HQ · Dashboard</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@400;500;600;700&family=Instrument+Sans:wght@400;500;600;700&family=JetBrains+Mono:wght@400;600&display=swap" rel="stylesheet">
-<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.45.4/dist/umd/supabase.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.120.1/dist/umd/supabase.min.js"></script>
 <script src="../shared/config.js"></script>
 <script src="../shared/rooms.js"></script>
 <script>document.documentElement.dataset.theme = localStorage.getItem('dash-theme') || '';</script>
@@ -1312,7 +1312,9 @@ td.wrap{white-space:normal;min-width:260px}
     ['Building Coding Agent Part 1', 'Building Coding Agent using LangGraph | Part 1'],
     ['Building Coding Agent Part 2', 'Building Coding Agent using LangGraph | Part 2'],
     ['Building Coding Agent Part 3', 'Building Coding Agent using LangGraph | Part 3'],
-    ['Building Coding Agent Part 4', 'Building Coding Agent using LangGraph | Part 4']
+    ['Building Coding Agent Part 4', 'Building Coding Agent using LangGraph | Part 4'],
+    ['Introduction to Production RAG', 'Introduction to Production RAG'],
+    ['Advanced Chunking Strategies', 'Advanced Chunking Strategies']
   ];
   const fullName = n => (READING.find(x => x[0] === n) || [, n])[1];
   const splitSess = v => { const m = String(v || '').match(/^(.*?)\s*·\s*Roadmap$/); return m ? [m[1], 'Roadmap'] : [String(v || ''), 'Learning Journey']; };
