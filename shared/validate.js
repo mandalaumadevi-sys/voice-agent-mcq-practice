@@ -51,11 +51,8 @@ window.CHECK = (() => {
   };
   const name = v => {
     v = String(v || '').trim().replace(/\s+/g, ' ');
-    if (!v) return 'Enter your full name.';
-    if (/\d/.test(v)) return 'A name has no digits.';
-    if (v.length < 3 || v.replace(/[^A-Za-z]/g, '').length < 3) return 'Enter your full name, as on your NIAT ID.';
+    if (!v) return 'Enter your name.';
     if (v.length > 60) return 'Keep the name under 60 characters.';
-    if (!NAME.test(v) || /[.'-]{2}/.test(v)) return 'Use letters and spaces only (. \' - are allowed).';
     return '';
   };
   const email = v => {
