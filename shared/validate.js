@@ -47,8 +47,6 @@ window.CHECK = (() => {
     if (!NIAT.test(v)) return 'Check your NIAT ID: NIAT, the 2-digit year, then 3 to 8 letters or digits (NIAT24A1234).';
     const yy = +v.slice(4, 6), now = new Date().getFullYear() % 100, rest = v.slice(6);
     if (yy < 18 || yy > now + 1) return `Check the year in your NIAT ID: ${v.slice(4, 6)} is not a joining year.`;
-    if (v === 'NIAT24A1234' || /^(.)\1+$/.test(rest) || SEQ.includes(rest) || /TEST|DUMMY|FAKE|SAMPLE|XXX/.test(rest))
-      return 'This looks like a sample NIAT ID. Enter your own NIAT ID.';
     return '';
   };
   const name = v => {
