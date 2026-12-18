@@ -35,6 +35,8 @@ window.TRACK = (function () {
     m = m || '';
     if (/fetch|network|failed to/i.test(m)) return 'Can\'t reach the server. Check your internet and try again.';
     if (/rate|too many/i.test(m)) return 'Too many tries. Wait a minute and try again.';
+    if (/duplicate key|unique.*constraint|already exists|_pkey/i.test(m)) return 'This NIAT ID is already registered. Log in or use forgot password.';
+    if (/email.*already|already.*email/i.test(m)) return 'This email is already registered with another account.';
     return m.replace(/^.*?: /, '');
   }
 
