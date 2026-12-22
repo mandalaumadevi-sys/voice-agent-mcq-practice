@@ -1,8 +1,8 @@
 -- Proper checks for every sign-in (escape rooms, module quizzes, classroom quizzes, coding practice).
 -- The pages run the same checks while the student types (shared/validate.js); these stop anything that skips the page.
---   NIAT ID   NIAT + 2-digit year (18 to next year) + 3 to 8 letters/digits; no sample IDs (NIAT24A1234, NIAT25AAAA, NIAT2412345)
---             instructors may type their employee ID (NW + 7 digits, e.g. NW0008628); test IDs in test_accounts, like TEST-01, still work
---   Name      letters, spaces and . ' - only, 3 to 60 characters
+--   NIAT ID   starts with N, any case (N25H01A1364, n25h01a1364); stored in capitals, so both are the same student
+--             test IDs in test_accounts, like TEST-01 and N00TEST01, still work and save nothing
+--   Name      not empty, up to 80 characters
 --   Email     a well-formed address; no sample/throwaway domains (example.com, mailinator.com …) or typos like .con;
 --             no sample names (example@, test123@, abcd@, aaaa@); Gmail needs 6 to 30 letters/digits before the @
 --   University  letters, digits, spaces and . , & ( ) -, up to 100 (replaces Batch) · Section 1 to 3 letters/digits
@@ -14,25 +14,19 @@
 create or replace function public.check_niat(p text) returns text language sql stable as $$
   select case
     when coalesce(p, '') = '' then 'Enter your NIAT ID.'
-    when p ~ '^NW[0-9]{7}$' then ''                         -- instructor employee IDs (never shown on the page)
-    when p !~ '^NIAT[0-9]{2}[A-Z0-9]{3,8}$' then 'Check your NIAT ID: NIAT, the 2-digit year, then 3 to 8 letters or digits (NIAT24A1234).'
-    when substr(p, 5, 2)::int < 18 or substr(p, 5, 2)::int > extract(year from now())::int % 100 + 1
-      then 'Check the year in your NIAT ID: ' || substr(p, 5, 2) || ' is not a joining year.'
-    when p = 'NIAT24A1234' or substr(p, 7) ~ '^(.)\1+$' or substr(p, 7) ~ '(TEST|DUMMY|FAKE|SAMPLE|XXX)'
-      or strpos('0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ 9876543210 ZYXWVUTSRQPONMLKJIHGFEDCBA', substr(p, 7)) > 0
-      then 'This looks like a sample NIAT ID. Enter your own NIAT ID.'
+    when upper(p) !~ '^N' then 'Your NIAT ID starts with N, like N25H01A1234.'
     else '' end
 $$;
 
 create or replace function public.check_name(p text) returns text language sql immutable as $$
   select case
-    when coalesce(p, '') = '' then 'Enter your full name.'
-    when p ~ '[0-9]' then 'A name has no digits.'
-    when length(p) < 3 or length(regexp_replace(p, '[^A-Za-z]', '', 'g')) < 3 then 'Enter your full name, as on your NIAT ID.'
-    when length(p) > 60 then 'Keep the name under 60 characters.'
-    when p !~ '^[A-Za-z][A-Za-z .''-]*[A-Za-z.]$' or p ~ '[.''-]{2}' then 'Use letters and spaces only in the name (. '' - are allowed).'
+    when coalesce(p, '') = '' then 'Enter your name.'
+    when length(p) > 80 then 'Keep the name under 80 characters.'
     else '' end
 $$;
+
+-- test ID for checking the pages: N00TEST01 (any case) passes the checks and saves nothing
+insert into public.test_accounts (user_id, note) values ('N00TEST01', 'test ID in the student format') on conflict do nothing;
 
 create or replace function public.check_email(p text) returns text language sql immutable as $$
   select case
@@ -116,16 +110,22 @@ declare
   v_sec  text := upper(regexp_replace(trim(coalesce(p_section, '')), '\s+', '', 'g'));
   v_err text; v_used int; v_max int;
 begin
-  v_err := case when is_test_account(v_niat) then '' else check_niat(v_niat) end;
-  if v_err = '' then v_err := check_name(v_name); end if;
-  if v_err = '' then v_err := check_email(v_mail); end if;
-  if v_err = '' then v_err := check_university(v_uni); end if;
-  if v_err = '' then v_err := check_section(v_sec); end if;
-  if v_err <> '' then raise exception '%', v_err; end if;
-  insert into students (user_id, roll_no, name, email, university, section)
-  values (v_niat, v_niat, v_name, v_mail, v_uni, v_sec)
-  on conflict (user_id) do update set name = excluded.name, email = excluded.email, university = excluded.university,
-                                      section = excluded.section, updated_at = now();
+  -- after log in the page sends only the NIAT ID: keep the saved details
+  if v_name = '' and v_mail = '' and v_uni = '' and v_sec = '' and exists (select 1 from students where user_id = v_niat) then
+    select name, coalesce(email, ''), coalesce(university, ''), coalesce(section, '') into v_name, v_mail, v_uni, v_sec
+    from students where user_id = v_niat;
+  else
+    v_err := case when is_test_account(v_niat) then '' else check_niat(v_niat) end;
+    if v_err = '' then v_err := check_name(v_name); end if;
+    if v_err = '' then v_err := check_email(v_mail); end if;
+    if v_err = '' then v_err := check_university(v_uni); end if;
+    if v_err = '' then v_err := check_section(v_sec); end if;
+    if v_err <> '' then raise exception '%', v_err; end if;
+    insert into students (user_id, roll_no, name, email, university, section)
+    values (v_niat, v_niat, v_name, v_mail, v_uni, v_sec)
+    on conflict (user_id) do update set name = excluded.name, email = excluded.email, university = excluded.university,
+                                        section = excluded.section, updated_at = now();
+  end if;
   select count(*) into v_used from runs where user_id = v_niat and room = p_room;
   v_max := attempts_limit(v_niat, p_room);
   return json_build_object('user_id', v_niat, 'name', v_name, 'email', v_mail, 'university', v_uni, 'section', v_sec,
@@ -182,3 +182,22 @@ begin
   insert into auth.identities (provider_id, user_id, identity_data, provider, last_sign_in_at, created_at, updated_at)
   values (v_id::text, v_id, json_build_object('sub', v_id::text, 'email', v_login, 'email_verified', true), 'email', now(), now(), now());
 end $$;
+
+-- forgot password (classroom quizzes, coding practice, Production RAG room): NIAT ID + the email on the account, then a new password
+drop function if exists public.reset_student_password(text, text, text);
+create function public.reset_student_password(p_niat text, p_email text, p_new_password text) returns void
+language plpgsql security definer set search_path = public, extensions as $$
+declare
+  v_niat text := upper(trim(coalesce(p_niat, '')));
+  v_mail text := lower(trim(coalesce(p_email, '')));
+  v_auth uuid;
+  v_err text;
+begin
+  select auth_id into v_auth from students where user_id = v_niat and lower(email) = v_mail and auth_id is not null;
+  if v_auth is null then raise exception 'No account matches this NIAT ID and email.'; end if;
+  v_err := check_password(p_new_password, v_niat);
+  if v_err <> '' then raise exception '%', v_err; end if;
+  update auth.users set encrypted_password = crypt(p_new_password, gen_salt('bf')), updated_at = now() where id = v_auth;
+end $$;
+revoke execute on function public.reset_student_password(text, text, text) from public;
+grant execute on function public.reset_student_password(text, text, text) to anon, authenticated;

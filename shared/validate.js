@@ -3,7 +3,6 @@
    CHECK.wire(form, {field: kind}) shows a message under each field while the student types,
    and returns an async validate() for the submit button. Kinds: niat, name, email, university, section, newpw, pw, confirm. */
 window.CHECK = (() => {
-  const NIAT = /^NIAT\d{2}[A-Z0-9]{3,8}$/;            // NIAT + 2-digit year + 3–8 letters/digits, e.g. NIAT24A1234
   const TEST = /^TEST-\d{1,3}$/;                       // instructor test IDs (TEST-01)
   const STAFF = /^NW\d{7}$/;                           // instructor employee IDs (NW + 7 digits, e.g. NW0008628); accepted, never shown on the page
   const SEQ = '0123456789 ABCDEFGHIJKLMNOPQRSTUVWXYZ 9876543210 ZYXWVUTSRQPONMLKJIHGFEDCBA';
@@ -11,7 +10,6 @@ window.CHECK = (() => {
     'asdf', 'asdfg', 'asdfgh', 'qwerty', 'qwertyuiop', 'zxcv', 'zxcvbn', 'user', 'username', 'name', 'yourname', 'myname', 'firstname',
     'lastname', 'fullname', 'email', 'mail', 'youremail', 'myemail', 'student', 'admin', 'info', 'none', 'null', 'noreply', 'nil',
     'johndoe', 'janedoe', 'foo', 'bar', 'foobar', 'niat'];
-  const NAME = /^[A-Za-z][A-Za-z .'-]*[A-Za-z.]$/;
   const MAIL = /^[a-z0-9_%+-]+(\.[a-z0-9_%+-]+)*@[a-z0-9]([a-z0-9-]*[a-z0-9])?(\.[a-z0-9]([a-z0-9-]*[a-z0-9])?)*\.[a-z]{2,24}$/;
   const POPULAR = ['gmail.com', 'yahoo.com', 'yahoo.co.in', 'yahoo.in', 'outlook.com', 'hotmail.com', 'live.com', 'icloud.com',
     'rediffmail.com', 'protonmail.com', 'proton.me', 'zoho.com', 'aol.com', 'msn.com', 'ymail.com', 'outlook.in'];
@@ -40,13 +38,7 @@ window.CHECK = (() => {
     v = String(v || '').trim().toUpperCase();
     if (!v) return 'Enter your NIAT ID.';
     if (TEST.test(v) || STAFF.test(v)) return '';
-    if (/\s/.test(v)) return 'No spaces in the NIAT ID.';
-    if (!v.startsWith('NIAT')) return 'Your NIAT ID starts with NIAT, like NIAT24A1234.';
-    if (!/^NIAT\d{2}/.test(v)) return 'After NIAT comes your 2-digit year, like NIAT24A1234.';
-    if (/[^A-Z0-9]/.test(v)) return 'Use only letters and digits, like NIAT24A1234.';
-    if (!NIAT.test(v)) return 'Check your NIAT ID: NIAT, the 2-digit year, then 3 to 8 letters or digits (NIAT24A1234).';
-    const yy = +v.slice(4, 6), now = new Date().getFullYear() % 100, rest = v.slice(6);
-    if (yy < 18 || yy > now + 1) return `Check the year in your NIAT ID: ${v.slice(4, 6)} is not a joining year.`;
+    if (!v.startsWith('N')) return 'Your NIAT ID starts with N, like N25H01A1234.';
     return '';
   };
   const name = v => {

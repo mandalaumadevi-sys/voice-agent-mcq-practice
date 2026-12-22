@@ -2156,7 +2156,7 @@ function login(mode='in',msg=''){const v=$('#ov');document.body.classList.add('l
   <p class="lead">${up?'Use your NIAT number. The same account works for the escape rooms.':'Use your escape-rooms account. Every attempt and your best score are saved to it.'}</p>
   <div class="tabs"><button class="${up?'':'on'}" data-m="in">Log in</button><button class="${up?'on':''}" data-m="up">Create account</button></div>
   <form id="suf" class="suf" autocomplete="on" novalidate>
-   <label>NIAT number<input name="niat" required maxlength="16" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="e.g. NIAT24A1234"></label>
+   <label>NIAT number<input name="niat" required maxlength="16" autocomplete="username" autocapitalize="characters" spellcheck="false" placeholder="e.g. N25H01A1234"></label>
    ${up?`<label>Full name<input name="name" required maxlength="60" autocomplete="name" placeholder="As on your NIAT ID"></label><label>Email<input name="email" type="email" required maxlength="120" autocomplete="email" placeholder="name@gmail.com"></label>`:''}
    <label>Password<input name="pw" type="password" required maxlength="72" autocomplete="${up?'new-password':'current-password'}" placeholder="${up?'Create a strong password':'Your password'}"></label>
    ${up?'<label>Confirm password<input name="pw2" type="password" required maxlength="72" autocomplete="new-password" placeholder="Type it again"></label>':''}
@@ -2176,7 +2176,7 @@ function forgotPassword(msg=''){const v=$('#ov');document.body.classList.add('lo
  v.innerHTML=`<div class="ob"><div class="kk">Voice lab · coding practice</div><h1>${words('Reset your password',.1,.1)}</h1>
   <p class="lead">Verify your NIAT ID and email to set a new password.</p>
   <form id="rpf" class="suf" autocomplete="on" novalidate>
-   <label>NIAT ID<input name="niat" required maxlength="16" autocapitalize="characters" spellcheck="false" placeholder="e.g. NIAT24A1234"></label>
+   <label>NIAT ID<input name="niat" required maxlength="16" autocapitalize="characters" spellcheck="false" placeholder="e.g. N25H01A1234"></label>
    <label>Email<input name="email" type="email" required maxlength="120" placeholder="The email you registered with"></label>
    <label>New password<input name="pw" type="password" required maxlength="72" autocomplete="new-password" placeholder="Create a new password"></label>
    <div class="err" id="rpe" ${msg?'':'hidden'}>${esc(msg)}</div>

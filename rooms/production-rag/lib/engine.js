@@ -362,7 +362,7 @@
       <form id="resetForm" class="gpane" novalidate>
         <h2 class="gh">Reset your password</h2>
         <p class="signsub">Verify your NIAT ID and email to set a new password.</p>
-        <label>NIAT ID<input name="niat" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234"></label>
+        <label>NIAT ID<input name="niat" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. N25H01A1234"></label>
         <label>Email<input name="mail" type="email" maxlength="120" placeholder="The email you registered with"></label>
         ${pwField('pw', 'New password', 'Create a new password', '')}
         <div class="signerr" id="signErr" role="alert">${QR.esc(msg)}</div>

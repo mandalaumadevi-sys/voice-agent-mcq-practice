@@ -255,7 +255,7 @@
     const v = k => QR.esc(d[k] || '');
     signBox.innerHTML = signHead + tabsHtml() + `
       <form id="signForm" class="gpane" novalidate>
-        <label class="half">NIAT ID<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234" value="${v('niat')}"></label>
+        <label class="half">NIAT ID<input name="niat" autocomplete="username" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. N25H01A1234" value="${v('niat')}"></label>
         <label class="half">Full name<input name="fullname" autocomplete="name" maxlength="80" placeholder="As on your NIAT ID" value="${v('name')}"></label>
         <label>Email<input name="mail" type="email" autocomplete="email" maxlength="120" placeholder="name@gmail.com" value="${v('email')}"></label>
         <label class="half">University<input name="university" maxlength="100" autocomplete="organization" placeholder="Your university" value="${v('university')}"></label>
@@ -288,7 +288,7 @@
     signBox.innerHTML = signHead + `
       <form id="signForm" class="gpane" novalidate>
         <p class="signsub">Reset your password by verifying your NIAT ID and email.</p>
-        <label>NIAT ID<input name="niat" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. NIAT24A1234"></label>
+        <label>NIAT ID<input name="niat" autocapitalize="characters" spellcheck="false" maxlength="16" placeholder="e.g. N25H01A1234"></label>
         <label>Email<input name="mail" type="email" maxlength="120" placeholder="The email you registered with"></label>
         <label>New password<input name="pw" type="password" autocomplete="new-password" maxlength="72" placeholder="Create a new password"></label>
         <div class="signerr" id="signErr" role="alert">${QR.esc(msg)}</div>
@@ -341,7 +341,7 @@
   async function beginSaved(d, go) {
     go.disabled = true; go.textContent = 'Loading…';
     try {
-      const a = await TRACK.getAttempts(d.niat, R.id);
+      const a = await TRACK.getAttempts(d, R.id);
       finishAuth(a);
     } catch (er) { confirmCard(d); $('#signErr').textContent = er.message; nope(signBox); }
   }

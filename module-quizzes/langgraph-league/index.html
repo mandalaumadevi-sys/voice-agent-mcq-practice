@@ -839,7 +839,7 @@ function landing(opt={}){setHue('#D97757');host(false);
  // first visit (or Edit details / Not you?): one short form
  function form(d={},msg=''){
 s.querySelector('.land').classList.remove('signed');  box.innerHTML=`<form class="sign" id="sf" novalidate><p class="signsub">Enter your details once. Next time you just tap Continue.</p>
-   <div class="form">${fld('niat','NIAT ID',d.niat,'e.g. NIAT24A1234','','text','username')}${fld('fullname','Full name',d.name,'As on your NIAT ID','','text','name')}${fld('mail','Email',d.email,'name@gmail.com','full','email','email')}${fld('university','University',d.university,'Your university','','text','organization')}${fld('section','Section',d.section,'e.g. B')}</div>
+   <div class="form">${fld('niat','NIAT ID',d.niat,'e.g. N25H01A1234','','text','username')}${fld('fullname','Full name',d.name,'As on your NIAT ID','','text','name')}${fld('mail','Email',d.email,'name@gmail.com','full','email','email')}${fld('university','University',d.university,'Your university','','text','organization')}${fld('section','Section',d.section,'e.g. B')}</div>
    <div class="signerr" id="se" role="alert">${esc(msg)}</div>
    <div class="cta"><button class="btn pri" id="sgo" type="submit">Continue ${IC.arrow}</button><small>${EXAM.on?'Your score is saved to your NIAT ID.':'Practice copy: nothing is saved.'}</small></div></form>`;
   const f=box.querySelector('#sf');setTimeout(()=>(d.niat?f.fullname:f.niat).focus(),400);

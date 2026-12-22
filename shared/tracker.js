@@ -56,7 +56,7 @@ window.TRACK = (function () {
       me = a.user_id;
       try { localStorage.setItem(KEY, JSON.stringify({ niat: a.user_id, name: a.name, email: a.email, university: a.university, section: a.section })); } catch (e) { }
       // after registration, get attempts for this room
-      return this.getAttempts(a.user_id, room);
+      return this.getAttempts(a, room);
     },
 
     /* log in with email + password */
@@ -67,7 +67,7 @@ window.TRACK = (function () {
       me = a.user_id;
       try { localStorage.setItem(KEY, JSON.stringify({ niat: a.user_id, name: a.name, email: a.email, university: a.university, section: a.section })); } catch (e) { }
       // after login, get attempts for this room
-      return this.getAttempts(a.user_id, room);
+      return this.getAttempts(a, room);
     },
 
     /* reset password (verify NIAT + email, then set new password) */
@@ -77,8 +77,8 @@ window.TRACK = (function () {
     },
 
     /* get attempts for a room (used after register/login) */
-    async getAttempts(niat, room) {
-      const args = { p_niat: niat, p_name: '', p_email: '', p_university: '', p_section: '', p_room: room };
+    async getAttempts(d, room) {
+      const args = { p_niat: d.niat || d.user_id, p_name: d.name || '', p_email: d.email || '', p_university: d.university || '', p_section: d.section || '', p_room: room };
       try { return await rpc('student_start', args); }
       catch (e) {
         if (/PGRST202|could not find the function/i.test((e.code || '') + ' ' + e.message)) {

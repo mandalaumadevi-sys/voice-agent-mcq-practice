@@ -315,7 +315,7 @@ td.wrap{white-space:normal;min-width:260px}
   const ONLINE_MIN = 3, RECENT_MIN = 15, AWAY_DAYS = 7;
   const LIVE_SEC = 60;      // escape-room view: "playing now" = active in the last minute
   /* always test accounts, even when they are not in the test_accounts table: never counted in any number or time */
-  const TEST_IDS = ['TEST-01', 'NIAT24A1234'];
+  const TEST_IDS = ['TEST-01', 'NIAT24A1234', 'N00TEST01'];
 
   if (!C.url || /YOUR[-_]/i.test(C.url + C.anonKey)) {
     app.innerHTML = `<div class="center"><div class="card setup"><h2>Connect the database first</h2>
